@@ -17,6 +17,7 @@ import StudentDataView from "@/components/StudentDataView";
 import DateInput from "@/components/ui/DateInput";
 import { formatRoleLabel, ASSIGNMENT_ROLES } from "@/lib/roles";
 import { formatDate } from "@/lib/date";
+import { currentSession } from "@/data/assessmentOptions";
 
 
 function InputField({ label, name, value, onChange, type = "text", required = false, options, error, hint, transform, ...rest }) {
@@ -158,7 +159,11 @@ export default function SchoolProfileDetail() {
     if (!modal) return;
     const h = token ? { Authorization: `Bearer ${token}` } : {};
     if (modal === "students") {
-      fetch("/api/students", { headers: h }).then(r => r.json()).then(j => { if (j.success) setAllStudents(j.data); });
+      const params = new URLSearchParams({
+        assessments: "1",
+        session: currentSession(),
+      });
+      fetch(`/api/students?${params.toString()}`, { headers: h }).then(r => r.json()).then(j => { if (j.success) setAllStudents(j.data); });
     }
     if (modal === "fellows") {
       fetch("/api/fellows", { headers: h }).then(r => r.json()).then(j => { if (j.success) setAllFellows(j.data); });
@@ -1248,14 +1253,32 @@ export default function SchoolProfileDetail() {
             {filteredStudents.map(s => {
               const isAssigned = schoolStudentIds.has(s.id);
               return (
-                <div key={s.id} className={`flex items-center justify-between p-3 rounded-lg border transition-colors ${isAssigned ? "border-primary/30 bg-primary/5" : "border-outline-variant hover:bg-surface-container"}`}>
-                  <div>
+                <div key={s.id} className={`flex flex-col gap-3 p-3 rounded-lg border transition-colors sm:flex-row sm:items-center sm:justify-between ${isAssigned ? "border-primary/30 bg-primary/5" : "border-outline-variant hover:bg-surface-container"}`}>
+                  <div className="min-w-0">
                     <p className="font-semibold text-on-surface text-sm">{s.name}</p>
                     <p className="text-xs text-on-surface-variant">{s.studentId} • {s.grade} • {s.schoolId ? (isAssigned ? "This School" : "Other School") : "Unassigned"}</p>
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-on-surface-variant">
+                      <span className="rounded-full bg-blue-50 px-2 py-0.5 text-blue-700">
+                        Baseline:{" "}
+                        {s.assessmentSummary?.phases?.BASELINE
+                          ? [
+                              s.assessmentSummary.phases.BASELINE.level,
+                              s.assessmentSummary.phases.BASELINE.scorePercent != null
+                                ? `${s.assessmentSummary.phases.BASELINE.scorePercent}%`
+                                : null,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")
+                          : "Not assessed"}
+                      </span>
+                      <span className="rounded-full bg-primary/10 px-2 py-0.5 text-primary font-semibold">
+                        Current: {s.assessmentSummary?.currentLevel?.level || "—"}
+                      </span>
+                    </div>
                   </div>
                   <button
                     onClick={() => isAssigned ? handleRemoveStudent(s.id) : handleAssignStudent(s.id)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition-colors ${isAssigned ? "bg-error-container text-on-error-container hover:bg-error/20" : "bg-primary/10 text-primary hover:bg-primary/20"}`}
+                    className={`w-full self-stretch rounded-full px-3 py-1.5 text-xs font-semibold cursor-pointer transition-colors sm:w-auto sm:self-auto ${isAssigned ? "bg-error-container text-on-error-container hover:bg-error/20" : "bg-primary/10 text-primary hover:bg-primary/20"}`}
                   >
                     {isAssigned ? "Remove" : "Assign"}
                   </button>

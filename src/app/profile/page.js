@@ -831,9 +831,13 @@ function ProfilePageContent() {
                           <div className="flex items-center gap-2">
                             <span
                               className={`px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider ${
-                                sheet.status === "SUBMITTED"
-                                  ? "bg-secondary-container text-on-secondary-container"
-                                  : "bg-primary-fixed text-on-primary-fixed"
+                                sheet.status === "DRAFT"
+                                  ? "bg-surface-container text-on-surface-variant"
+                                  : sheet.status === "SUBMITTED"
+                                    ? "bg-secondary-container text-on-secondary-container"
+                                    : sheet.status === "REVIEWED"
+                                      ? "bg-amber-100 text-amber-800"
+                                      : "bg-primary-fixed text-on-primary-fixed"
                               }`}
                             >
                               {sheet.status}
@@ -879,14 +883,14 @@ function ProfilePageContent() {
 
                           {record.feedback && (
                             <div className="mb-4 p-4 bg-blue-50/50 rounded-lg border border-blue-100">
-                              <p className="text-xs uppercase tracking-widest text-blue-700 font-bold mb-2">Feedback</p>
+                              <p className="text-xs uppercase tracking-widest text-blue-700 font-bold mb-2">What went well?</p>
                               <p className="text-sm text-slate-700 leading-relaxed">{record.feedback}</p>
                             </div>
                           )}
 
                           {record.observationNotes && (
                             <div className="mb-4 p-4 bg-amber-50/50 rounded-lg border border-amber-100">
-                              <p className="text-xs uppercase tracking-widest text-amber-700 font-bold mb-2">Observation Notes</p>
+                              <p className="text-xs uppercase tracking-widest text-amber-700 font-bold mb-2">Area of Development</p>
                               <p className="text-sm text-slate-700 leading-relaxed">{record.observationNotes}</p>
                             </div>
                           )}
@@ -1064,6 +1068,8 @@ function ProfilePageContent() {
               fellowId={profile.fellow.id}
               ldjcData={editingLdjc}
               isManager={false}
+              locked={editingLdjc?.status === "LOCKED"}
+              canFinalize={false}
               token={token}
               onClose={() => {
                 setShowLdjcForm(false);

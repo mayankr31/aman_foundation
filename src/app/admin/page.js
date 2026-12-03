@@ -15,13 +15,14 @@ import EditRoleModal from '@/components/users/EditRoleModal';
 import ResetPasswordModal from '@/components/users/ResetPasswordModal';
 import DashboardConfigModal from '@/components/users/DashboardConfigModal';
 import SurveyTemplatesPanel from '@/components/surveys/SurveyTemplatesPanel';
+import AssessmentTemplatesModal from '@/components/AssessmentTemplatesModal';
 import ConfirmDeleteModal from "@/components/ConfirmDeleteModal";
 import Pagination from '@/components/ui/Pagination';
 import { DEPARTMENTS, getDefaultDepartment, getSuggestedDepartments } from '@/lib/organization';
 import { formatRoleLabel } from '@/lib/roles';
 import { getManagerCandidates, getRoleRank } from '@/lib/roleHierarchy';
 
-const ADMIN_TABS = ['users', 'deactivated', 'approvals', 'roles', 'surveys'];
+const ADMIN_TABS = ['users', 'deactivated', 'approvals', 'roles', 'surveys', 'assessments'];
 
 export default function AdminPage() {
   return (
@@ -55,6 +56,7 @@ function AdminPageContent() {
   };
 
   const [roles, setRoles] = useState([]);
+  const [showAssessmentTemplates, setShowAssessmentTemplates] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDepartments, setSelectedDepartments] = useState({});
   const [currentPage, setCurrentPage] = useState(1);
@@ -421,6 +423,7 @@ function AdminPageContent() {
           <option value="approvals">Approvals Queue</option>
           <option value="roles">Role Switches</option>
           <option value="surveys">Survey Templates</option>
+          <option value="assessments">Assessment Questions</option>
         </select>
       </div>
 
@@ -480,6 +483,17 @@ function AdminPageContent() {
         >
           <span className="material-symbols-outlined text-[16px]">assignment</span>
           Survey Templates
+        </button>
+        <button
+          onClick={() => selectTab('assessments')}
+          className={`px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider whitespace-nowrap shrink-0 transition-all flex items-center gap-2 ${
+            activeTab === 'assessments'
+              ? 'bg-white dark:bg-white/10 text-slate-900 dark:text-white shadow-sm'
+              : 'text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white'
+          }`}
+        >
+          <span className="material-symbols-outlined text-[16px]">quiz</span>
+          Assessment Questions
         </button>
       </div>
 
@@ -798,7 +812,42 @@ function AdminPageContent() {
 
           {activeTab === 'surveys' && <SurveyTemplatesPanel token={token} />}
 
+          {activeTab === 'assessments' && (
+            <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-white/10 dark:bg-[#0d1320] font-sans">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                <div className="max-w-2xl">
+                  <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                    Assessment Questions
+                  </h3>
+                  <p className="mt-1 text-sm text-slate-500 dark:text-gray-400">
+                    Manage the Reading Fluency (RF/FLN), Social-Emotional Learning (SEL),
+                    and subject assessment questions used across all student assessments.
+                  </p>
+                  <p className="mt-3 text-xs text-slate-500 dark:text-gray-400">
+                    Admin can always edit. Assigned program staff can edit the question
+                    banks for their schools. Only Admin can delete a question, and
+                    questions that already have responses cannot be deleted.
+                  </p>
+                </div>
+                <button
+                  onClick={() => setShowAssessmentTemplates(true)}
+                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-primary px-4 py-2 text-xs font-semibold uppercase tracking-widest text-white shadow-md transition-colors hover:bg-primary-container"
+                >
+                  <span className="material-symbols-outlined text-[16px]">edit_note</span>
+                  Manage Questions
+                </button>
+              </div>
+            </div>
+          )}
+
         </div>
+      )}
+
+      {showAssessmentTemplates && (
+        <AssessmentTemplatesModal
+          token={token}
+          onClose={() => setShowAssessmentTemplates(false)}
+        />
       )}
 
       {/* Permissions modals */}

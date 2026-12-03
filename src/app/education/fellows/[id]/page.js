@@ -397,6 +397,20 @@ function FellowProfileDetailContent() {
   const canEditAssignments =
     user?.roleName === "ADMIN" ||
     (ASSIGNMENT_ROLES.includes(user?.roleName) && can("education-fellows", "WRITE"));
+  const fallbackLdjcAccess =
+    user?.roleName === "ADMIN" ||
+    fellowUser.managerId === user?.id ||
+    isProgramStaffRole(user?.roleName);
+  const canManageLdjc =
+    can("education-fellows", "WRITE") &&
+    (fellow.ldjcAccess
+      ? Boolean(fellow.ldjcAccess.canContribute)
+      : fallbackLdjcAccess);
+  const canFinalizeLdjc =
+    can("education-fellows", "WRITE") &&
+    (fellow.ldjcAccess
+      ? Boolean(fellow.ldjcAccess.canFinalize)
+      : fallbackLdjcAccess);
 
   return (
     <div className="p-4 sm:p-6 md:p-10 pb-24 overflow-x-hidden max-w-7xl mx-auto w-full">
@@ -579,17 +593,19 @@ function FellowProfileDetailContent() {
               <div className="flex flex-wrap justify-between items-center gap-3 mb-6">
                 <h3 className="section-title text-on-surface">LDJC (Leadership Development Journey Conversation)</h3>
                 <div className="flex gap-2">
-                  <button
-                    onClick={() => {
-                      setEditingLdjc(null);
-                      setReviewingLdjc(null);
-                      setShowLdjcForm(true);
-                    }}
-                    className="bg-primary hover:bg-primary-container text-white px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-2 transition-colors shadow-md cursor-pointer"
-                  >
-                    <span className="material-symbols-outlined text-[16px]">add</span>
-                    Create New LDJC
-                  </button>
+                  {canManageLdjc && (
+                    <button
+                      onClick={() => {
+                        setEditingLdjc(null);
+                        setReviewingLdjc(null);
+                        setShowLdjcForm(true);
+                      }}
+                      className="bg-primary hover:bg-primary-container text-white px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-2 transition-colors shadow-md cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-[16px]">add</span>
+                      Create New LDJC
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -624,14 +640,18 @@ function FellowProfileDetailContent() {
                       <div className="flex items-center gap-2">
                         <span
                           className={`px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider ${
-                            sheet.status === "SUBMITTED"
-                              ? "bg-secondary-container text-on-secondary-container"
-                              : "bg-primary-fixed text-on-primary-fixed"
+                            sheet.status === "DRAFT"
+                              ? "bg-surface-container text-on-surface-variant"
+                              : sheet.status === "SUBMITTED"
+                                ? "bg-secondary-container text-on-secondary-container"
+                                : sheet.status === "REVIEWED"
+                                  ? "bg-amber-100 text-amber-800"
+                                  : "bg-primary-fixed text-on-primary-fixed"
                           }`}
                         >
                           {sheet.status}
                         </span>
-                        {(user?.roleName === "ADMIN" || isProgramStaffRole(user?.roleName)) && (
+                        {canManageLdjc && sheet.status !== "LOCKED" && (
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
@@ -704,14 +724,14 @@ function FellowProfileDetailContent() {
 
                       {record.feedback && (
                         <div className="mb-4 p-4 bg-blue-50/50 rounded-lg border border-blue-100">
-                          <p className="text-xs uppercase tracking-widest text-blue-700 font-bold mb-2">Feedback</p>
+                          <p className="text-xs uppercase tracking-widest text-blue-700 font-bold mb-2">What went well?</p>
                           <p className="text-sm text-slate-700 leading-relaxed">{record.feedback}</p>
                         </div>
                       )}
 
                       {record.observationNotes && (
                         <div className="mb-4 p-4 bg-amber-50/50 rounded-lg border border-amber-100">
-                          <p className="text-xs uppercase tracking-widest text-amber-700 font-bold mb-2">Observation Notes</p>
+                          <p className="text-xs uppercase tracking-widest text-amber-700 font-bold mb-2">Area of Development</p>
                           <p className="text-sm text-slate-700 leading-relaxed">{record.observationNotes}</p>
                         </div>
                       )}
@@ -866,10 +886,12 @@ function FellowProfileDetailContent() {
           fellowId={fellow.id}
           ldjcData={editingLdjc}
           isManager={
-            reviewingLdjc
-              ? true
-              : false
+            editingLdjc?.status === "LOCKED"
+              ? false
+              : Boolean(reviewingLdjc)
           }
+          locked={editingLdjc?.status === "LOCKED"}
+          canFinalize={canFinalizeLdjc}
           token={token}
           onClose={() => {
             setShowLdjcForm(false);
@@ -920,20 +942,20 @@ function FellowProfileDetailContent() {
                 />
               </div>
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Feedback</label>
+                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">What went well?</label>
                 <textarea
                   rows={3}
-                  placeholder="Provide feedback about the training..."
+                  placeholder="Highlight what went well..."
                   value={newDebriefFeedback}
                   onChange={(e) => setNewDebriefFeedback(e.target.value)}
                   className="px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface"
                 />
               </div>
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Observation Notes</label>
+                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Area of Development</label>
                 <textarea
                   rows={3}
-                  placeholder="Record your observations..."
+                  placeholder="Describe areas of development..."
                   value={newDebriefObservation}
                   onChange={(e) => setNewDebriefObservation(e.target.value)}
                   className="px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface"

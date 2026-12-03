@@ -13,6 +13,9 @@ import DateInput from "@/components/ui/DateInput";
 import Avatar from "@/components/ui/Avatar";
 import ConfirmDeleteModal from "@/components/ConfirmDeleteModal";
 import usePagination from "@/lib/usePagination";
+import { currentSession } from "@/data/assessmentOptions";
+import StudentGrowthChart from "@/components/StudentGrowthChart";
+import StudentLearningProgressCell from "@/components/StudentLearningProgressCell";
 
 const EMPTY_STUDENT_FORM = {
   name: "",
@@ -99,6 +102,9 @@ export default function StudentsModule() {
   const [performanceFilter, setPerformanceFilter] = useState("All Performance");
   const [schoolFilter, setSchoolFilter] = useState("All Schools");
   const [migratedFilter, setMigratedFilter] = useState("All");
+  const [fellowFilter, setFellowFilter] = useState("All Fellows");
+  const [session] = useState(() => currentSession());
+  const [growthTarget, setGrowthTarget] = useState(null);
   const [showAddModal, setShowAddModal] = useState(false);
 
   const [students, setStudents] = useState([]);
@@ -129,8 +135,12 @@ export default function StudentsModule() {
     async function loadData() {
       try {
         const headers = token ? { Authorization: `Bearer ${token}` } : {};
+        const params = new URLSearchParams({
+          assessments: "1",
+          session,
+        });
         const [studRes, schRes] = await Promise.all([
-          fetch("/api/students", { headers }),
+          fetch(`/api/students?${params.toString()}`, { headers }),
           fetch("/api/schools", { headers })
         ]);
         const studJson = await studRes.json();
@@ -142,7 +152,7 @@ export default function StudentsModule() {
       }
     }
     loadData();
-  }, [token]);
+  }, [token, session]);
 
   const handleAddStudent = async (e) => {
     e.preventDefault();
@@ -180,9 +190,12 @@ export default function StudentsModule() {
             body: fd
           });
         }
-        const loadRes = await fetch("/api/students", {
-          headers: token ? { Authorization: `Bearer ${token}` } : {}
-        });
+        const loadRes = await fetch(
+          `/api/students?assessments=1&session=${encodeURIComponent(session)}`,
+          {
+            headers: token ? { Authorization: `Bearer ${token}` } : {}
+          }
+        );
         const loadJson = await loadRes.json();
         if (loadJson.success) {
           setStudents(loadJson.data);
@@ -225,6 +238,15 @@ export default function StudentsModule() {
     }
   };
 
+  const formatPhaseForExport = (phase) => {
+    if (!phase) return "";
+    const score =
+      phase.scorePercent !== null && phase.scorePercent !== undefined
+        ? `${phase.scorePercent}%`
+        : "";
+    return [phase.level, score].filter(Boolean).join(" ");
+  };
+
   const handleExport = async () => {
     if (filteredStudents.length === 0) {
       toast.info("No student records to export.");
@@ -253,6 +275,11 @@ export default function StudentsModule() {
       "Enrolment Date": formatDate(s.enrolmentDate, ""),
       "Attendance (%)": s.attendance ?? 0,
       "Academic Status": deriveAcademicStatus(s.attendance),
+      "Fellow": s.fellow ? s.fellow.name : "Unassigned",
+      "Baseline (RF)": formatPhaseForExport(s.assessmentSummary?.phases?.BASELINE),
+      "Midline (RF)": formatPhaseForExport(s.assessmentSummary?.phases?.MIDLINE),
+      "Endline (RF)": formatPhaseForExport(s.assessmentSummary?.phases?.ENDLINE),
+      "Current Learning Level": s.assessmentSummary?.currentLevel?.level || "",
       "Migrated": s.isMigrated ? "Yes" : "No",
     }));
 
@@ -277,11 +304,24 @@ export default function StudentsModule() {
     return ["All Grades", ...new Set([...GRADE_GROUP_ORDER, ...found])];
   }, [students]);
 
+  const fellowOptions = useMemo(() => {
+    const map = new Map();
+    for (const student of students) {
+      if (student.fellow?.id) {
+        map.set(student.fellow.id, student.fellow.name);
+      }
+    }
+    return Array.from(map, ([id, name]) => ({ id, name })).sort((a, b) =>
+      a.name.localeCompare(b.name)
+    );
+  }, [students]);
+
   const clearFilters = () => {
     setGradeFilter("All Grades");
     setPerformanceFilter("All Performance");
     setSchoolFilter("All Schools");
     setMigratedFilter("All");
+    setFellowFilter("All Fellows");
     setSearchQuery("");
     setCurrentPage(1);
   };
@@ -329,7 +369,18 @@ export default function StudentsModule() {
       (migratedFilter === "Migrated" && s.isMigrated === true) ||
       (migratedFilter === "Not Migrated" && !s.isMigrated);
 
-    return matchesSearch && matchesGrade && matchesPerformance && matchesSchool && matchesMigrated;
+    const matchesFellow =
+      fellowFilter === "All Fellows" ||
+      (s.fellow && s.fellow.id === fellowFilter);
+
+    return (
+      matchesSearch &&
+      matchesGrade &&
+      matchesPerformance &&
+      matchesSchool &&
+      matchesMigrated &&
+      matchesFellow
+    );
   });
 
   const {
@@ -423,7 +474,7 @@ export default function StudentsModule() {
               Clear
             </button>
           </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
             <select
               value={gradeFilter}
               onChange={(e) => { setGradeFilter(e.target.value); setCurrentPage(1); }}
@@ -461,7 +512,20 @@ export default function StudentsModule() {
                 <option key={sch.id} value={sch.id}>{sch.name}</option>
               ))}
             </select>
+            <select
+              value={fellowFilter}
+              onChange={(e) => { setFellowFilter(e.target.value); setCurrentPage(1); }}
+              className="w-full min-w-0 bg-surface-container border-none rounded-full text-sm py-2 pl-4 pr-8 text-on-surface focus:ring-2 focus:ring-primary appearance-none cursor-pointer"
+            >
+              <option value="All Fellows">All Fellows</option>
+              {fellowOptions.map((fellow) => (
+                <option key={fellow.id} value={fellow.id}>{fellow.name}</option>
+              ))}
+            </select>
           </div>
+          <p className="mt-3 text-[10px] uppercase tracking-widest text-on-surface-variant">
+            Reading Fluency · Session {session}
+          </p>
         </div>
       </div>
 
@@ -472,13 +536,14 @@ export default function StudentsModule() {
         data-list-detail-prefix="/education/students/"
       >
         <div className="w-full overflow-x-auto">
-          <table className="mobile-card-table w-full text-left border-collapse min-w-[800px] table-fixed font-sans">
+          <table className="mobile-card-table w-full text-left border-collapse min-w-[1080px] table-fixed font-sans">
             <thead>
               <tr className="text-xs uppercase tracking-widest text-on-surface-variant font-label border-b border-surface-container">
-                <th className="w-[28%] px-6 py-4 font-semibold">Student Info</th>
-                <th className="w-[30%] px-6 py-4 font-semibold">School Linkage</th>
-                <th className="w-[24%] px-6 py-4 font-semibold">Academic Progress</th>
-                <th className="w-[18%] px-6 py-4 font-semibold text-right">Actions</th>
+                <th className="w-[20%] px-6 py-4 font-semibold">Student Info</th>
+                <th className="w-[19%] px-6 py-4 font-semibold">School Linkage</th>
+                <th className="w-[17%] px-6 py-4 font-semibold">Academic Progress</th>
+                <th className="w-[29%] px-6 py-4 font-semibold">Learning Progress (B / M / E)</th>
+                <th className="w-[15%] px-6 py-4 font-semibold text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="text-sm">
@@ -517,6 +582,9 @@ export default function StudentsModule() {
                       <div className="text-xs text-on-surface-variant mt-0.5 break-words">
                         {s.grade} • {s.district || "Kalgachia"}
                       </div>
+                      <div className="text-[10px] text-on-surface-variant mt-0.5 break-words">
+                        Fellow: {s.fellow?.name || "Unassigned"}
+                      </div>
                     </td>
                     <td data-label="Academic Progress" className="px-6 py-5">
                       <div className="flex flex-col gap-1.5 w-full max-w-[8rem]">
@@ -540,6 +608,12 @@ export default function StudentsModule() {
                           {academicStatus}
                         </span>
                       </div>
+                    </td>
+                    <td data-label="Learning Progress" className="px-6 py-5">
+                      <StudentLearningProgressCell
+                        summary={s.assessmentSummary}
+                        onView={(summary) => setGrowthTarget({ summary, student: s })}
+                      />
                     </td>
                     <td data-label="Actions" className="px-6 py-5 text-right">
                       <div className="flex items-center justify-end gap-2">
@@ -570,7 +644,7 @@ export default function StudentsModule() {
               })}
               {filteredStudents.length === 0 && (
                 <tr>
-                  <td colSpan="4" className="text-center py-12 text-slate-400 text-xs font-sans">
+                  <td colSpan="5" className="text-center py-12 text-slate-400 text-xs font-sans">
                     No student records match the selected filters.
                   </td>
                 </tr>
@@ -750,6 +824,35 @@ export default function StudentsModule() {
                 </div>
               </form>
             </div>
+          </div>
+        </div>
+      )}
+
+      {growthTarget && (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-surface-container-lowest p-5 sm:p-6 shadow-2xl border border-outline-variant/10">
+            <div className="flex items-start justify-between gap-4 mb-4">
+              <div>
+                <h3 className="font-headline font-bold text-lg text-on-surface">
+                  Reading Fluency Growth
+                </h3>
+                <p className="text-sm text-on-surface-variant">
+                  {growthTarget.student?.name || "Student"} · Session{" "}
+                  {growthTarget.summary?.session || session}
+                </p>
+                <p className="text-xs text-on-surface-variant mt-1">
+                  Baseline → Midline → Endline score (%)
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setGrowthTarget(null)}
+                className="p-1.5 rounded-full hover:bg-surface-container transition-colors cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-on-surface-variant">close</span>
+              </button>
+            </div>
+            <StudentGrowthChart summary={growthTarget.summary} />
           </div>
         </div>
       )}

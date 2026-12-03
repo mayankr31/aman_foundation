@@ -210,3 +210,48 @@ export function getDefaultLdjcResponses() {
   }
   return obj;
 }
+
+// Questions the fellow owns vs questions only the reporting manager owns.
+export const LDJC_MANAGER_QUESTION_IDS = LDJC_QUESTIONS.filter(
+  (q) => q.isManagerOnly === true
+).map((q) => q.id);
+
+export const LDJC_FELLOW_QUESTION_IDS = LDJC_QUESTIONS.filter(
+  (q) => q.isManagerOnly !== true
+).map((q) => q.id);
+
+export const LDJC_STATUS = {
+  DRAFT: "DRAFT",
+  SUBMITTED: "SUBMITTED",
+  REVIEWED: "REVIEWED",
+  LOCKED: "LOCKED",
+};
+
+export const LDJC_STATUS_LABELS = {
+  DRAFT: "Draft",
+  SUBMITTED: "Submitted",
+  REVIEWED: "Reviewed",
+  LOCKED: "Locked",
+};
+
+/**
+ * Copies only the allowed question blocks from `incoming` over `existing`.
+ * Used so a fellow save can never overwrite manager answers and a manager
+ * review can never overwrite fellow answers.
+ */
+export function mergeLdjcResponses(existing, incoming, questionIds) {
+  const base =
+    existing && typeof existing === "object" && !Array.isArray(existing)
+      ? { ...existing }
+      : {};
+  const source =
+    incoming && typeof incoming === "object" && !Array.isArray(incoming)
+      ? incoming
+      : {};
+
+  for (const id of questionIds) {
+    if (source[id] === undefined) continue;
+    base[id] = source[id];
+  }
+  return base;
+}

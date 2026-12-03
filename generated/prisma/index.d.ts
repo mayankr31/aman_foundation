@@ -26906,6 +26906,9 @@ export namespace Prisma {
     date: Date | null
     status: string | null
     portfolioLink: string | null
+    reviewedAt: Date | null
+    lockedAt: Date | null
+    lockedById: string | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -26916,6 +26919,9 @@ export namespace Prisma {
     date: Date | null
     status: string | null
     portfolioLink: string | null
+    reviewedAt: Date | null
+    lockedAt: Date | null
+    lockedById: string | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -26927,6 +26933,9 @@ export namespace Prisma {
     status: number
     portfolioLink: number
     responses: number
+    reviewedAt: number
+    lockedAt: number
+    lockedById: number
     createdAt: number
     updatedAt: number
     _all: number
@@ -26939,6 +26948,9 @@ export namespace Prisma {
     date?: true
     status?: true
     portfolioLink?: true
+    reviewedAt?: true
+    lockedAt?: true
+    lockedById?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -26949,6 +26961,9 @@ export namespace Prisma {
     date?: true
     status?: true
     portfolioLink?: true
+    reviewedAt?: true
+    lockedAt?: true
+    lockedById?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -26960,6 +26975,9 @@ export namespace Prisma {
     status?: true
     portfolioLink?: true
     responses?: true
+    reviewedAt?: true
+    lockedAt?: true
+    lockedById?: true
     createdAt?: true
     updatedAt?: true
     _all?: true
@@ -27044,6 +27062,9 @@ export namespace Prisma {
     status: string
     portfolioLink: string | null
     responses: JsonValue
+    reviewedAt: Date | null
+    lockedAt: Date | null
+    lockedById: string | null
     createdAt: Date
     updatedAt: Date
     _count: GoalSheetCountAggregateOutputType | null
@@ -27072,6 +27093,9 @@ export namespace Prisma {
     status?: boolean
     portfolioLink?: boolean
     responses?: boolean
+    reviewedAt?: boolean
+    lockedAt?: boolean
+    lockedById?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     fellow?: boolean | FellowDefaultArgs<ExtArgs>
@@ -27084,6 +27108,9 @@ export namespace Prisma {
     status?: boolean
     portfolioLink?: boolean
     responses?: boolean
+    reviewedAt?: boolean
+    lockedAt?: boolean
+    lockedById?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     fellow?: boolean | FellowDefaultArgs<ExtArgs>
@@ -27096,6 +27123,9 @@ export namespace Prisma {
     status?: boolean
     portfolioLink?: boolean
     responses?: boolean
+    reviewedAt?: boolean
+    lockedAt?: boolean
+    lockedById?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     fellow?: boolean | FellowDefaultArgs<ExtArgs>
@@ -27108,11 +27138,14 @@ export namespace Prisma {
     status?: boolean
     portfolioLink?: boolean
     responses?: boolean
+    reviewedAt?: boolean
+    lockedAt?: boolean
+    lockedById?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type GoalSheetOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "fellowId" | "date" | "status" | "portfolioLink" | "responses" | "createdAt" | "updatedAt", ExtArgs["result"]["goalSheet"]>
+  export type GoalSheetOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "fellowId" | "date" | "status" | "portfolioLink" | "responses" | "reviewedAt" | "lockedAt" | "lockedById" | "createdAt" | "updatedAt", ExtArgs["result"]["goalSheet"]>
   export type GoalSheetInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     fellow?: boolean | FellowDefaultArgs<ExtArgs>
   }
@@ -27135,6 +27168,9 @@ export namespace Prisma {
       status: string
       portfolioLink: string | null
       responses: Prisma.JsonValue
+      reviewedAt: Date | null
+      lockedAt: Date | null
+      lockedById: string | null
       createdAt: Date
       updatedAt: Date
     }, ExtArgs["result"]["goalSheet"]>
@@ -27567,6 +27603,9 @@ export namespace Prisma {
     readonly status: FieldRef<"GoalSheet", 'String'>
     readonly portfolioLink: FieldRef<"GoalSheet", 'String'>
     readonly responses: FieldRef<"GoalSheet", 'Json'>
+    readonly reviewedAt: FieldRef<"GoalSheet", 'DateTime'>
+    readonly lockedAt: FieldRef<"GoalSheet", 'DateTime'>
+    readonly lockedById: FieldRef<"GoalSheet", 'String'>
     readonly createdAt: FieldRef<"GoalSheet", 'DateTime'>
     readonly updatedAt: FieldRef<"GoalSheet", 'DateTime'>
   }
@@ -144901,6 +144940,9 @@ export namespace Prisma {
     status: 'status',
     portfolioLink: 'portfolioLink',
     responses: 'responses',
+    reviewedAt: 'reviewedAt',
+    lockedAt: 'lockedAt',
+    lockedById: 'lockedById',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
   };
@@ -147875,6 +147917,9 @@ export namespace Prisma {
     status?: StringFilter<"GoalSheet"> | string
     portfolioLink?: StringNullableFilter<"GoalSheet"> | string | null
     responses?: JsonFilter<"GoalSheet">
+    reviewedAt?: DateTimeNullableFilter<"GoalSheet"> | Date | string | null
+    lockedAt?: DateTimeNullableFilter<"GoalSheet"> | Date | string | null
+    lockedById?: StringNullableFilter<"GoalSheet"> | string | null
     createdAt?: DateTimeFilter<"GoalSheet"> | Date | string
     updatedAt?: DateTimeFilter<"GoalSheet"> | Date | string
     fellow?: XOR<FellowScalarRelationFilter, FellowWhereInput>
@@ -147887,6 +147932,9 @@ export namespace Prisma {
     status?: SortOrder
     portfolioLink?: SortOrderInput | SortOrder
     responses?: SortOrder
+    reviewedAt?: SortOrderInput | SortOrder
+    lockedAt?: SortOrderInput | SortOrder
+    lockedById?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     fellow?: FellowOrderByWithRelationInput
@@ -147902,6 +147950,9 @@ export namespace Prisma {
     status?: StringFilter<"GoalSheet"> | string
     portfolioLink?: StringNullableFilter<"GoalSheet"> | string | null
     responses?: JsonFilter<"GoalSheet">
+    reviewedAt?: DateTimeNullableFilter<"GoalSheet"> | Date | string | null
+    lockedAt?: DateTimeNullableFilter<"GoalSheet"> | Date | string | null
+    lockedById?: StringNullableFilter<"GoalSheet"> | string | null
     createdAt?: DateTimeFilter<"GoalSheet"> | Date | string
     updatedAt?: DateTimeFilter<"GoalSheet"> | Date | string
     fellow?: XOR<FellowScalarRelationFilter, FellowWhereInput>
@@ -147914,6 +147965,9 @@ export namespace Prisma {
     status?: SortOrder
     portfolioLink?: SortOrderInput | SortOrder
     responses?: SortOrder
+    reviewedAt?: SortOrderInput | SortOrder
+    lockedAt?: SortOrderInput | SortOrder
+    lockedById?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: GoalSheetCountOrderByAggregateInput
@@ -147931,6 +147985,9 @@ export namespace Prisma {
     status?: StringWithAggregatesFilter<"GoalSheet"> | string
     portfolioLink?: StringNullableWithAggregatesFilter<"GoalSheet"> | string | null
     responses?: JsonWithAggregatesFilter<"GoalSheet">
+    reviewedAt?: DateTimeNullableWithAggregatesFilter<"GoalSheet"> | Date | string | null
+    lockedAt?: DateTimeNullableWithAggregatesFilter<"GoalSheet"> | Date | string | null
+    lockedById?: StringNullableWithAggregatesFilter<"GoalSheet"> | string | null
     createdAt?: DateTimeWithAggregatesFilter<"GoalSheet"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"GoalSheet"> | Date | string
   }
@@ -157611,6 +157668,9 @@ export namespace Prisma {
     status?: string
     portfolioLink?: string | null
     responses?: JsonNullValueInput | InputJsonValue
+    reviewedAt?: Date | string | null
+    lockedAt?: Date | string | null
+    lockedById?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     fellow: FellowCreateNestedOneWithoutGoalSheetsInput
@@ -157623,6 +157683,9 @@ export namespace Prisma {
     status?: string
     portfolioLink?: string | null
     responses?: JsonNullValueInput | InputJsonValue
+    reviewedAt?: Date | string | null
+    lockedAt?: Date | string | null
+    lockedById?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -157633,6 +157696,9 @@ export namespace Prisma {
     status?: StringFieldUpdateOperationsInput | string
     portfolioLink?: NullableStringFieldUpdateOperationsInput | string | null
     responses?: JsonNullValueInput | InputJsonValue
+    reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lockedById?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     fellow?: FellowUpdateOneRequiredWithoutGoalSheetsNestedInput
@@ -157645,6 +157711,9 @@ export namespace Prisma {
     status?: StringFieldUpdateOperationsInput | string
     portfolioLink?: NullableStringFieldUpdateOperationsInput | string | null
     responses?: JsonNullValueInput | InputJsonValue
+    reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lockedById?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -157656,6 +157725,9 @@ export namespace Prisma {
     status?: string
     portfolioLink?: string | null
     responses?: JsonNullValueInput | InputJsonValue
+    reviewedAt?: Date | string | null
+    lockedAt?: Date | string | null
+    lockedById?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -157666,6 +157738,9 @@ export namespace Prisma {
     status?: StringFieldUpdateOperationsInput | string
     portfolioLink?: NullableStringFieldUpdateOperationsInput | string | null
     responses?: JsonNullValueInput | InputJsonValue
+    reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lockedById?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -157677,6 +157752,9 @@ export namespace Prisma {
     status?: StringFieldUpdateOperationsInput | string
     portfolioLink?: NullableStringFieldUpdateOperationsInput | string | null
     responses?: JsonNullValueInput | InputJsonValue
+    reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lockedById?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -168115,6 +168193,9 @@ export namespace Prisma {
     status?: SortOrder
     portfolioLink?: SortOrder
     responses?: SortOrder
+    reviewedAt?: SortOrder
+    lockedAt?: SortOrder
+    lockedById?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -168125,6 +168206,9 @@ export namespace Prisma {
     date?: SortOrder
     status?: SortOrder
     portfolioLink?: SortOrder
+    reviewedAt?: SortOrder
+    lockedAt?: SortOrder
+    lockedById?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -168135,6 +168219,9 @@ export namespace Prisma {
     date?: SortOrder
     status?: SortOrder
     portfolioLink?: SortOrder
+    reviewedAt?: SortOrder
+    lockedAt?: SortOrder
+    lockedById?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -189031,6 +189118,9 @@ export namespace Prisma {
     status?: string
     portfolioLink?: string | null
     responses?: JsonNullValueInput | InputJsonValue
+    reviewedAt?: Date | string | null
+    lockedAt?: Date | string | null
+    lockedById?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -189041,6 +189131,9 @@ export namespace Prisma {
     status?: string
     portfolioLink?: string | null
     responses?: JsonNullValueInput | InputJsonValue
+    reviewedAt?: Date | string | null
+    lockedAt?: Date | string | null
+    lockedById?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -189824,6 +189917,9 @@ export namespace Prisma {
     status?: StringFilter<"GoalSheet"> | string
     portfolioLink?: StringNullableFilter<"GoalSheet"> | string | null
     responses?: JsonFilter<"GoalSheet">
+    reviewedAt?: DateTimeNullableFilter<"GoalSheet"> | Date | string | null
+    lockedAt?: DateTimeNullableFilter<"GoalSheet"> | Date | string | null
+    lockedById?: StringNullableFilter<"GoalSheet"> | string | null
     createdAt?: DateTimeFilter<"GoalSheet"> | Date | string
     updatedAt?: DateTimeFilter<"GoalSheet"> | Date | string
   }
@@ -223013,6 +223109,9 @@ export namespace Prisma {
     status?: string
     portfolioLink?: string | null
     responses?: JsonNullValueInput | InputJsonValue
+    reviewedAt?: Date | string | null
+    lockedAt?: Date | string | null
+    lockedById?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -223341,6 +223440,9 @@ export namespace Prisma {
     status?: StringFieldUpdateOperationsInput | string
     portfolioLink?: NullableStringFieldUpdateOperationsInput | string | null
     responses?: JsonNullValueInput | InputJsonValue
+    reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lockedById?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -223351,6 +223453,9 @@ export namespace Prisma {
     status?: StringFieldUpdateOperationsInput | string
     portfolioLink?: NullableStringFieldUpdateOperationsInput | string | null
     responses?: JsonNullValueInput | InputJsonValue
+    reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lockedById?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -223361,6 +223466,9 @@ export namespace Prisma {
     status?: StringFieldUpdateOperationsInput | string
     portfolioLink?: NullableStringFieldUpdateOperationsInput | string | null
     responses?: JsonNullValueInput | InputJsonValue
+    reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lockedById?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }

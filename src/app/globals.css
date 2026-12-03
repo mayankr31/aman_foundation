@@ -206,7 +206,8 @@ iframe {
   table.mobile-card-table tbody td[data-label="Source of Support"],
   table.mobile-card-table tbody td[data-label="Immediate Support Capability"],
   table.mobile-card-table tbody td[data-label="Options"],
-  table.mobile-card-table tbody td[data-label="Program Linkage"] {
+  table.mobile-card-table tbody td[data-label="Program Linkage"],
+  table.mobile-card-table tbody td[data-label="Learning Progress"] {
     grid-column: 1 / -1;
   }
 

@@ -232,13 +232,23 @@ export default function AssessmentTemplatesModal({
       subject: `/api/assessment-templates/subjects/${deleteTarget.id}`,
     };
 
-    await fetch(endpointMap[deleteTarget.type], {
-      method: "DELETE",
-      headers: authHeaders(),
-    });
-    await loadTemplates();
-    if (onChanged) await onChanged();
-    setDeleteTarget(null);
+    try {
+      const res = await fetch(endpointMap[deleteTarget.type], {
+        method: "DELETE",
+        headers: authHeaders(),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || json.success === false) {
+        toast.error(json.error || "Failed to delete template");
+        return;
+      }
+      await loadTemplates();
+      if (onChanged) await onChanged();
+      setDeleteTarget(null);
+    } catch (err) {
+      console.error("Failed to delete template:", err);
+      toast.error("Failed to delete template");
+    }
   }
 
   const tabs = [

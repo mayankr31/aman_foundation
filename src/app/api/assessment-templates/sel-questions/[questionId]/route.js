@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { authenticateUser } from "@/lib/auth";
 import { checkPermission } from "@/lib/permissions";
+import { canManageAssessmentTemplates } from "@/lib/assessmentTemplates";
 
 export async function PUT(req, context) {
   try {
@@ -10,6 +11,13 @@ export async function PUT(req, context) {
 
     if (!(await checkPermission(user, "dashboard", "education", "WRITE"))) {
       return NextResponse.json({ error: "Forbidden: Insufficient permissions for education" }, { status: 403 });
+    }
+
+    if (!(await canManageAssessmentTemplates(user))) {
+      return NextResponse.json(
+        { error: "Forbidden: Only Admin or assigned program staff can manage assessment questions" },
+        { status: 403 }
+      );
     }
 
     const { questionId } = await context.params;
@@ -61,6 +69,12 @@ export async function DELETE(req, context) {
     return NextResponse.json({ success: true, message: "Question deleted successfully" });
   } catch (error) {
     console.error("Delete SEL question error:", error);
+    if (error.code === "P2003" || error.code === "P2014") {
+      return NextResponse.json(
+        { error: "This question already has recorded responses and cannot be deleted. Edit it instead." },
+        { status: 409 }
+      );
+    }
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }

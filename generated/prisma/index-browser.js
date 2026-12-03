@@ -283,6 +283,9 @@ exports.Prisma.GoalSheetScalarFieldEnum = {
   status: 'status',
   portfolioLink: 'portfolioLink',
   responses: 'responses',
+  reviewedAt: 'reviewedAt',
+  lockedAt: 'lockedAt',
+  lockedById: 'lockedById',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };

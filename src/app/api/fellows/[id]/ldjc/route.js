@@ -1,13 +1,20 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { authenticateUser } from "@/lib/auth";
-import { getDefaultLdjcResponses } from "@/data/ldjcConstants";
+import {
+  getDefaultLdjcResponses,
+  LDJC_FELLOW_QUESTION_IDS,
+  LDJC_MANAGER_QUESTION_IDS,
+  LDJC_STATUS,
+  mergeLdjcResponses,
+} from "@/data/ldjcConstants";
 import {
   notifyUsers,
   getReviewerUserIdsForFellow,
   NOTIFICATION_TYPES,
 } from "@/lib/notifications";
 import { checkPermission } from "@/lib/permissions";
+import { getLdjcAccess } from "@/lib/ldjcPermissions";
 
 async function resolveFellowId(id) {
   const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
@@ -62,9 +69,21 @@ export async function POST(req, context) {
       return NextResponse.json({ error: "Fellow not found" }, { status: 404 });
     }
 
-    const fellow = await prisma.fellow.findUnique({ where: { id: fellowId } });
+    const fellow = await prisma.fellow.findUnique({
+      where: { id: fellowId },
+      select: {
+        id: true,
+        name: true,
+        userId: true,
+        user: { select: { managerId: true } },
+      },
+    });
+    if (!fellow) {
+      return NextResponse.json({ error: "Fellow not found" }, { status: 404 });
+    }
 
-    if (user.role.name !== "ADMIN" && user.id !== fellow?.userId) {
+    const access = await getLdjcAccess(user, fellow);
+    if (!access.canContribute) {
       return NextResponse.json(
         { error: "Forbidden: You cannot create LDJC entries for this fellow" },
         { status: 403 }
@@ -78,23 +97,39 @@ export async function POST(req, context) {
       return NextResponse.json({ error: "Date is required" }, { status: 400 });
     }
 
+    const nextStatus =
+      status === LDJC_STATUS.SUBMITTED
+        ? LDJC_STATUS.SUBMITTED
+        : LDJC_STATUS.DRAFT;
+
+    // A fellow may only write their own sections; managers and Admin may
+    // create the whole draft.
+    const allowedQuestionIds = access.canFinalize
+      ? [...LDJC_FELLOW_QUESTION_IDS, ...LDJC_MANAGER_QUESTION_IDS]
+      : LDJC_FELLOW_QUESTION_IDS;
+    const mergedResponses = mergeLdjcResponses(
+      getDefaultLdjcResponses(),
+      responses,
+      allowedQuestionIds
+    );
+
     const ldjcRecord = await prisma.goalSheet.create({
       data: {
         fellowId,
         date: new Date(date),
-        status: status || "SUBMITTED",
+        status: nextStatus,
         portfolioLink: portfolioLink || null,
-        responses: responses || getDefaultLdjcResponses(),
+        responses: mergedResponses,
       },
     });
 
     // Notify reviewers only when the fellow submits their own LDJC.
-    if (user.id === fellow?.userId) {
+    if (access.isOwner && nextStatus === LDJC_STATUS.SUBMITTED) {
       const reviewers = await getReviewerUserIdsForFellow(fellowId);
       await notifyUsers(reviewers, {
         type: NOTIFICATION_TYPES.LDJC_SUBMITTED,
         title: "LDJC Submitted",
-        message: `${fellow?.name || "A fellow"} has submitted their LDJC. It's time for review.`,
+        message: `${fellow.name || "A fellow"} has submitted their LDJC. It's time for review.`,
         link: `/education/fellows/${fellowId}?tab=ldjc`,
         actorId: user.id,
       });

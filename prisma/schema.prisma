@@ -331,9 +331,12 @@ model GoalSheet {
   id            String   @id @default(uuid())
   fellowId      String
   date          DateTime
-  status        String   @default("SUBMITTED")  // SUBMITTED, REVIEWED
+  status        String   @default("DRAFT")  // DRAFT, SUBMITTED, REVIEWED, LOCKED
   portfolioLink String?
   responses     Json     @default("{}")     // JSONB for all Q1-Q13 answers
+  reviewedAt    DateTime?
+  lockedAt      DateTime?
+  lockedById    String?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 

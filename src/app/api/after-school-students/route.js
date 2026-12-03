@@ -19,6 +19,7 @@ import {
 import { composeProfileAddress } from "@/lib/profileCompleteness";
 import { generateAfterSchoolStudentId } from "@/lib/studentId";
 import { isProgramStaffRole } from "@/lib/roles";
+import { getStudentAssessmentSummaries } from "@/lib/studentAssessmentSummary";
 
 
 export async function GET(req) {
@@ -33,10 +34,14 @@ export async function GET(req) {
     const { searchParams } = new URL(req.url);
     const gradeGroup = searchParams.get("gradeGroup");
     const centreId = searchParams.get("centreId");
+    const fellowId = searchParams.get("fellowId");
+    const session = searchParams.get("session");
+    const includeAssessments = searchParams.get("assessments") === "1";
 
     const where = {};
     if (gradeGroup && gradeGroup !== "All Grades") where.gradeGroup = gradeGroup;
     if (centreId && centreId !== "All Centres") where.centreId = centreId;
+    if (fellowId && fellowId !== "All Fellows") where.fellowId = fellowId;
 
     if (user.role.name === "FELLOW") {
       where.centre = {
@@ -68,7 +73,20 @@ export async function GET(req) {
       orderBy: { name: "asc" }
     });
 
-    return NextResponse.json({ success: true, data: students });
+    let data = students;
+    if (includeAssessments && students.length) {
+      const summaries = await getStudentAssessmentSummaries({
+        students,
+        source: "afterSchool",
+        session,
+      });
+      data = students.map((student) => ({
+        ...student,
+        assessmentSummary: summaries[student.id] || null,
+      }));
+    }
+
+    return NextResponse.json({ success: true, data });
   } catch (error) {
     console.error("Fetch after school students error:", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });

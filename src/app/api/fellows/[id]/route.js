@@ -29,6 +29,7 @@ import {
   normalizeEmailForSave,
 } from "@/lib/validation";
 import { isProgramStaffRole } from "@/lib/roles";
+import { getLdjcAccess } from "@/lib/ldjcPermissions";
 
 
 const FELLOW_DETAIL_INCLUDE = {
@@ -156,9 +157,15 @@ export async function GET(req, context) {
     });
 
     const { goalSheets, ...fellowProfile } = fellow;
+    const ldjcAccess = await getLdjcAccess(user, {
+      id: fellow.id,
+      userId: fellow.userId,
+      user: { managerId: fellow.user?.managerId },
+    });
+
     return NextResponse.json({
       success: true,
-      data: { ...fellowProfile, ldjcRecords: goalSheets },
+      data: { ...fellowProfile, ldjcRecords: goalSheets, ldjcAccess },
     });
   } catch (error) {
     console.error("Fetch fellow detail error:", error);
