@@ -13,7 +13,11 @@ export async function GET(req) {
       return NextResponse.json({ error: "Forbidden: Insufficient permissions for education" }, { status: 403 });
     }
 
+    const { searchParams } = new URL(req.url);
+    const includeArchived = searchParams.get("includeArchived") === "1";
+
     const subjects = await prisma.SubjectAssessmentTemplate.findMany({
+      where: includeArchived ? {} : { archived: false },
       orderBy: { order: "asc" }
     });
 

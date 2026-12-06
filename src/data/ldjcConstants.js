@@ -224,6 +224,7 @@ export const LDJC_STATUS = {
   DRAFT: "DRAFT",
   SUBMITTED: "SUBMITTED",
   REVIEWED: "REVIEWED",
+  PARTIALLY_LOCKED: "PARTIALLY_LOCKED",
   LOCKED: "LOCKED",
 };
 
@@ -231,8 +232,50 @@ export const LDJC_STATUS_LABELS = {
   DRAFT: "Draft",
   SUBMITTED: "Submitted",
   REVIEWED: "Reviewed",
+  PARTIALLY_LOCKED: "Partially Locked",
   LOCKED: "Locked",
 };
+
+export const LDJC_PHASE = {
+  MID_YEAR: "MID_YEAR",
+  END_YEAR: "END_YEAR",
+};
+
+export const LDJC_PHASE_LABELS = {
+  MID_YEAR: "Mid-Year",
+  END_YEAR: "End-of-Year",
+};
+
+export const LDJC_MID_YEAR_QUESTION_IDS = [
+  "Q1",
+  "Q2",
+  "Q3",
+  "Q4",
+  "Q5",
+  "Q6",
+  "Q7",
+];
+
+export const LDJC_END_YEAR_QUESTION_IDS = [
+  "Q8",
+  "Q9",
+  "Q10",
+  "Q11",
+  "Q12",
+  "Q13",
+];
+
+export function getLdjcQuestionPhase(questionId) {
+  return LDJC_MID_YEAR_QUESTION_IDS.includes(questionId)
+    ? LDJC_PHASE.MID_YEAR
+    : LDJC_PHASE.END_YEAR;
+}
+
+export function getLdjcPhaseQuestionIds(phase) {
+  return phase === LDJC_PHASE.MID_YEAR
+    ? LDJC_MID_YEAR_QUESTION_IDS
+    : LDJC_END_YEAR_QUESTION_IDS;
+}
 
 /**
  * Copies only the allowed question blocks from `incoming` over `existing`.

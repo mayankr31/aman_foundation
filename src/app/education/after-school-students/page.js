@@ -13,9 +13,11 @@ import DateInput from "@/components/ui/DateInput";
 import Avatar from "@/components/ui/Avatar";
 import ConfirmDeleteModal from "@/components/ConfirmDeleteModal";
 import usePagination from "@/lib/usePagination";
-import { currentSession } from "@/data/assessmentOptions";
+import { currentSession, recentSessions } from "@/data/assessmentOptions";
 import StudentGrowthChart from "@/components/StudentGrowthChart";
 import StudentLearningProgressCell from "@/components/StudentLearningProgressCell";
+import OrgLearningLevelsPanel from "@/components/OrgLearningLevelsPanel";
+import { displayLevel } from "@/lib/assessmentLevels";
 
 const EMPTY_STUDENT_FORM = {
   name: "",
@@ -105,7 +107,8 @@ export default function AfterSchoolStudentsModule() {
   const [performanceFilter, setPerformanceFilter] = useState("All Performance");
   const [centreFilter, setCentreFilter] = useState("All Centres");
   const [fellowFilter, setFellowFilter] = useState("All Fellows");
-  const [session] = useState(() => currentSession());
+  const [session, setSession] = useState(() => currentSession());
+  const sessions = useMemo(() => recentSessions(4), []);
   const [growthTarget, setGrowthTarget] = useState(null);
   const [showAddModal, setShowAddModal] = useState(false);
 
@@ -260,34 +263,55 @@ export default function AfterSchoolStudentsModule() {
       return;
     }
 
-    const rows = filteredStudents.map((s) => ({
-      "Student ID": s.studentId,
-      "Name": s.name,
-      "Centre": s.centre ? s.centre.name : "Unassigned",
-      "Grade": s.grade || "",
-      "Grade Group": s.gradeGroup || "",
-      "Gender": s.gender || "",
-      "Date of Birth": formatDate(s.dob, ""),
-      "District": s.district || "",
-      "Primary Language": s.primaryLanguage || "",
-      "Guardian Name": s.guardianName || "",
-      "Guardian Relation": s.guardianRelation || "",
-      "Guardian Phone": s.guardianPhone || "",
-      "Father's Name": s.fatherName || "",
-      "Father's Mobile": s.fatherMobile || "",
-      "Mother's Name": s.motherName || "",
-      "Mother's Mobile": s.motherMobile || "",
-      "Email": s.email || "",
-      "Address": s.address || "",
-      "Enrolment Date": formatDate(s.enrolmentDate, ""),
-      "Attendance (%)": s.attendance ?? 0,
-      "Academic Status": deriveAcademicStatus(s.attendance),
-      "Fellow": s.fellow ? s.fellow.name : "",
-      "Baseline (RF)": formatPhaseForExport(s.assessmentSummary?.phases?.BASELINE),
-      "Midline (RF)": formatPhaseForExport(s.assessmentSummary?.phases?.MIDLINE),
-      "Endline (RF)": formatPhaseForExport(s.assessmentSummary?.phases?.ENDLINE),
-      "Current Learning Level": s.assessmentSummary?.currentLevel?.level || "",
-    }));
+    // Union of every subject that appears in the visible students' latest
+    // assessment, so the export always has a stable, complete set of columns.
+    const subjectNames = new Map();
+    for (const student of filteredStudents) {
+      for (const subject of student.assessmentSummary?.currentSubjects || []) {
+        if (subject.name) subjectNames.set(subject.id, subject.name);
+      }
+    }
+    const subjectColumns = Array.from(subjectNames.values());
+
+    const rows = filteredStudents.map((s) => {
+      const row = {
+        "Student ID": s.studentId,
+        "Name": s.name,
+        "Centre": s.centre ? s.centre.name : "Unassigned",
+        "Grade": s.grade || "",
+        "Grade Group": s.gradeGroup || "",
+        "Gender": s.gender || "",
+        "Date of Birth": formatDate(s.dob, ""),
+        "District": s.district || "",
+        "Primary Language": s.primaryLanguage || "",
+        "Guardian Name": s.guardianName || "",
+        "Guardian Relation": s.guardianRelation || "",
+        "Guardian Phone": s.guardianPhone || "",
+        "Father's Name": s.fatherName || "",
+        "Father's Mobile": s.fatherMobile || "",
+        "Mother's Name": s.motherName || "",
+        "Mother's Mobile": s.motherMobile || "",
+        "Email": s.email || "",
+        "Address": s.address || "",
+        "Enrolment Date": formatDate(s.enrolmentDate, ""),
+        "Attendance (%)": s.attendance ?? 0,
+        "Academic Status": deriveAcademicStatus(s.attendance),
+        "Fellow": s.fellow ? s.fellow.name : "",
+        "Baseline (RF)": formatPhaseForExport(s.assessmentSummary?.phases?.BASELINE),
+        "Midline (RF)": formatPhaseForExport(s.assessmentSummary?.phases?.MIDLINE),
+        "Endline (RF)": formatPhaseForExport(s.assessmentSummary?.phases?.ENDLINE),
+        "Current RF Level": s.assessmentSummary?.currentLevel?.level || "",
+      };
+      for (const name of subjectColumns) {
+        row[`${name} Level`] = "";
+      }
+      for (const subject of s.assessmentSummary?.currentSubjects || []) {
+        if (subject.name) {
+          row[`${subject.name} Level`] = displayLevel(subject.option);
+        }
+      }
+      return row;
+    });
 
     try {
       const imported = await import("xlsx");
@@ -533,6 +557,14 @@ export default function AfterSchoolStudentsModule() {
         </div>
       </div>
 
+      <OrgLearningLevelsPanel
+        students={filteredStudents}
+        session={session}
+        sessions={sessions}
+        onSessionChange={(next) => { setSession(next); setCurrentPage(1); }}
+        token={token}
+      />
+
       {/* Student Data Container */}
       <div
         className="bg-surface-container-lowest rounded-xl overflow-hidden pt-4 pb-2 shadow-[0_8px_24px_rgba(25,28,29,0.04)]"
@@ -540,13 +572,13 @@ export default function AfterSchoolStudentsModule() {
         data-list-detail-prefix="/education/after-school-students/"
       >
         <div className="w-full overflow-x-auto">
-          <table className="mobile-card-table w-full text-left border-collapse min-w-[1080px] table-fixed font-sans">
+          <table className="mobile-card-table w-full text-left border-collapse min-w-[1180px] table-fixed font-sans">
             <thead>
               <tr className="text-xs uppercase tracking-widest text-on-surface-variant font-label border-b border-surface-container">
                 <th className="w-[20%] px-6 py-4 font-semibold">Student Info</th>
-                <th className="w-[19%] px-6 py-4 font-semibold">Centre Linkage</th>
-                <th className="w-[17%] px-6 py-4 font-semibold">Academic Progress</th>
-                <th className="w-[29%] px-6 py-4 font-semibold">Learning Progress (B / M / E)</th>
+                <th className="w-[18%] px-6 py-4 font-semibold">Centre Linkage</th>
+                <th className="w-[16%] px-6 py-4 font-semibold">Academic Progress</th>
+                <th className="w-[32%] px-6 py-4 font-semibold">Learning Progress (Subjects · B / M / E)</th>
                 <th className="w-[15%] px-6 py-4 font-semibold text-right">Actions</th>
               </tr>
             </thead>

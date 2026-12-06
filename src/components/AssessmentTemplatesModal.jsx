@@ -74,7 +74,7 @@ export default function AssessmentTemplatesModal({
       const [flnRes, selRes, subjRes] = await Promise.all([
         fetch("/api/assessment-templates/fln-categories", { headers: authHeaders() }),
         fetch("/api/assessment-templates/sel-questions", { headers: authHeaders() }),
-        fetch("/api/assessment-templates/subjects", { headers: authHeaders() }),
+        fetch("/api/assessment-templates/subjects?includeArchived=1", { headers: authHeaders() }),
       ]);
       const [flnData, selData, subjData] = await Promise.all([
         flnRes.json(),
@@ -245,9 +245,31 @@ export default function AssessmentTemplatesModal({
       await loadTemplates();
       if (onChanged) await onChanged();
       setDeleteTarget(null);
+      if (deleteTarget.type === "subject") toast.success("Subject archived");
     } catch (err) {
       console.error("Failed to delete template:", err);
       toast.error("Failed to delete template");
+    }
+  }
+
+  async function handleRestore(subject) {
+    try {
+      const res = await fetch(`/api/assessment-templates/subjects/${subject.id}`, {
+        method: "PUT",
+        headers: authHeaders(),
+        body: JSON.stringify({ archived: false }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || json.success === false) {
+        toast.error(json.error || "Failed to restore subject");
+        return;
+      }
+      await loadTemplates();
+      if (onChanged) await onChanged();
+      toast.success("Subject restored");
+    } catch (err) {
+      console.error("Failed to restore subject:", err);
+      toast.error("Failed to restore subject");
     }
   }
 
@@ -375,39 +397,72 @@ export default function AssessmentTemplatesModal({
             </div>
           )}
 
-          {activeTab === "subjects" && (
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h4 className="font-headline font-bold text-sm text-on-surface">Subject Templates</h4>
-                <button type="button" onClick={() => openEditor("subject", null, { order: templates.subjectTemplates.length + 1 })} className="text-primary text-xs font-semibold hover:underline cursor-pointer flex items-center gap-1">
-                  <span className="material-symbols-outlined text-[14px]">add</span>
-                  Add Subject
-                </button>
-              </div>
-              {templates.subjectTemplates.length === 0 ? (
-                <p className="text-xs text-on-surface-variant p-3 border border-outline-variant/20 rounded-lg">No subject templates configured.</p>
-              ) : (
-                <div className="divide-y divide-outline-variant/10 border border-outline-variant/20 rounded-lg">
-                  {templates.subjectTemplates.map((st) => (
-                    <div key={st.id} className="flex items-start justify-between gap-3 p-3">
-                      <div className="flex-1">
-                        <p className="text-xs font-medium text-on-surface">{st.name}</p>
-                        <p className="text-[10px] text-on-surface-variant mt-1">{(st.options || []).join(", ")}</p>
-                      </div>
-                      <div className="flex gap-1 shrink-0">
-                        <button type="button" onClick={() => openEditor("subject", st)} className="p-1 hover:bg-surface-container rounded-full cursor-pointer text-on-surface-variant">
-                          <span className="material-symbols-outlined text-[14px]">edit</span>
-                        </button>
-                        <button type="button" onClick={() => setDeleteTarget({ type: "subject", id: st.id, label: st.name })} className="p-1 hover:bg-error-container rounded-full cursor-pointer text-error">
-                          <span className="material-symbols-outlined text-[14px]">delete</span>
-                        </button>
-                      </div>
-                    </div>
-                  ))}
+          {activeTab === "subjects" && (() => {
+            const activeSubjects = templates.subjectTemplates.filter((st) => !st.archived);
+            const archivedSubjects = templates.subjectTemplates.filter((st) => st.archived);
+            return (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h4 className="font-headline font-bold text-sm text-on-surface">Subject Templates</h4>
+                  <button type="button" onClick={() => openEditor("subject", null, { order: activeSubjects.length + 1 })} className="text-primary text-xs font-semibold hover:underline cursor-pointer flex items-center gap-1">
+                    <span className="material-symbols-outlined text-[14px]">add</span>
+                    Add Subject
+                  </button>
                 </div>
-              )}
-            </div>
-          )}
+                {activeSubjects.length === 0 ? (
+                  <p className="text-xs text-on-surface-variant p-3 border border-outline-variant/20 rounded-lg">No subject templates configured.</p>
+                ) : (
+                  <div className="divide-y divide-outline-variant/10 border border-outline-variant/20 rounded-lg">
+                    {activeSubjects.map((st) => (
+                      <div key={st.id} className="flex items-start justify-between gap-3 p-3">
+                        <div className="flex-1">
+                          <p className="text-xs font-medium text-on-surface">{st.name}</p>
+                          <p className="text-[10px] text-on-surface-variant mt-1">{(st.options || []).join(", ")}</p>
+                        </div>
+                        <div className="flex gap-1 shrink-0">
+                          <button type="button" onClick={() => openEditor("subject", st)} className="p-1 hover:bg-surface-container rounded-full cursor-pointer text-on-surface-variant">
+                            <span className="material-symbols-outlined text-[14px]">edit</span>
+                          </button>
+                          <button type="button" onClick={() => setDeleteTarget({ type: "subject", id: st.id, label: st.name })} className="p-1 hover:bg-error-container rounded-full cursor-pointer text-error" title="Archive subject">
+                            <span className="material-symbols-outlined text-[14px]">archive</span>
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {archivedSubjects.length > 0 && (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <h4 className="font-headline font-bold text-sm text-on-surface-variant">Archived Subjects</h4>
+                      <span className="text-[10px] uppercase tracking-wide text-on-surface-variant">
+                        {archivedSubjects.length} archived
+                      </span>
+                    </div>
+                    <div className="divide-y divide-outline-variant/10 border border-outline-variant/20 rounded-lg bg-surface-container-low/30">
+                      {archivedSubjects.map((st) => (
+                        <div key={st.id} className="flex items-center justify-between gap-3 p-3">
+                          <div className="flex-1">
+                            <p className="text-xs font-medium text-on-surface-variant line-through">{st.name}</p>
+                            <p className="text-[10px] text-on-surface-variant mt-0.5">Hidden from new assessment forms. Past data is kept.</p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleRestore(st)}
+                            className="shrink-0 text-primary text-[11px] font-semibold hover:underline cursor-pointer flex items-center gap-1"
+                          >
+                            <span className="material-symbols-outlined text-[14px]">unarchive</span>
+                            Restore
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
         </div>
       </Modal>
 
@@ -511,9 +566,13 @@ export default function AssessmentTemplatesModal({
         isOpen={!!deleteTarget}
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleDelete}
-        title="Delete Template Item"
-        message={`Delete "${deleteTarget?.label || "this item"}"? This cannot be undone.`}
-        confirmText="Delete"
+        title={deleteTarget?.type === "subject" ? "Archive Subject" : "Delete Template Item"}
+        message={
+          deleteTarget?.type === "subject"
+            ? `Archive "${deleteTarget?.label || "this subject"}"? It will no longer appear in new assessment forms. Existing assessment data is kept and can be restored later.`
+            : `Delete "${deleteTarget?.label || "this item"}"? This cannot be undone.`
+        }
+        confirmText={deleteTarget?.type === "subject" ? "Archive" : "Delete"}
         variant="danger"
       />
     </>

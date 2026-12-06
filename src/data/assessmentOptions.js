@@ -12,6 +12,16 @@ export function currentSession() {
   return deriveSession(new Date());
 }
 
+// Most recent academic sessions, newest first (e.g. ["2026-2027", "2025-2026"]).
+export function recentSessions(count = 4, from = new Date()) {
+  const current = deriveSession(from);
+  const startYear = parseInt(current.slice(0, 4), 10);
+  return Array.from(
+    { length: count },
+    (_, index) => `${startYear - index}-${startYear - index + 1}`
+  );
+}
+
 // Canonical progression order for subject assessment levels. This is the
 // intended low-to-high order and is independent of the order stored in the
 // SubjectAssessmentTemplate.options array.

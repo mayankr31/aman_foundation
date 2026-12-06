@@ -70,6 +70,12 @@ export async function DELETE(req, context) {
     return NextResponse.json({ success: true, message: "Question deleted successfully" });
   } catch (error) {
     console.error("Delete FLN question error:", error);
+    if (error.code === "P2003" || error.code === "P2014") {
+      return NextResponse.json(
+        { error: "This question already has recorded responses and cannot be deleted. Edit it instead." },
+        { status: 409 }
+      );
+    }
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }

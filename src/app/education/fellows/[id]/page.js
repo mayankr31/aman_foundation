@@ -83,6 +83,7 @@ function FellowProfileDetailContent() {
     !isInitializing && !loading && Boolean(fellow)
   );
   const [showPDFModal, setShowPDFModal] = useState(false);
+  const [showStudentsModal, setShowStudentsModal] = useState(false);
 
   // LDJC states
   const [showLdjcForm, setShowLdjcForm] = useState(false);
@@ -373,6 +374,8 @@ function FellowProfileDetailContent() {
 
   const assignedSchool = fellow.schools && fellow.schools.length > 0 ? fellow.schools[0].school : null;
   const fellowLocation = fellow.address || (assignedSchool ? assignedSchool.location : "Kalgachia");
+  const assignedStudents = fellow.students || [];
+  const studentCount = assignedStudents.length;
   const fellowUser = fellow.user || {};
   const personDetails = {
     ...fellowUser,
@@ -461,9 +464,19 @@ function FellowProfileDetailContent() {
                 {fellow.name}
               </h2>
             </div>
-            <p className="text-on-surface-variant font-medium mb-4 flex items-center gap-2 break-words">
+            <p className="text-on-surface-variant font-medium mb-4 flex flex-wrap items-center gap-2 break-words">
               <span className="material-symbols-outlined text-sm text-primary shrink-0">location_on</span>
-              {fellowLocation} • {fellow.students ? fellow.students.length : 0} Assigned Students
+              <span>{fellowLocation}</span>
+              <span className="hidden sm:inline text-on-surface-variant">•</span>
+              <button
+                type="button"
+                onClick={() => setShowStudentsModal(true)}
+                className="inline-flex items-center gap-1 font-semibold text-primary hover:underline cursor-pointer"
+                title="View assigned students"
+              >
+                {studentCount} Assigned {studentCount === 1 ? "Student" : "Students"}
+                <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
+              </button>
             </p>
             <div className="flex flex-wrap gap-4 text-xs font-medium text-slate-500 font-sans">
               <div className="min-w-0 break-all">
@@ -505,7 +518,15 @@ function FellowProfileDetailContent() {
           </div>
           <div className="flex flex-col gap-1">
             <span className="text-xs text-on-surface-variant uppercase tracking-wide">Assigned Students</span>
-            <span className="font-semibold text-on-surface">{fellow.students ? fellow.students.length : 0} Students</span>
+            <button
+              type="button"
+              onClick={() => setShowStudentsModal(true)}
+              className="font-semibold text-primary hover:underline cursor-pointer text-left inline-flex items-center gap-1 w-fit"
+              title="View assigned students"
+            >
+              {studentCount} {studentCount === 1 ? "Student" : "Students"}
+              <span className="material-symbols-outlined text-[14px]">chevron_right</span>
+            </button>
           </div>
         </div>
       </div>
@@ -637,7 +658,7 @@ function FellowProfileDetailContent() {
                           </p>
                         )}
                       </button>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span
                           className={`px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider ${
                             sheet.status === "DRAFT"
@@ -646,12 +667,16 @@ function FellowProfileDetailContent() {
                                 ? "bg-secondary-container text-on-secondary-container"
                                 : sheet.status === "REVIEWED"
                                   ? "bg-amber-100 text-amber-800"
-                                  : "bg-primary-fixed text-on-primary-fixed"
+                                  : sheet.status === "PARTIALLY_LOCKED"
+                                    ? "bg-amber-100 text-amber-900"
+                                    : "bg-primary-fixed text-on-primary-fixed"
                           }`}
                         >
-                          {sheet.status}
+                          {sheet.status === "PARTIALLY_LOCKED"
+                            ? "Partially Locked"
+                            : sheet.status}
                         </span>
-                        {canManageLdjc && sheet.status !== "LOCKED" && (
+                        {canFinalizeLdjc && sheet.status !== "LOCKED" ? (
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
@@ -662,6 +687,30 @@ function FellowProfileDetailContent() {
                             className="text-xs text-primary font-semibold hover:underline cursor-pointer whitespace-nowrap"
                           >
                             Write Review
+                          </button>
+                        ) : (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setEditingLdjc(sheet);
+                              setReviewingLdjc(null);
+                              setShowLdjcForm(true);
+                            }}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline cursor-pointer whitespace-nowrap"
+                            title={
+                              sheet.status === "LOCKED" || !canManageLdjc
+                                ? "View LDJC"
+                                : "Edit LDJC"
+                            }
+                          >
+                            <span className="material-symbols-outlined text-[16px]">
+                              {sheet.status === "LOCKED" || !canManageLdjc
+                                ? "visibility"
+                                : "edit"}
+                            </span>
+                            {sheet.status === "LOCKED" || !canManageLdjc
+                              ? "View"
+                              : "Edit"}
                           </button>
                         )}
                         {canDeleteRecords && (
@@ -674,6 +723,32 @@ function FellowProfileDetailContent() {
                           </button>
                         )}
                       </div>
+                    </div>
+                    <div className="mt-3 flex flex-wrap gap-1.5 text-[10px]">
+                      <span
+                        className={`rounded-full px-2 py-0.5 font-semibold ${
+                          sheet.status === "LOCKED" || sheet.midYearLockedAt
+                            ? "bg-primary-fixed text-on-primary-fixed"
+                            : "bg-surface-container text-on-surface-variant"
+                        }`}
+                      >
+                        Mid-Year:{" "}
+                        {sheet.status === "LOCKED" || sheet.midYearLockedAt
+                          ? "Locked"
+                          : "Open"}
+                      </span>
+                      <span
+                        className={`rounded-full px-2 py-0.5 font-semibold ${
+                          sheet.status === "LOCKED" || sheet.endYearLockedAt
+                            ? "bg-primary-fixed text-on-primary-fixed"
+                            : "bg-surface-container text-on-surface-variant"
+                        }`}
+                      >
+                        End-of-Year:{" "}
+                        {sheet.status === "LOCKED" || sheet.endYearLockedAt
+                          ? "Locked"
+                          : "Open"}
+                      </span>
                     </div>
                   </div>
                 ))
@@ -885,13 +960,10 @@ function FellowProfileDetailContent() {
         <LDJCForm
           fellowId={fellow.id}
           ldjcData={editingLdjc}
-          isManager={
-            editingLdjc?.status === "LOCKED"
-              ? false
-              : Boolean(reviewingLdjc)
-          }
+          isManager={canFinalizeLdjc && Boolean(reviewingLdjc)}
           locked={editingLdjc?.status === "LOCKED"}
           canFinalize={canFinalizeLdjc}
+          canContribute={canManageLdjc}
           token={token}
           onClose={() => {
             setShowLdjcForm(false);
@@ -985,6 +1057,65 @@ function FellowProfileDetailContent() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Assigned Students Modal */}
+      {showStudentsModal && (
+        <div className="fixed inset-0 bg-black/50 z-[110] flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="bg-surface-container-lowest rounded-t-2xl sm:rounded-xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl">
+            <div className="flex items-start justify-between gap-4 p-4 sm:p-6 border-b border-surface-container shrink-0">
+              <div className="min-w-0">
+                <h3 className="text-lg font-bold text-on-surface">Assigned Students</h3>
+                <p className="text-xs text-on-surface-variant mt-1 truncate">
+                  {fellow.name} · {studentCount} {studentCount === 1 ? "student" : "students"}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowStudentsModal(false)}
+                className="p-2 rounded-full hover:bg-surface-container transition-colors cursor-pointer shrink-0"
+                aria-label="Close assigned students"
+              >
+                <span className="material-symbols-outlined text-[18px]">close</span>
+              </button>
+            </div>
+            <div className="overflow-y-auto p-4 sm:p-6 space-y-2 font-sans">
+              {assignedStudents.length === 0 ? (
+                <p className="text-sm text-on-surface-variant text-center py-8">
+                  No students have been assigned to this fellow yet.
+                </p>
+              ) : (
+                assignedStudents.map((student) => (
+                  <button
+                    key={student.id}
+                    type="button"
+                    onClick={() => {
+                      setShowStudentsModal(false);
+                      router.push(`/education/students/${student.id}`);
+                    }}
+                    className="w-full text-left flex items-center gap-3 p-3 rounded-lg border border-outline-variant/20 hover:bg-surface-container hover:border-primary/30 transition-colors cursor-pointer"
+                  >
+                    <div className="w-9 h-9 rounded-full overflow-hidden bg-primary-container text-on-primary-container flex items-center justify-center text-xs font-bold shrink-0">
+                      <Avatar
+                        src={student.photoUrl}
+                        name={student.name}
+                        alt={student.name}
+                        fallbackClassName="text-xs font-bold"
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="font-semibold text-on-surface text-sm break-words">{student.name}</div>
+                      <div className="text-[11px] text-on-surface-variant break-words">
+                        {student.studentId} · {student.grade || "—"} · {student.school ? student.school.name : "Unassigned"}
+                      </div>
+                    </div>
+                    <span className="material-symbols-outlined text-on-surface-variant text-[18px] shrink-0">chevron_right</span>
+                  </button>
+                ))
+              )}
+            </div>
           </div>
         </div>
       )}

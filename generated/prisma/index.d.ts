@@ -26909,6 +26909,12 @@ export namespace Prisma {
     reviewedAt: Date | null
     lockedAt: Date | null
     lockedById: string | null
+    midYearReviewedAt: Date | null
+    midYearLockedAt: Date | null
+    midYearLockedById: string | null
+    endYearReviewedAt: Date | null
+    endYearLockedAt: Date | null
+    endYearLockedById: string | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -26922,6 +26928,12 @@ export namespace Prisma {
     reviewedAt: Date | null
     lockedAt: Date | null
     lockedById: string | null
+    midYearReviewedAt: Date | null
+    midYearLockedAt: Date | null
+    midYearLockedById: string | null
+    endYearReviewedAt: Date | null
+    endYearLockedAt: Date | null
+    endYearLockedById: string | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -26936,6 +26948,12 @@ export namespace Prisma {
     reviewedAt: number
     lockedAt: number
     lockedById: number
+    midYearReviewedAt: number
+    midYearLockedAt: number
+    midYearLockedById: number
+    endYearReviewedAt: number
+    endYearLockedAt: number
+    endYearLockedById: number
     createdAt: number
     updatedAt: number
     _all: number
@@ -26951,6 +26969,12 @@ export namespace Prisma {
     reviewedAt?: true
     lockedAt?: true
     lockedById?: true
+    midYearReviewedAt?: true
+    midYearLockedAt?: true
+    midYearLockedById?: true
+    endYearReviewedAt?: true
+    endYearLockedAt?: true
+    endYearLockedById?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -26964,6 +26988,12 @@ export namespace Prisma {
     reviewedAt?: true
     lockedAt?: true
     lockedById?: true
+    midYearReviewedAt?: true
+    midYearLockedAt?: true
+    midYearLockedById?: true
+    endYearReviewedAt?: true
+    endYearLockedAt?: true
+    endYearLockedById?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -26978,6 +27008,12 @@ export namespace Prisma {
     reviewedAt?: true
     lockedAt?: true
     lockedById?: true
+    midYearReviewedAt?: true
+    midYearLockedAt?: true
+    midYearLockedById?: true
+    endYearReviewedAt?: true
+    endYearLockedAt?: true
+    endYearLockedById?: true
     createdAt?: true
     updatedAt?: true
     _all?: true
@@ -27065,6 +27101,12 @@ export namespace Prisma {
     reviewedAt: Date | null
     lockedAt: Date | null
     lockedById: string | null
+    midYearReviewedAt: Date | null
+    midYearLockedAt: Date | null
+    midYearLockedById: string | null
+    endYearReviewedAt: Date | null
+    endYearLockedAt: Date | null
+    endYearLockedById: string | null
     createdAt: Date
     updatedAt: Date
     _count: GoalSheetCountAggregateOutputType | null
@@ -27096,6 +27138,12 @@ export namespace Prisma {
     reviewedAt?: boolean
     lockedAt?: boolean
     lockedById?: boolean
+    midYearReviewedAt?: boolean
+    midYearLockedAt?: boolean
+    midYearLockedById?: boolean
+    endYearReviewedAt?: boolean
+    endYearLockedAt?: boolean
+    endYearLockedById?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     fellow?: boolean | FellowDefaultArgs<ExtArgs>
@@ -27111,6 +27159,12 @@ export namespace Prisma {
     reviewedAt?: boolean
     lockedAt?: boolean
     lockedById?: boolean
+    midYearReviewedAt?: boolean
+    midYearLockedAt?: boolean
+    midYearLockedById?: boolean
+    endYearReviewedAt?: boolean
+    endYearLockedAt?: boolean
+    endYearLockedById?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     fellow?: boolean | FellowDefaultArgs<ExtArgs>
@@ -27126,6 +27180,12 @@ export namespace Prisma {
     reviewedAt?: boolean
     lockedAt?: boolean
     lockedById?: boolean
+    midYearReviewedAt?: boolean
+    midYearLockedAt?: boolean
+    midYearLockedById?: boolean
+    endYearReviewedAt?: boolean
+    endYearLockedAt?: boolean
+    endYearLockedById?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     fellow?: boolean | FellowDefaultArgs<ExtArgs>
@@ -27141,11 +27201,17 @@ export namespace Prisma {
     reviewedAt?: boolean
     lockedAt?: boolean
     lockedById?: boolean
+    midYearReviewedAt?: boolean
+    midYearLockedAt?: boolean
+    midYearLockedById?: boolean
+    endYearReviewedAt?: boolean
+    endYearLockedAt?: boolean
+    endYearLockedById?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type GoalSheetOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "fellowId" | "date" | "status" | "portfolioLink" | "responses" | "reviewedAt" | "lockedAt" | "lockedById" | "createdAt" | "updatedAt", ExtArgs["result"]["goalSheet"]>
+  export type GoalSheetOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "fellowId" | "date" | "status" | "portfolioLink" | "responses" | "reviewedAt" | "lockedAt" | "lockedById" | "midYearReviewedAt" | "midYearLockedAt" | "midYearLockedById" | "endYearReviewedAt" | "endYearLockedAt" | "endYearLockedById" | "createdAt" | "updatedAt", ExtArgs["result"]["goalSheet"]>
   export type GoalSheetInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     fellow?: boolean | FellowDefaultArgs<ExtArgs>
   }
@@ -27171,6 +27237,12 @@ export namespace Prisma {
       reviewedAt: Date | null
       lockedAt: Date | null
       lockedById: string | null
+      midYearReviewedAt: Date | null
+      midYearLockedAt: Date | null
+      midYearLockedById: string | null
+      endYearReviewedAt: Date | null
+      endYearLockedAt: Date | null
+      endYearLockedById: string | null
       createdAt: Date
       updatedAt: Date
     }, ExtArgs["result"]["goalSheet"]>
@@ -27606,6 +27678,12 @@ export namespace Prisma {
     readonly reviewedAt: FieldRef<"GoalSheet", 'DateTime'>
     readonly lockedAt: FieldRef<"GoalSheet", 'DateTime'>
     readonly lockedById: FieldRef<"GoalSheet", 'String'>
+    readonly midYearReviewedAt: FieldRef<"GoalSheet", 'DateTime'>
+    readonly midYearLockedAt: FieldRef<"GoalSheet", 'DateTime'>
+    readonly midYearLockedById: FieldRef<"GoalSheet", 'String'>
+    readonly endYearReviewedAt: FieldRef<"GoalSheet", 'DateTime'>
+    readonly endYearLockedAt: FieldRef<"GoalSheet", 'DateTime'>
+    readonly endYearLockedById: FieldRef<"GoalSheet", 'String'>
     readonly createdAt: FieldRef<"GoalSheet", 'DateTime'>
     readonly updatedAt: FieldRef<"GoalSheet", 'DateTime'>
   }
@@ -118249,6 +118327,7 @@ export namespace Prisma {
     id: string | null
     name: string | null
     order: number | null
+    archived: boolean | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -118257,6 +118336,7 @@ export namespace Prisma {
     id: string | null
     name: string | null
     order: number | null
+    archived: boolean | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -118266,6 +118346,7 @@ export namespace Prisma {
     name: number
     options: number
     order: number
+    archived: number
     createdAt: number
     updatedAt: number
     _all: number
@@ -118284,6 +118365,7 @@ export namespace Prisma {
     id?: true
     name?: true
     order?: true
+    archived?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -118292,6 +118374,7 @@ export namespace Prisma {
     id?: true
     name?: true
     order?: true
+    archived?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -118301,6 +118384,7 @@ export namespace Prisma {
     name?: true
     options?: true
     order?: true
+    archived?: true
     createdAt?: true
     updatedAt?: true
     _all?: true
@@ -118397,6 +118481,7 @@ export namespace Prisma {
     name: string
     options: JsonValue
     order: number
+    archived: boolean
     createdAt: Date
     updatedAt: Date
     _count: SubjectAssessmentTemplateCountAggregateOutputType | null
@@ -118425,6 +118510,7 @@ export namespace Prisma {
     name?: boolean
     options?: boolean
     order?: boolean
+    archived?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     responses?: boolean | SubjectAssessmentTemplate$responsesArgs<ExtArgs>
@@ -118437,6 +118523,7 @@ export namespace Prisma {
     name?: boolean
     options?: boolean
     order?: boolean
+    archived?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }, ExtArgs["result"]["subjectAssessmentTemplate"]>
@@ -118446,6 +118533,7 @@ export namespace Prisma {
     name?: boolean
     options?: boolean
     order?: boolean
+    archived?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }, ExtArgs["result"]["subjectAssessmentTemplate"]>
@@ -118455,11 +118543,12 @@ export namespace Prisma {
     name?: boolean
     options?: boolean
     order?: boolean
+    archived?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type SubjectAssessmentTemplateOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "options" | "order" | "createdAt" | "updatedAt", ExtArgs["result"]["subjectAssessmentTemplate"]>
+  export type SubjectAssessmentTemplateOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "options" | "order" | "archived" | "createdAt" | "updatedAt", ExtArgs["result"]["subjectAssessmentTemplate"]>
   export type SubjectAssessmentTemplateInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     responses?: boolean | SubjectAssessmentTemplate$responsesArgs<ExtArgs>
     afterSchoolResponses?: boolean | SubjectAssessmentTemplate$afterSchoolResponsesArgs<ExtArgs>
@@ -118479,6 +118568,7 @@ export namespace Prisma {
       name: string
       options: Prisma.JsonValue
       order: number
+      archived: boolean
       createdAt: Date
       updatedAt: Date
     }, ExtArgs["result"]["subjectAssessmentTemplate"]>
@@ -118910,6 +119000,7 @@ export namespace Prisma {
     readonly name: FieldRef<"SubjectAssessmentTemplate", 'String'>
     readonly options: FieldRef<"SubjectAssessmentTemplate", 'Json'>
     readonly order: FieldRef<"SubjectAssessmentTemplate", 'Int'>
+    readonly archived: FieldRef<"SubjectAssessmentTemplate", 'Boolean'>
     readonly createdAt: FieldRef<"SubjectAssessmentTemplate", 'DateTime'>
     readonly updatedAt: FieldRef<"SubjectAssessmentTemplate", 'DateTime'>
   }
@@ -144943,6 +145034,12 @@ export namespace Prisma {
     reviewedAt: 'reviewedAt',
     lockedAt: 'lockedAt',
     lockedById: 'lockedById',
+    midYearReviewedAt: 'midYearReviewedAt',
+    midYearLockedAt: 'midYearLockedAt',
+    midYearLockedById: 'midYearLockedById',
+    endYearReviewedAt: 'endYearReviewedAt',
+    endYearLockedAt: 'endYearLockedAt',
+    endYearLockedById: 'endYearLockedById',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
   };
@@ -146187,6 +146284,7 @@ export namespace Prisma {
     name: 'name',
     options: 'options',
     order: 'order',
+    archived: 'archived',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
   };
@@ -147920,6 +148018,12 @@ export namespace Prisma {
     reviewedAt?: DateTimeNullableFilter<"GoalSheet"> | Date | string | null
     lockedAt?: DateTimeNullableFilter<"GoalSheet"> | Date | string | null
     lockedById?: StringNullableFilter<"GoalSheet"> | string | null
+    midYearReviewedAt?: DateTimeNullableFilter<"GoalSheet"> | Date | string | null
+    midYearLockedAt?: DateTimeNullableFilter<"GoalSheet"> | Date | string | null
+    midYearLockedById?: StringNullableFilter<"GoalSheet"> | string | null
+    endYearReviewedAt?: DateTimeNullableFilter<"GoalSheet"> | Date | string | null
+    endYearLockedAt?: DateTimeNullableFilter<"GoalSheet"> | Date | string | null
+    endYearLockedById?: StringNullableFilter<"GoalSheet"> | string | null
     createdAt?: DateTimeFilter<"GoalSheet"> | Date | string
     updatedAt?: DateTimeFilter<"GoalSheet"> | Date | string
     fellow?: XOR<FellowScalarRelationFilter, FellowWhereInput>
@@ -147935,6 +148039,12 @@ export namespace Prisma {
     reviewedAt?: SortOrderInput | SortOrder
     lockedAt?: SortOrderInput | SortOrder
     lockedById?: SortOrderInput | SortOrder
+    midYearReviewedAt?: SortOrderInput | SortOrder
+    midYearLockedAt?: SortOrderInput | SortOrder
+    midYearLockedById?: SortOrderInput | SortOrder
+    endYearReviewedAt?: SortOrderInput | SortOrder
+    endYearLockedAt?: SortOrderInput | SortOrder
+    endYearLockedById?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     fellow?: FellowOrderByWithRelationInput
@@ -147953,6 +148063,12 @@ export namespace Prisma {
     reviewedAt?: DateTimeNullableFilter<"GoalSheet"> | Date | string | null
     lockedAt?: DateTimeNullableFilter<"GoalSheet"> | Date | string | null
     lockedById?: StringNullableFilter<"GoalSheet"> | string | null
+    midYearReviewedAt?: DateTimeNullableFilter<"GoalSheet"> | Date | string | null
+    midYearLockedAt?: DateTimeNullableFilter<"GoalSheet"> | Date | string | null
+    midYearLockedById?: StringNullableFilter<"GoalSheet"> | string | null
+    endYearReviewedAt?: DateTimeNullableFilter<"GoalSheet"> | Date | string | null
+    endYearLockedAt?: DateTimeNullableFilter<"GoalSheet"> | Date | string | null
+    endYearLockedById?: StringNullableFilter<"GoalSheet"> | string | null
     createdAt?: DateTimeFilter<"GoalSheet"> | Date | string
     updatedAt?: DateTimeFilter<"GoalSheet"> | Date | string
     fellow?: XOR<FellowScalarRelationFilter, FellowWhereInput>
@@ -147968,6 +148084,12 @@ export namespace Prisma {
     reviewedAt?: SortOrderInput | SortOrder
     lockedAt?: SortOrderInput | SortOrder
     lockedById?: SortOrderInput | SortOrder
+    midYearReviewedAt?: SortOrderInput | SortOrder
+    midYearLockedAt?: SortOrderInput | SortOrder
+    midYearLockedById?: SortOrderInput | SortOrder
+    endYearReviewedAt?: SortOrderInput | SortOrder
+    endYearLockedAt?: SortOrderInput | SortOrder
+    endYearLockedById?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: GoalSheetCountOrderByAggregateInput
@@ -147988,6 +148110,12 @@ export namespace Prisma {
     reviewedAt?: DateTimeNullableWithAggregatesFilter<"GoalSheet"> | Date | string | null
     lockedAt?: DateTimeNullableWithAggregatesFilter<"GoalSheet"> | Date | string | null
     lockedById?: StringNullableWithAggregatesFilter<"GoalSheet"> | string | null
+    midYearReviewedAt?: DateTimeNullableWithAggregatesFilter<"GoalSheet"> | Date | string | null
+    midYearLockedAt?: DateTimeNullableWithAggregatesFilter<"GoalSheet"> | Date | string | null
+    midYearLockedById?: StringNullableWithAggregatesFilter<"GoalSheet"> | string | null
+    endYearReviewedAt?: DateTimeNullableWithAggregatesFilter<"GoalSheet"> | Date | string | null
+    endYearLockedAt?: DateTimeNullableWithAggregatesFilter<"GoalSheet"> | Date | string | null
+    endYearLockedById?: StringNullableWithAggregatesFilter<"GoalSheet"> | string | null
     createdAt?: DateTimeWithAggregatesFilter<"GoalSheet"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"GoalSheet"> | Date | string
   }
@@ -154500,6 +154628,7 @@ export namespace Prisma {
     name?: StringFilter<"SubjectAssessmentTemplate"> | string
     options?: JsonFilter<"SubjectAssessmentTemplate">
     order?: IntFilter<"SubjectAssessmentTemplate"> | number
+    archived?: BoolFilter<"SubjectAssessmentTemplate"> | boolean
     createdAt?: DateTimeFilter<"SubjectAssessmentTemplate"> | Date | string
     updatedAt?: DateTimeFilter<"SubjectAssessmentTemplate"> | Date | string
     responses?: SubjectAssessmentResponseListRelationFilter
@@ -154511,6 +154640,7 @@ export namespace Prisma {
     name?: SortOrder
     options?: SortOrder
     order?: SortOrder
+    archived?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     responses?: SubjectAssessmentResponseOrderByRelationAggregateInput
@@ -154525,6 +154655,7 @@ export namespace Prisma {
     name?: StringFilter<"SubjectAssessmentTemplate"> | string
     options?: JsonFilter<"SubjectAssessmentTemplate">
     order?: IntFilter<"SubjectAssessmentTemplate"> | number
+    archived?: BoolFilter<"SubjectAssessmentTemplate"> | boolean
     createdAt?: DateTimeFilter<"SubjectAssessmentTemplate"> | Date | string
     updatedAt?: DateTimeFilter<"SubjectAssessmentTemplate"> | Date | string
     responses?: SubjectAssessmentResponseListRelationFilter
@@ -154536,6 +154667,7 @@ export namespace Prisma {
     name?: SortOrder
     options?: SortOrder
     order?: SortOrder
+    archived?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: SubjectAssessmentTemplateCountOrderByAggregateInput
@@ -154553,6 +154685,7 @@ export namespace Prisma {
     name?: StringWithAggregatesFilter<"SubjectAssessmentTemplate"> | string
     options?: JsonWithAggregatesFilter<"SubjectAssessmentTemplate">
     order?: IntWithAggregatesFilter<"SubjectAssessmentTemplate"> | number
+    archived?: BoolWithAggregatesFilter<"SubjectAssessmentTemplate"> | boolean
     createdAt?: DateTimeWithAggregatesFilter<"SubjectAssessmentTemplate"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"SubjectAssessmentTemplate"> | Date | string
   }
@@ -157671,6 +157804,12 @@ export namespace Prisma {
     reviewedAt?: Date | string | null
     lockedAt?: Date | string | null
     lockedById?: string | null
+    midYearReviewedAt?: Date | string | null
+    midYearLockedAt?: Date | string | null
+    midYearLockedById?: string | null
+    endYearReviewedAt?: Date | string | null
+    endYearLockedAt?: Date | string | null
+    endYearLockedById?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     fellow: FellowCreateNestedOneWithoutGoalSheetsInput
@@ -157686,6 +157825,12 @@ export namespace Prisma {
     reviewedAt?: Date | string | null
     lockedAt?: Date | string | null
     lockedById?: string | null
+    midYearReviewedAt?: Date | string | null
+    midYearLockedAt?: Date | string | null
+    midYearLockedById?: string | null
+    endYearReviewedAt?: Date | string | null
+    endYearLockedAt?: Date | string | null
+    endYearLockedById?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -157699,6 +157844,12 @@ export namespace Prisma {
     reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     lockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     lockedById?: NullableStringFieldUpdateOperationsInput | string | null
+    midYearReviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    midYearLockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    midYearLockedById?: NullableStringFieldUpdateOperationsInput | string | null
+    endYearReviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    endYearLockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    endYearLockedById?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     fellow?: FellowUpdateOneRequiredWithoutGoalSheetsNestedInput
@@ -157714,6 +157865,12 @@ export namespace Prisma {
     reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     lockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     lockedById?: NullableStringFieldUpdateOperationsInput | string | null
+    midYearReviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    midYearLockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    midYearLockedById?: NullableStringFieldUpdateOperationsInput | string | null
+    endYearReviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    endYearLockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    endYearLockedById?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -157728,6 +157885,12 @@ export namespace Prisma {
     reviewedAt?: Date | string | null
     lockedAt?: Date | string | null
     lockedById?: string | null
+    midYearReviewedAt?: Date | string | null
+    midYearLockedAt?: Date | string | null
+    midYearLockedById?: string | null
+    endYearReviewedAt?: Date | string | null
+    endYearLockedAt?: Date | string | null
+    endYearLockedById?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -157741,6 +157904,12 @@ export namespace Prisma {
     reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     lockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     lockedById?: NullableStringFieldUpdateOperationsInput | string | null
+    midYearReviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    midYearLockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    midYearLockedById?: NullableStringFieldUpdateOperationsInput | string | null
+    endYearReviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    endYearLockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    endYearLockedById?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -157755,6 +157924,12 @@ export namespace Prisma {
     reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     lockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     lockedById?: NullableStringFieldUpdateOperationsInput | string | null
+    midYearReviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    midYearLockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    midYearLockedById?: NullableStringFieldUpdateOperationsInput | string | null
+    endYearReviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    endYearLockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    endYearLockedById?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -164897,6 +165072,7 @@ export namespace Prisma {
     name: string
     options: JsonNullValueInput | InputJsonValue
     order?: number
+    archived?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     responses?: SubjectAssessmentResponseCreateNestedManyWithoutSubjectTemplateInput
@@ -164908,6 +165084,7 @@ export namespace Prisma {
     name: string
     options: JsonNullValueInput | InputJsonValue
     order?: number
+    archived?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     responses?: SubjectAssessmentResponseUncheckedCreateNestedManyWithoutSubjectTemplateInput
@@ -164919,6 +165096,7 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     options?: JsonNullValueInput | InputJsonValue
     order?: IntFieldUpdateOperationsInput | number
+    archived?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     responses?: SubjectAssessmentResponseUpdateManyWithoutSubjectTemplateNestedInput
@@ -164930,6 +165108,7 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     options?: JsonNullValueInput | InputJsonValue
     order?: IntFieldUpdateOperationsInput | number
+    archived?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     responses?: SubjectAssessmentResponseUncheckedUpdateManyWithoutSubjectTemplateNestedInput
@@ -164941,6 +165120,7 @@ export namespace Prisma {
     name: string
     options: JsonNullValueInput | InputJsonValue
     order?: number
+    archived?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -164950,6 +165130,7 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     options?: JsonNullValueInput | InputJsonValue
     order?: IntFieldUpdateOperationsInput | number
+    archived?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -164959,6 +165140,7 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     options?: JsonNullValueInput | InputJsonValue
     order?: IntFieldUpdateOperationsInput | number
+    archived?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -168196,6 +168378,12 @@ export namespace Prisma {
     reviewedAt?: SortOrder
     lockedAt?: SortOrder
     lockedById?: SortOrder
+    midYearReviewedAt?: SortOrder
+    midYearLockedAt?: SortOrder
+    midYearLockedById?: SortOrder
+    endYearReviewedAt?: SortOrder
+    endYearLockedAt?: SortOrder
+    endYearLockedById?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -168209,6 +168397,12 @@ export namespace Prisma {
     reviewedAt?: SortOrder
     lockedAt?: SortOrder
     lockedById?: SortOrder
+    midYearReviewedAt?: SortOrder
+    midYearLockedAt?: SortOrder
+    midYearLockedById?: SortOrder
+    endYearReviewedAt?: SortOrder
+    endYearLockedAt?: SortOrder
+    endYearLockedById?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -168222,6 +168416,12 @@ export namespace Prisma {
     reviewedAt?: SortOrder
     lockedAt?: SortOrder
     lockedById?: SortOrder
+    midYearReviewedAt?: SortOrder
+    midYearLockedAt?: SortOrder
+    midYearLockedById?: SortOrder
+    endYearReviewedAt?: SortOrder
+    endYearLockedAt?: SortOrder
+    endYearLockedById?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -172323,6 +172523,7 @@ export namespace Prisma {
     name?: SortOrder
     options?: SortOrder
     order?: SortOrder
+    archived?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -172335,6 +172536,7 @@ export namespace Prisma {
     id?: SortOrder
     name?: SortOrder
     order?: SortOrder
+    archived?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -172343,6 +172545,7 @@ export namespace Prisma {
     id?: SortOrder
     name?: SortOrder
     order?: SortOrder
+    archived?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -189121,6 +189324,12 @@ export namespace Prisma {
     reviewedAt?: Date | string | null
     lockedAt?: Date | string | null
     lockedById?: string | null
+    midYearReviewedAt?: Date | string | null
+    midYearLockedAt?: Date | string | null
+    midYearLockedById?: string | null
+    endYearReviewedAt?: Date | string | null
+    endYearLockedAt?: Date | string | null
+    endYearLockedById?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -189134,6 +189343,12 @@ export namespace Prisma {
     reviewedAt?: Date | string | null
     lockedAt?: Date | string | null
     lockedById?: string | null
+    midYearReviewedAt?: Date | string | null
+    midYearLockedAt?: Date | string | null
+    midYearLockedById?: string | null
+    endYearReviewedAt?: Date | string | null
+    endYearLockedAt?: Date | string | null
+    endYearLockedById?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -189920,6 +190135,12 @@ export namespace Prisma {
     reviewedAt?: DateTimeNullableFilter<"GoalSheet"> | Date | string | null
     lockedAt?: DateTimeNullableFilter<"GoalSheet"> | Date | string | null
     lockedById?: StringNullableFilter<"GoalSheet"> | string | null
+    midYearReviewedAt?: DateTimeNullableFilter<"GoalSheet"> | Date | string | null
+    midYearLockedAt?: DateTimeNullableFilter<"GoalSheet"> | Date | string | null
+    midYearLockedById?: StringNullableFilter<"GoalSheet"> | string | null
+    endYearReviewedAt?: DateTimeNullableFilter<"GoalSheet"> | Date | string | null
+    endYearLockedAt?: DateTimeNullableFilter<"GoalSheet"> | Date | string | null
+    endYearLockedById?: StringNullableFilter<"GoalSheet"> | string | null
     createdAt?: DateTimeFilter<"GoalSheet"> | Date | string
     updatedAt?: DateTimeFilter<"GoalSheet"> | Date | string
   }
@@ -215054,6 +215275,7 @@ export namespace Prisma {
     name: string
     options: JsonNullValueInput | InputJsonValue
     order?: number
+    archived?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     afterSchoolResponses?: AfterSchoolSubjectAssessmentResponseCreateNestedManyWithoutSubjectTemplateInput
@@ -215064,6 +215286,7 @@ export namespace Prisma {
     name: string
     options: JsonNullValueInput | InputJsonValue
     order?: number
+    archived?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     afterSchoolResponses?: AfterSchoolSubjectAssessmentResponseUncheckedCreateNestedManyWithoutSubjectTemplateInput
@@ -215133,6 +215356,7 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     options?: JsonNullValueInput | InputJsonValue
     order?: IntFieldUpdateOperationsInput | number
+    archived?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     afterSchoolResponses?: AfterSchoolSubjectAssessmentResponseUpdateManyWithoutSubjectTemplateNestedInput
@@ -215143,6 +215367,7 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     options?: JsonNullValueInput | InputJsonValue
     order?: IntFieldUpdateOperationsInput | number
+    archived?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     afterSchoolResponses?: AfterSchoolSubjectAssessmentResponseUncheckedUpdateManyWithoutSubjectTemplateNestedInput
@@ -218346,6 +218571,7 @@ export namespace Prisma {
     name: string
     options: JsonNullValueInput | InputJsonValue
     order?: number
+    archived?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     responses?: SubjectAssessmentResponseCreateNestedManyWithoutSubjectTemplateInput
@@ -218356,6 +218582,7 @@ export namespace Prisma {
     name: string
     options: JsonNullValueInput | InputJsonValue
     order?: number
+    archived?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     responses?: SubjectAssessmentResponseUncheckedCreateNestedManyWithoutSubjectTemplateInput
@@ -218421,6 +218648,7 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     options?: JsonNullValueInput | InputJsonValue
     order?: IntFieldUpdateOperationsInput | number
+    archived?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     responses?: SubjectAssessmentResponseUpdateManyWithoutSubjectTemplateNestedInput
@@ -218431,6 +218659,7 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     options?: JsonNullValueInput | InputJsonValue
     order?: IntFieldUpdateOperationsInput | number
+    archived?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     responses?: SubjectAssessmentResponseUncheckedUpdateManyWithoutSubjectTemplateNestedInput
@@ -223112,6 +223341,12 @@ export namespace Prisma {
     reviewedAt?: Date | string | null
     lockedAt?: Date | string | null
     lockedById?: string | null
+    midYearReviewedAt?: Date | string | null
+    midYearLockedAt?: Date | string | null
+    midYearLockedById?: string | null
+    endYearReviewedAt?: Date | string | null
+    endYearLockedAt?: Date | string | null
+    endYearLockedById?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -223443,6 +223678,12 @@ export namespace Prisma {
     reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     lockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     lockedById?: NullableStringFieldUpdateOperationsInput | string | null
+    midYearReviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    midYearLockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    midYearLockedById?: NullableStringFieldUpdateOperationsInput | string | null
+    endYearReviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    endYearLockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    endYearLockedById?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -223456,6 +223697,12 @@ export namespace Prisma {
     reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     lockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     lockedById?: NullableStringFieldUpdateOperationsInput | string | null
+    midYearReviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    midYearLockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    midYearLockedById?: NullableStringFieldUpdateOperationsInput | string | null
+    endYearReviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    endYearLockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    endYearLockedById?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -223469,6 +223716,12 @@ export namespace Prisma {
     reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     lockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     lockedById?: NullableStringFieldUpdateOperationsInput | string | null
+    midYearReviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    midYearLockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    midYearLockedById?: NullableStringFieldUpdateOperationsInput | string | null
+    endYearReviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    endYearLockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    endYearLockedById?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }

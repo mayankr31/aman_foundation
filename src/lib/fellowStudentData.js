@@ -330,10 +330,17 @@ async function buildStudentData({ scopeType, scopeId, scopeName, students, sessi
       key: template.id,
       title: template.name,
       order: template.order,
+      archived: Boolean(template.archived),
       phases,
       comparison: comparisonFor(template.id),
     };
-  });
+  }).filter(
+    // Archived subjects stay in the report only while they still hold responses
+    // for the selected session; new forms no longer collect them.
+    (section) =>
+      !section.archived ||
+      PHASES.some((phase) => Object.keys(section.phases[phase].counts).length > 0)
+  );
 
   // ── Reading fluency section ──
   const fluencyPhases = emptyPhases();
@@ -370,7 +377,7 @@ async function buildStudentData({ scopeType, scopeId, scopeName, students, sessi
     totalStudents: studentIds.length,
     fellows,
     phases: PHASES,
-    subjectTemplates: subjectTemplates.map((t) => ({ id: t.id, name: t.name, options: t.options || [], order: t.order })),
+    subjectTemplates: subjectTemplates.map((t) => ({ id: t.id, name: t.name, options: t.options || [], order: t.order, archived: Boolean(t.archived) })),
     flnCategories: flnCategories.map((c) => ({ id: c.id, name: c.name, order: c.order })),
     sections,
     notes: noteMap,

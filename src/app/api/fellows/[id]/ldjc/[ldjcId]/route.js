@@ -10,11 +10,47 @@ import {
 import { checkPermission } from "@/lib/permissions";
 import {
   LDJC_FELLOW_QUESTION_IDS,
-  LDJC_MANAGER_QUESTION_IDS,
+  LDJC_PHASE,
   LDJC_STATUS,
+  getLdjcPhaseQuestionIds,
   mergeLdjcResponses,
 } from "@/data/ldjcConstants";
 import { getLdjcAccess } from "@/lib/ldjcPermissions";
+
+function isPhaseLocked(record, phase) {
+  if (record.status === LDJC_STATUS.LOCKED) return true;
+  return phase === LDJC_PHASE.MID_YEAR
+    ? Boolean(record.midYearLockedAt)
+    : Boolean(record.endYearLockedAt);
+}
+
+function isFullyLocked(record) {
+  return (
+    record.status === LDJC_STATUS.LOCKED ||
+    (Boolean(record.midYearLockedAt) && Boolean(record.endYearLockedAt))
+  );
+}
+
+function isPhaseReviewed(record, phase) {
+  const explicit =
+    phase === LDJC_PHASE.MID_YEAR
+      ? record.midYearReviewedAt
+      : record.endYearReviewedAt;
+  if (explicit) return true;
+
+  // Legacy records only have a single reviewedAt timestamp.
+  const hasPhaseReview = Boolean(
+    record.midYearReviewedAt || record.endYearReviewedAt
+  );
+  return (
+    !hasPhaseReview &&
+    (Boolean(record.reviewedAt) || record.status === LDJC_STATUS.REVIEWED)
+  );
+}
+
+function phaseLabel(phase) {
+  return phase === LDJC_PHASE.MID_YEAR ? "Mid-Year" : "End-of-Year";
+}
 
 
 async function resolveFellowId(id) {
@@ -81,10 +117,10 @@ export async function PATCH(req, context) {
       return NextResponse.json({ error: "LDJC not found" }, { status: 404 });
     }
 
-    // Locked conversations are completely read-only.
-    if (ldjcRecord.status === LDJC_STATUS.LOCKED) {
+    // Fully locked records are completely read-only.
+    if (isFullyLocked(ldjcRecord)) {
       return NextResponse.json(
-        { error: "This LDJC conversation is locked and can no longer be edited" },
+        { error: "This LDJC record is fully locked and can no longer be edited" },
         { status: 403 }
       );
     }
@@ -111,9 +147,14 @@ export async function PATCH(req, context) {
     }
 
     const body = await req.json();
-    const { action, responses, status, portfolioLink } = body;
+    const { action, phase, responses, status, portfolioLink } = body;
+    const requestedPhase = [LDJC_PHASE.MID_YEAR, LDJC_PHASE.END_YEAR].includes(
+      phase
+    )
+      ? phase
+      : null;
 
-    // ── Manager review / contribution ───────────────────────────────
+    // ── Phase review / contribution ─────────────────────────────────
     if (action === "review") {
       if (!access.canFinalize) {
         return NextResponse.json(
@@ -121,28 +162,54 @@ export async function PATCH(req, context) {
           { status: 403 }
         );
       }
+      if (!requestedPhase) {
+        return NextResponse.json({ error: "phase is required" }, { status: 400 });
+      }
+      if (isPhaseLocked(ldjcRecord, requestedPhase)) {
+        return NextResponse.json(
+          { error: `The ${phaseLabel(requestedPhase)} section is already locked` },
+          { status: 403 }
+        );
+      }
 
-      const reviewAllowedIds = access.isAdmin
-        ? [...LDJC_FELLOW_QUESTION_IDS, ...LDJC_MANAGER_QUESTION_IDS]
-        : LDJC_MANAGER_QUESTION_IDS;
+      const now = new Date();
+      const phaseQuestionIds = getLdjcPhaseQuestionIds(requestedPhase);
+      const hasLockedPhase = [LDJC_PHASE.MID_YEAR, LDJC_PHASE.END_YEAR].some(
+        (key) => isPhaseLocked(ldjcRecord, key)
+      );
+      const update = {
+        // Assigned staff may contribute to every field, including goals.
+        responses: mergeLdjcResponses(
+          ldjcRecord.responses,
+          responses,
+          phaseQuestionIds
+        ),
+        reviewedAt: now,
+        status: hasLockedPhase
+          ? LDJC_STATUS.PARTIALLY_LOCKED
+          : LDJC_STATUS.REVIEWED,
+      };
+      if (portfolioLink !== undefined) {
+        update.portfolioLink = portfolioLink;
+      }
+      if (requestedPhase === LDJC_PHASE.MID_YEAR) {
+        update.midYearReviewedAt = now;
+      } else {
+        update.endYearReviewedAt = now;
+      }
+
       const updated = await prisma.goalSheet.update({
         where: { id: ldjcId },
-        data: {
-          responses: mergeLdjcResponses(
-            ldjcRecord.responses,
-            responses,
-            reviewAllowedIds
-          ),
-          status: LDJC_STATUS.REVIEWED,
-          reviewedAt: new Date(),
-        },
+        data: update,
       });
 
       const fellowUserId = await getFellowUserId(fellowId);
       await notifyUsers([fellowUserId], {
         type: NOTIFICATION_TYPES.LDJC_REVIEWED,
-        title: "LDJC Reviewed",
-        message: `${user.name || "Your manager"} has reviewed your LDJC.`,
+        title: `${phaseLabel(requestedPhase)} LDJC Reviewed`,
+        message: `${user.name || "Your manager"} has reviewed your ${phaseLabel(
+          requestedPhase
+        ).toLowerCase()} LDJC.`,
         link: `/profile?tab=ldjc`,
         actorId: user.id,
       });
@@ -150,7 +217,7 @@ export async function PATCH(req, context) {
       return NextResponse.json({ success: true, data: updated });
     }
 
-    // ── Final submit / end conversation ─────────────────────────────
+    // ── Phase final submit / lock ───────────────────────────────────
     if (action === "finalSubmit") {
       if (!access.canFinalize) {
         return NextResponse.json(
@@ -158,35 +225,68 @@ export async function PATCH(req, context) {
           { status: 403 }
         );
       }
-      if (ldjcRecord.status !== LDJC_STATUS.REVIEWED && !ldjcRecord.reviewedAt) {
+      if (!requestedPhase) {
+        return NextResponse.json({ error: "phase is required" }, { status: 400 });
+      }
+      if (isPhaseLocked(ldjcRecord, requestedPhase)) {
         return NextResponse.json(
-          { error: "Please save a manager review before final submission" },
+          { error: `The ${phaseLabel(requestedPhase)} section is already locked` },
+          { status: 400 }
+        );
+      }
+      if (!isPhaseReviewed(ldjcRecord, requestedPhase)) {
+        return NextResponse.json(
+          { error: `Save a ${phaseLabel(requestedPhase)} review before final submission` },
+          { status: 400 }
+        );
+      }
+      if (
+        requestedPhase === LDJC_PHASE.END_YEAR &&
+        !isPhaseLocked(ldjcRecord, LDJC_PHASE.MID_YEAR)
+      ) {
+        return NextResponse.json(
+          { error: "Complete and lock the Mid-Year section first" },
           { status: 400 }
         );
       }
 
-      const finalAllowedIds = access.isAdmin
-        ? [...LDJC_FELLOW_QUESTION_IDS, ...LDJC_MANAGER_QUESTION_IDS]
-        : LDJC_MANAGER_QUESTION_IDS;
+      const now = new Date();
+      const phaseQuestionIds = getLdjcPhaseQuestionIds(requestedPhase);
+      const update = {
+        responses: mergeLdjcResponses(
+          ldjcRecord.responses,
+          responses,
+          phaseQuestionIds
+        ),
+      };
+      if (portfolioLink !== undefined) {
+        update.portfolioLink = portfolioLink;
+      }
+
+      if (requestedPhase === LDJC_PHASE.MID_YEAR) {
+        update.midYearLockedAt = now;
+        update.midYearLockedById = user.id;
+        update.status = LDJC_STATUS.PARTIALLY_LOCKED;
+      } else {
+        update.endYearLockedAt = now;
+        update.endYearLockedById = user.id;
+        update.lockedAt = now;
+        update.lockedById = user.id;
+        update.status = LDJC_STATUS.LOCKED;
+      }
+
       const updated = await prisma.goalSheet.update({
         where: { id: ldjcId },
-        data: {
-          responses: mergeLdjcResponses(
-            ldjcRecord.responses,
-            responses,
-            finalAllowedIds
-          ),
-          status: LDJC_STATUS.LOCKED,
-          lockedAt: new Date(),
-          lockedById: user.id,
-        },
+        data: update,
       });
 
       const fellowUserId = await getFellowUserId(fellowId);
       await notifyUsers([fellowUserId], {
         type: NOTIFICATION_TYPES.LDJC_FINALIZED,
-        title: "LDJC Conversation Locked",
-        message: `${user.name || "Your manager"} has completed and locked your LDJC conversation.`,
+        title: `${phaseLabel(requestedPhase)} LDJC Locked`,
+        message: `${user.name || "Your manager"} has completed and locked the ${phaseLabel(
+          requestedPhase
+        ).toLowerCase()} LDJC section.`,
         link: `/profile?tab=ldjc`,
         actorId: user.id,
       });
@@ -194,14 +294,26 @@ export async function PATCH(req, context) {
       return NextResponse.json({ success: true, data: updated });
     }
 
-    // ── Regular save (fellow draft/submit or manager edit) ──────────
-    const isManagerActor =
-      access.canFinalize && !access.isOwner;
-    const allowedQuestionIds = access.isAdmin
-      ? [...LDJC_FELLOW_QUESTION_IDS, ...LDJC_MANAGER_QUESTION_IDS]
-      : isManagerActor
-        ? LDJC_MANAGER_QUESTION_IDS
-        : LDJC_FELLOW_QUESTION_IDS;
+    // ── Regular save (fellow draft/submit or staff edit) ────────────
+    const openPhases = [LDJC_PHASE.MID_YEAR, LDJC_PHASE.END_YEAR].filter(
+      (key) => !isPhaseLocked(ldjcRecord, key)
+    );
+    if (!openPhases.length) {
+      return NextResponse.json(
+        { error: "This LDJC record is fully locked and can no longer be edited" },
+        { status: 403 }
+      );
+    }
+
+    const openQuestionIds = openPhases.flatMap((key) =>
+      getLdjcPhaseQuestionIds(key)
+    );
+    const isManagerActor = access.canFinalize && !access.isOwner;
+    const allowedQuestionIds = access.isAdmin || isManagerActor
+      ? openQuestionIds
+      : openQuestionIds.filter((id) =>
+          LDJC_FELLOW_QUESTION_IDS.includes(id)
+        );
 
     const updateData = {};
     if (responses !== undefined) {
@@ -216,28 +328,32 @@ export async function PATCH(req, context) {
     }
 
     let nextStatus = ldjcRecord.status;
-    if (status !== undefined) {
-      if (access.isOwner && !access.canFinalize) {
-        nextStatus =
-          status === LDJC_STATUS.SUBMITTED
-            ? LDJC_STATUS.SUBMITTED
-            : LDJC_STATUS.DRAFT;
-      } else if ([LDJC_STATUS.DRAFT, LDJC_STATUS.SUBMITTED, LDJC_STATUS.REVIEWED].includes(status)) {
-        nextStatus = status;
+    if (access.isOwner && !access.canFinalize) {
+      // Any fellow save invalidates the review for the still-open phases.
+      for (const openPhase of openPhases) {
+        if (openPhase === LDJC_PHASE.MID_YEAR) {
+          updateData.midYearReviewedAt = null;
+        } else {
+          updateData.endYearReviewedAt = null;
+        }
       }
-    } else if (access.isOwner && !access.canFinalize && ldjcRecord.status === LDJC_STATUS.REVIEWED) {
-      // The fellow edited after a review — the manager needs to review again.
-      nextStatus = LDJC_STATUS.SUBMITTED;
+      updateData.reviewedAt = null;
+      nextStatus =
+        status === LDJC_STATUS.SUBMITTED
+          ? LDJC_STATUS.SUBMITTED
+          : LDJC_STATUS.DRAFT;
+    } else if (
+      status !== undefined &&
+      [
+        LDJC_STATUS.DRAFT,
+        LDJC_STATUS.SUBMITTED,
+        LDJC_STATUS.REVIEWED,
+        LDJC_STATUS.PARTIALLY_LOCKED,
+      ].includes(status)
+    ) {
+      nextStatus = status;
     }
     updateData.status = nextStatus;
-    if (
-      access.isOwner &&
-      !access.canFinalize &&
-      nextStatus !== LDJC_STATUS.REVIEWED
-    ) {
-      // Any fellow edit invalidates the previous manager review.
-      updateData.reviewedAt = null;
-    }
 
     const updated = await prisma.goalSheet.update({
       where: { id: ldjcId },

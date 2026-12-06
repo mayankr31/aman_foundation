@@ -286,6 +286,12 @@ exports.Prisma.GoalSheetScalarFieldEnum = {
   reviewedAt: 'reviewedAt',
   lockedAt: 'lockedAt',
   lockedById: 'lockedById',
+  midYearReviewedAt: 'midYearReviewedAt',
+  midYearLockedAt: 'midYearLockedAt',
+  midYearLockedById: 'midYearLockedById',
+  endYearReviewedAt: 'endYearReviewedAt',
+  endYearLockedAt: 'endYearLockedAt',
+  endYearLockedById: 'endYearLockedById',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -1296,6 +1302,7 @@ exports.Prisma.SubjectAssessmentTemplateScalarFieldEnum = {
   name: 'name',
   options: 'options',
   order: 'order',
+  archived: 'archived',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };

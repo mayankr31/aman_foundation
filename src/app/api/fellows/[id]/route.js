@@ -79,7 +79,20 @@ const FELLOW_DETAIL_INCLUDE = {
   schools: { include: { school: { select: { id: true, name: true, location: true, status: true } } } },
   afterSchoolCentres: { include: { centre: { select: { id: true, name: true, location: true } } } },
   livelihoodPrograms: { include: { program: { select: { id: true, name: true, category: true } } } },
-  students: true,
+  students: {
+    select: {
+      id: true,
+      name: true,
+      studentId: true,
+      grade: true,
+      gradeGroup: true,
+      gender: true,
+      photoUrl: true,
+      attendance: true,
+      school: { select: { id: true, name: true } },
+    },
+    orderBy: { name: "asc" },
+  },
   goalSheets: {
     orderBy: { date: "desc" }
   }

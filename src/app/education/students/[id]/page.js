@@ -13,7 +13,8 @@ import PhotoLightbox from "@/components/PhotoLightbox";
 import DateInput from "@/components/ui/DateInput";
 import Avatar from "@/components/ui/Avatar";
 import AddBeneficiaryModal from "@/components/AddBeneficiaryModal";
-import { sortSubjectOptions, deriveSession } from "@/data/assessmentOptions";
+import { sortSubjectOptions, deriveSession, currentSession } from "@/data/assessmentOptions";
+import { buildLevelSnapshot, summarizeFormLevels, displayLevel } from "@/lib/assessmentLevels";
 import { deriveAcademicStatus, getAcademicStatusClass } from "@/lib/academicStatus";
 import { formatDate } from "@/lib/date";
 import { toMobileInput, toPersonNameInput, toAadhaarInput } from "@/lib/validation";
@@ -218,7 +219,7 @@ export default function StudentProfileDetail() {
       const [flnRes, selRes, subjRes] = await Promise.all([
         fetch("/api/assessment-templates/fln-categories", { headers: token ? { Authorization: `Bearer ${token}` } : {} }),
         fetch("/api/assessment-templates/sel-questions", { headers: token ? { Authorization: `Bearer ${token}` } : {} }),
-        fetch("/api/assessment-templates/subjects", { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+        fetch("/api/assessment-templates/subjects?includeArchived=1", { headers: token ? { Authorization: `Bearer ${token}` } : {} })
       ]);
       const [flnData, selData, subjData] = await Promise.all([flnRes.json(), selRes.json(), subjRes.json()]);
       setTemplates({
@@ -255,9 +256,11 @@ export default function StudentProfileDetail() {
   function openNewAssessmentForm() {
     setEditingFormId(null);
     setActiveFormTab("basic");
-    const subjectResponses = (templates.subjectTemplates || []).map(st => ({
-      subjectTemplateId: st.id, selectedOption: ""
-    }));
+    const subjectResponses = (templates.subjectTemplates || [])
+      .filter((st) => !st.archived)
+      .map(st => ({
+        subjectTemplateId: st.id, selectedOption: ""
+      }));
     const flnScores = {};
     const selAnswers = {};
     (templates.flnCategories || []).forEach(cat => {
@@ -275,10 +278,12 @@ export default function StudentProfileDetail() {
   function openEditAssessmentForm(form) {
     setEditingFormId(form.id);
     setActiveFormTab("basic");
-    const subjectResponses = (templates.subjectTemplates || []).map(st => {
-      const existing = (form.subjectResponses || []).find(sr => sr.subjectTemplateId === st.id);
-      return { subjectTemplateId: st.id, selectedOption: existing ? existing.selectedOption : "" };
-    });
+    const subjectResponses = (templates.subjectTemplates || [])
+      .filter((st) => !st.archived)
+      .map(st => {
+        const existing = (form.subjectResponses || []).find(sr => sr.subjectTemplateId === st.id);
+        return { subjectTemplateId: st.id, selectedOption: existing ? existing.selectedOption : "" };
+      });
     const flnScores = {};
     (templates.flnCategories || []).forEach(cat => {
       (cat.questions || []).forEach(q => {
@@ -648,6 +653,16 @@ export default function StudentProfileDetail() {
     return true;
   });
 
+  const activeSubjectTemplates = (templates.subjectTemplates || []).filter((st) => !st.archived);
+  const activeAssessmentSession =
+    assessmentSessionFilter || assessmentSessions[0] || currentSession();
+  const levelSnapshot = buildLevelSnapshot({
+    forms: assessmentForms,
+    subjectTemplates: templates.subjectTemplates,
+    flnCategories: templates.flnCategories,
+    session: activeAssessmentSession,
+  });
+
   const filteredLearningAssessments = learningAssessments.filter(a => inDateRange(a.date));
   const filteredHomeworkRecords = homeworkRecords.filter(h => inDateRange(h.date));
 
@@ -845,6 +860,45 @@ export default function StudentProfileDetail() {
               )}
             </div>
 
+            {/* Current Learning Levels snapshot */}
+            <div className="mb-6 rounded-xl border border-outline-variant/20 bg-surface-container-low/40 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">
+                  Current Learning Levels
+                </p>
+                <span className="text-[10px] text-on-surface-variant">Session {activeAssessmentSession}</span>
+              </div>
+              <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-2 font-sans">
+                {levelSnapshot.subjects.map((subject) => (
+                  <div key={subject.id} className="rounded-lg bg-surface border border-outline-variant/10 p-3">
+                    <p className="text-[10px] uppercase tracking-wide text-on-surface-variant truncate" title={subject.name}>
+                      {subject.name}
+                    </p>
+                    <p className={`text-sm font-semibold mt-1 break-words ${subject.option ? "text-on-surface" : "text-on-surface-variant/70"}`}>
+                      {subject.option ? displayLevel(subject.option) : "Not assessed"}
+                    </p>
+                    {subject.phase && (
+                      <p className="text-[10px] text-on-surface-variant mt-0.5">
+                        {subject.phase} · {formatDate(subject.date)}
+                      </p>
+                    )}
+                  </div>
+                ))}
+                <div className="rounded-lg bg-surface border border-outline-variant/10 p-3">
+                  <p className="text-[10px] uppercase tracking-wide text-on-surface-variant">Reading Fluency</p>
+                  <p className={`text-sm font-semibold mt-1 break-words ${levelSnapshot.readingFluency?.level ? "text-on-surface" : "text-on-surface-variant/70"}`}>
+                    {levelSnapshot.readingFluency?.level || "Not assessed"}
+                  </p>
+                  {levelSnapshot.readingFluency?.phase && (
+                    <p className="text-[10px] text-on-surface-variant mt-0.5">
+                      {levelSnapshot.readingFluency.score}/{levelSnapshot.readingFluency.max} ·{" "}
+                      {levelSnapshot.readingFluency.phase} · {formatDate(levelSnapshot.readingFluency.date)}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+
             {/* Filters */}
             <div className="flex flex-wrap items-end gap-3 mb-6 pb-4 border-b border-outline-variant/20">
               <div className="flex flex-col gap-1">
@@ -891,10 +945,7 @@ export default function StudentProfileDetail() {
                     MIDLINE: "bg-yellow-100 text-yellow-700",
                     ENDLINE: "bg-green-100 text-green-700"
                   };
-                  const totalFLNMarks = templates.flnCategories.reduce((sum, cat) =>
-                    sum + (cat.questions || []).reduce((s, q) => s + (q.marks || 0), 0), 0
-                  );
-                  const scoredFLN = (form.flnResponses || []).reduce((sum, r) => sum + (r.score || 0), 0);
+                  const formLevels = summarizeFormLevels(form, templates.flnCategories);
                   return (
                     <div key={form.id} className="p-4 bg-surface-container-low rounded-lg border border-outline-variant/10 group">
                       <div className="flex items-center justify-between mb-3">
@@ -928,7 +979,7 @@ export default function StudentProfileDetail() {
                       </div>
 
                       {/* Summary mini-cards */}
-                      <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                      <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
                         <div className="bg-surface rounded p-2 text-center">
                           <p className="text-[10px] text-on-surface-variant uppercase tracking-wide">Enrolled</p>
                           <p className="text-sm font-semibold text-on-surface">
@@ -936,16 +987,13 @@ export default function StudentProfileDetail() {
                           </p>
                         </div>
                         <div className="bg-surface rounded p-2 text-center">
-                          <p className="text-[10px] text-on-surface-variant uppercase tracking-wide">Subjects</p>
-                          <p className="text-sm font-semibold text-on-surface">
-                            {form.subjectResponses?.length || 0}/{templates.subjectTemplates.length || 0}
-                          </p>
-                        </div>
-                        <div className="bg-surface rounded p-2 text-center">
                           <p className="text-[10px] text-on-surface-variant uppercase tracking-wide">RF Score</p>
                           <p className="text-sm font-semibold text-on-surface">
-                            {scoredFLN}/{totalFLNMarks}
+                            {formLevels.rfScore !== null ? `${formLevels.rfScore}/${formLevels.rfMax}` : "—"}
                           </p>
+                          {formLevels.rfLevel && (
+                            <p className="text-[10px] text-primary font-semibold mt-0.5">{formLevels.rfLevel}</p>
+                          )}
                         </div>
                         <div className="bg-surface rounded p-2 text-center">
                           <p className="text-[10px] text-on-surface-variant uppercase tracking-wide">SEL</p>
@@ -954,6 +1002,28 @@ export default function StudentProfileDetail() {
                           </p>
                         </div>
                       </div>
+
+                      {/* Subject & reading fluency levels for this form */}
+                      {(formLevels.subjects.length > 0 || formLevels.rfLevel) && (
+                        <div className="mt-2 flex flex-wrap gap-1.5 font-sans">
+                          {formLevels.subjects.map((subject) => (
+                            <span
+                              key={subject.id}
+                              className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-full bg-surface-container px-2 py-0.5 text-[10px] text-on-surface-variant"
+                              title={`${subject.name}: ${displayLevel(subject.option)}`}
+                            >
+                              <span className="min-w-0 break-words font-semibold text-on-surface">{subject.name}</span>
+                              <span className="min-w-0 break-words">{displayLevel(subject.option)}</span>
+                            </span>
+                          ))}
+                          {formLevels.rfLevel && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
+                              <span>Reading Fluency</span>
+                              <span>{formLevels.rfLevel}</span>
+                            </span>
+                          )}
+                        </div>
+                      )}
                     </div>
                   );
                 })}
@@ -1353,7 +1423,7 @@ export default function StudentProfileDetail() {
               <div className="space-y-3">
                 <div className="grid grid-cols-2 gap-3">
                   <div className="flex flex-col gap-1">
-                    <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">Fellow Name</label>
+                    <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">Fellow / Manager Name</label>
                     <span className="px-3 py-2 border border-outline-variant rounded-lg bg-surface-container-low text-on-surface text-sm font-semibold">
                       {user?.fellowName || user?.name || "—"}
                     </span>
@@ -1427,10 +1497,10 @@ export default function StudentProfileDetail() {
             {/* Subjects Tab */}
             {activeFormTab === "subjects" && (
               <div className="space-y-4">
-                {templates.subjectTemplates.length === 0 ? (
+                {activeSubjectTemplates.length === 0 ? (
                   <p className="text-center py-4 text-on-surface-variant text-xs">No subject templates configured.</p>
                 ) : (
-                  templates.subjectTemplates.map((st) => {
+                  activeSubjectTemplates.map((st) => {
                     const resp = assessmentFormData.subjectResponses.find(sr => sr.subjectTemplateId === st.id);
                     const options = Array.isArray(st.options) ? st.options : [];
                     return (

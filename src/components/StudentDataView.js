@@ -3,27 +3,7 @@
 import { useState, useEffect } from "react";
 import { useToast } from "@/context/ToastContext";
 import { sortSubjectOptions } from "@/data/assessmentOptions";
-
-const LEVEL_FIXUPS = {
-  words: "Word",
-  letter: "Letter",
-  beginner: "Beginner",
-  "paragraph (std 1 level text)": "Std 1 Level Text",
-  "paragraph (STD 1 level text)": "Std 1 Level Text",
-  "paragraph (std 2 level text)": "Std 2 Level Text",
-  "paragraph (STD 2 level text)": "Std 2 Level Text",
-  subtraction: "Subtraction",
-  division: "Division",
-  absent: "Absent",
-};
-
-function displayLevel(raw) {
-  const key = String(raw || "").trim();
-  if (!key) return key;
-  const fixed = LEVEL_FIXUPS[key.toLowerCase()];
-  if (fixed) return fixed;
-  return key.charAt(0).toUpperCase() + key.slice(1);
-}
+import { displayLevel } from "@/lib/assessmentLevels";
 
 const PHASE_META = {
   BASELINE: { label: "Baseline", color: "bg-blue-100 text-blue-700", border: "border-blue-100" },

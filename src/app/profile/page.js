@@ -828,7 +828,26 @@ function ProfilePageContent() {
                               </p>
                             )}
                           </button>
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <button
+                              onClick={() => {
+                                setEditingLdjc(sheet);
+                                setShowLdjcForm(true);
+                              }}
+                              className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline cursor-pointer whitespace-nowrap"
+                              title={
+                                sheet.status === "LOCKED"
+                                  ? "View LDJC"
+                                  : "Edit LDJC"
+                              }
+                            >
+                              <span className="material-symbols-outlined text-[16px]">
+                                {sheet.status === "LOCKED"
+                                  ? "visibility"
+                                  : "edit"}
+                              </span>
+                              {sheet.status === "LOCKED" ? "View" : "Edit"}
+                            </button>
                             <span
                               className={`px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider ${
                                 sheet.status === "DRAFT"
@@ -837,10 +856,14 @@ function ProfilePageContent() {
                                     ? "bg-secondary-container text-on-secondary-container"
                                     : sheet.status === "REVIEWED"
                                       ? "bg-amber-100 text-amber-800"
-                                      : "bg-primary-fixed text-on-primary-fixed"
+                                      : sheet.status === "PARTIALLY_LOCKED"
+                                        ? "bg-amber-100 text-amber-900"
+                                        : "bg-primary-fixed text-on-primary-fixed"
                               }`}
                             >
-                              {sheet.status}
+                              {sheet.status === "PARTIALLY_LOCKED"
+                                ? "Partially Locked"
+                                : sheet.status}
                             </span>
                             {canDeleteRecords && (
                               <button
@@ -852,6 +875,32 @@ function ProfilePageContent() {
                               </button>
                             )}
                           </div>
+                        </div>
+                        <div className="mt-3 flex flex-wrap gap-1.5 text-[10px]">
+                          <span
+                            className={`rounded-full px-2 py-0.5 font-semibold ${
+                              sheet.status === "LOCKED" || sheet.midYearLockedAt
+                                ? "bg-primary-fixed text-on-primary-fixed"
+                                : "bg-surface-container text-on-surface-variant"
+                            }`}
+                          >
+                            Mid-Year:{" "}
+                            {sheet.status === "LOCKED" || sheet.midYearLockedAt
+                              ? "Locked"
+                              : "Open"}
+                          </span>
+                          <span
+                            className={`rounded-full px-2 py-0.5 font-semibold ${
+                              sheet.status === "LOCKED" || sheet.endYearLockedAt
+                                ? "bg-primary-fixed text-on-primary-fixed"
+                                : "bg-surface-container text-on-surface-variant"
+                            }`}
+                          >
+                            End-of-Year:{" "}
+                            {sheet.status === "LOCKED" || sheet.endYearLockedAt
+                              ? "Locked"
+                              : "Open"}
+                          </span>
                         </div>
                       </div>
                     ))
@@ -1070,6 +1119,7 @@ function ProfilePageContent() {
               isManager={false}
               locked={editingLdjc?.status === "LOCKED"}
               canFinalize={false}
+              canContribute
               token={token}
               onClose={() => {
                 setShowLdjcForm(false);

@@ -66,7 +66,7 @@ export default function StudentGrowthChart({ summary, compact = false, className
     return (
       <div ref={wrapperRef} className={className}>
         <span className="text-[10px] text-on-surface-variant">
-          No assessment data
+          No reading fluency data
         </span>
       </div>
     );

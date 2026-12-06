@@ -1,79 +1,42 @@
 import { prisma } from "@/lib/prisma";
 import { currentSession, deriveSession } from "@/data/assessmentOptions";
+import { summarizeFormLevels } from "@/lib/assessmentLevels";
 
 export const SUMMARY_PHASES = ["BASELINE", "MIDLINE", "ENDLINE"];
-const PASS_RATIO = 0.7;
 const CURRENT_PHASE_ORDER = ["ENDLINE", "MIDLINE", "BASELINE"];
-const UNQUALIFIED_KEY = "__UNQUALIFIED";
-const UNQUALIFIED_LEVEL = "Below Emergent";
-
-function round(value, digits = 0) {
-  if (value === null || value === undefined || Number.isNaN(value)) return null;
-  const factor = 10 ** digits;
-  return Math.round(value * factor) / factor;
-}
 
 /**
- * Highest FLN category the student qualifies for. A category qualifies when the
- * student scores at least 70% of that category's total marks. Mirrors the
- * tracking logic used by the fellow/school student-data reports.
+ * Builds a per-student learning summary for Baseline, Midline and Endline
+ * within one academic session.
+ *
+ * Returns: {
+ *   [studentId]: {
+ *     session, source, phases,
+ *     currentLevel,   // reading fluency (highest qualified category)
+ *     currentSubjects,// latest subject levels
+ *     growth
+ *   }
+ * }
  */
-function resolveFlnLevel(flnResponses, categories) {
-  if (!flnResponses?.length) return null;
-
-  const perCategoryScore = {};
-  for (const response of flnResponses) {
-    const categoryId = response.flnQuestion?.categoryId;
-    if (!categoryId) continue;
-    perCategoryScore[categoryId] =
-      (perCategoryScore[categoryId] || 0) + (response.score || 0);
-  }
-
-  let resolved = null;
-  for (const category of categories) {
-    const maxMarks = (category.questions || []).reduce(
-      (sum, question) => sum + (question.marks || 0),
-      0
-    );
-    if (maxMarks <= 0) continue;
-    const scored = perCategoryScore[category.id] || 0;
-    if (scored / maxMarks >= PASS_RATIO) {
-      resolved = category;
-    }
-  }
-  return resolved;
-}
-
 function summarizeForm(form, categories, totalMaxMarks) {
-  const flnResponses = form.flnResponses || [];
-  if (!flnResponses.length) return null;
-
-  const score = flnResponses.reduce(
-    (sum, response) => sum + (Number(response.score) || 0),
-    0
-  );
-  const category = resolveFlnLevel(flnResponses, categories);
+  const levels = summarizeFormLevels(form, categories);
+  const hasFln = (form.flnResponses || []).length > 0;
+  if (!hasFln && levels.subjects.length === 0) return null;
 
   return {
     date: form.date,
-    score: round(score, 1),
+    score: levels.rfScore,
     maxScore: totalMaxMarks,
-    scorePercent:
-      totalMaxMarks > 0 ? round((score / totalMaxMarks) * 100, 1) : null,
+    scorePercent: levels.rfPercent,
     // A student who did not clear the lowest category is still on the
     // progression ladder — label them below Emergent rather than blank.
-    level: category?.name || UNQUALIFIED_LEVEL,
-    levelKey: category?.id || UNQUALIFIED_KEY,
-    levelOrder: category?.order ?? -1,
+    level: levels.rfLevel,
+    levelKey: levels.rfLevelKey,
+    levelOrder: levels.rfLevelOrder,
+    subjects: levels.subjects,
   };
 }
 
-/**
- * Builds a per-student Reading Fluency summary for Baseline, Midline and
- * Endline within one academic session.
- *
- * Returns: { [studentId]: { session, phases, currentLevel, growth } }
- */
 export async function getStudentAssessmentSummaries({
   students,
   source = "school",
@@ -85,6 +48,18 @@ export async function getStudentAssessmentSummaries({
   const academicSession = session || currentSession();
   const isAfterSchool = source === "afterSchool";
 
+  // Narrow the query to the selected academic session (April → March) so the
+  // org-wide lists do not load every historical form and response.
+  const [startYear, endYear] = String(academicSession).split("-").map(Number);
+  const sessionDateFilter =
+    Number.isFinite(startYear) && Number.isFinite(endYear)
+      ? { gte: new Date(startYear, 3, 1), lt: new Date(endYear, 3, 1) }
+      : undefined;
+  const where = {
+    studentId: { in: studentIds },
+    ...(sessionDateFilter ? { date: sessionDateFilter } : {}),
+  };
+
   const [categories, forms] = await Promise.all([
     prisma.FLNCategory.findMany({
       include: { questions: true },
@@ -92,8 +67,13 @@ export async function getStudentAssessmentSummaries({
     }),
     isAfterSchool
       ? prisma.AfterSchoolAssessmentForm.findMany({
-          where: { studentId: { in: studentIds } },
+          where,
           include: {
+            subjectResponses: {
+              include: {
+                subjectTemplate: { select: { id: true, name: true, order: true } },
+              },
+            },
             flnResponses: {
               include: {
                 flnQuestion: {
@@ -107,8 +87,13 @@ export async function getStudentAssessmentSummaries({
           orderBy: { date: "asc" },
         })
       : prisma.AssessmentForm.findMany({
-          where: { studentId: { in: studentIds } },
+          where,
           include: {
+            subjectResponses: {
+              include: {
+                subjectTemplate: { select: { id: true, name: true, order: true } },
+              },
+            },
             flnResponses: {
               include: {
                 flnQuestion: {
@@ -156,25 +141,35 @@ export async function getStudentAssessmentSummaries({
       phases[phase] = summarizeForm(form, categories, totalMaxMarks);
     }
 
-    const currentPhase = CURRENT_PHASE_ORDER.find(
+    const currentLevelPhase = CURRENT_PHASE_ORDER.find(
       (phase) => phases[phase]?.levelKey
     );
-    const current = currentPhase ? phases[currentPhase] : null;
+    const currentLevelData = currentLevelPhase ? phases[currentLevelPhase] : null;
+
+    // Subject levels can be recorded without a reading-fluency score (and vice
+    // versa), so resolve their latest phase independently.
+    const currentSubjectsPhase = CURRENT_PHASE_ORDER.find(
+      (phase) => phases[phase]?.subjects?.length
+    );
+    const currentSubjectsData = currentSubjectsPhase
+      ? phases[currentSubjectsPhase]
+      : null;
 
     result[studentId] = {
       session: academicSession,
       source,
       phases,
-      currentLevel: current
+      currentLevel: currentLevelData
         ? {
-            phase: currentPhase,
-            level: current.level,
-            levelKey: current.levelKey,
-            levelOrder: current.levelOrder,
-            scorePercent: current.scorePercent,
-            date: current.date,
+            phase: currentLevelPhase,
+            level: currentLevelData.level,
+            levelKey: currentLevelData.levelKey,
+            levelOrder: currentLevelData.levelOrder,
+            scorePercent: currentLevelData.scorePercent,
+            date: currentLevelData.date,
           }
         : null,
+      currentSubjects: currentSubjectsData?.subjects || [],
       growth: SUMMARY_PHASES.map((phase) => ({
         phase,
         scorePercent: phases[phase]?.scorePercent ?? null,
@@ -186,3 +181,4 @@ export async function getStudentAssessmentSummaries({
 
   return result;
 }
+

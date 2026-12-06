@@ -328,17 +328,23 @@ model Fellow {
 }
 
 model GoalSheet {
-  id            String    @id @default(uuid())
-  fellowId      String
-  date          DateTime
-  status        String    @default("DRAFT") // DRAFT, SUBMITTED, REVIEWED, LOCKED
-  portfolioLink String?
-  responses     Json      @default("{}") // JSONB for all Q1-Q13 answers
-  reviewedAt    DateTime?
-  lockedAt      DateTime?
-  lockedById    String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  id                String    @id @default(uuid())
+  fellowId          String
+  date              DateTime
+  status            String    @default("DRAFT") // DRAFT, SUBMITTED, REVIEWED, PARTIALLY_LOCKED, LOCKED
+  portfolioLink     String?
+  responses         Json      @default("{}") // JSONB for all Q1-Q13 answers
+  reviewedAt        DateTime? // latest phase review (legacy / convenience)
+  lockedAt          DateTime? // full-record lock (end-of-year)
+  lockedById        String?
+  midYearReviewedAt DateTime?
+  midYearLockedAt   DateTime?
+  midYearLockedById String?
+  endYearReviewedAt DateTime?
+  endYearLockedAt   DateTime?
+  endYearLockedById String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
   fellow Fellow @relation(fields: [fellowId], references: [id], onDelete: Cascade)
 }
@@ -1694,6 +1700,7 @@ model SubjectAssessmentTemplate {
   name      String
   options   Json
   order     Int      @default(0)
+  archived  Boolean  @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
