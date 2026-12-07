@@ -357,7 +357,7 @@ export const BENEFICIARY_DOCUMENTS = [
     description: "Old age pension enrollment.",
     hasIdentifier: false,
   },
-  ...["1951", "1966", "1971", "1997", "2010"].map((year) => ({
+  ...["1966", "1971", "1997", "2010"].map((year) => ({
     type: `VOTER_FOLI_${year}`,
     section: "certificates",
     label: `Voter Foli Copy ${year}`,
