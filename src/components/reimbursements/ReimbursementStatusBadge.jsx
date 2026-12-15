@@ -13,7 +13,7 @@ const STATUS_STYLES = {
 export default function ReimbursementStatusBadge({ status, className = "" }) {
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${
+      className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider ${
         STATUS_STYLES[status] || "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
       } ${className}`}
     >

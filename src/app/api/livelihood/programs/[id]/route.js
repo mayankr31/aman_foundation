@@ -5,6 +5,29 @@ import { isAdmin, isLivelihoodProgramManaged, getFellowIdByUserId, isLivelihoodP
 import { checkPermission } from "@/lib/permissions";
 import { isProgramStaffRole } from "@/lib/roles";
 
+const PROGRAM_NAME_MAX_WORDS = 10;
+const PROGRAM_NAME_MAX_CHARS = 80;
+const PROGRAM_DESC_MAX_WORDS = 50;
+const PROGRAM_DESC_MAX_CHARS = 300;
+
+const countWords = (value) => (value || "").trim().split(/\s+/).filter(Boolean).length;
+
+function validateProgramText(name, description) {
+  if (name.length > PROGRAM_NAME_MAX_CHARS) {
+    return `Program name must be ${PROGRAM_NAME_MAX_CHARS} characters or fewer`;
+  }
+  if (countWords(name) > PROGRAM_NAME_MAX_WORDS) {
+    return `Program name must be ${PROGRAM_NAME_MAX_WORDS} words or fewer`;
+  }
+  if (description.length > PROGRAM_DESC_MAX_CHARS) {
+    return `Description must be ${PROGRAM_DESC_MAX_CHARS} characters or fewer`;
+  }
+  if (countWords(description) > PROGRAM_DESC_MAX_WORDS) {
+    return `Description must be ${PROGRAM_DESC_MAX_WORDS} words or fewer`;
+  }
+  return null;
+}
+
 
 export async function GET(req, { params }) {
   try {
@@ -115,8 +138,25 @@ export async function PATCH(req, { params }) {
     }
 
     const updateData = {};
-    if (name !== undefined) updateData.name = name;
-    if (description !== undefined) updateData.description = description;
+    if (name !== undefined) {
+      const trimmedName = String(name).trim();
+      if (!trimmedName) {
+        return NextResponse.json({ error: "Program name is required" }, { status: 400 });
+      }
+      const nameError = validateProgramText(trimmedName, "");
+      if (nameError) {
+        return NextResponse.json({ error: nameError }, { status: 400 });
+      }
+      updateData.name = trimmedName;
+    }
+    if (description !== undefined) {
+      const trimmedDescription = description ? String(description).trim() : "";
+      const descriptionError = validateProgramText("", trimmedDescription);
+      if (descriptionError) {
+        return NextResponse.json({ error: descriptionError }, { status: 400 });
+      }
+      updateData.description = trimmedDescription || null;
+    }
     if (status !== undefined) updateData.status = status;
     if (totalTarget !== undefined)
       updateData.totalTarget = totalTarget !== "" && totalTarget !== null ? parseFloat(totalTarget) : null;

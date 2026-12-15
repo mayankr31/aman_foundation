@@ -13,6 +13,33 @@ import usePagination from "@/lib/usePagination";
 import { formatDate } from "@/lib/date";
 import { isProgramStaffRole } from "@/lib/roles";
 
+function nextSort(current, key) {
+  if (current.key !== key) return { key, dir: key === "date" ? "desc" : "asc" };
+  return { key, dir: current.dir === "asc" ? "desc" : "asc" };
+}
+
+function SortHeader({ label, sortKey, sort, onSort, className = "", align = "left" }) {
+  const active = sort.key === sortKey;
+  const alignClass = align === "right" ? "text-right" : align === "center" ? "text-center" : "text-left";
+  return (
+    <th className={`${alignClass} ${className}`} aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}>
+      <button
+        type="button"
+        onClick={() => onSort(sortKey)}
+        className={`inline-flex items-center gap-1 font-semibold uppercase tracking-[0.05em] transition-colors cursor-pointer hover:text-primary ${
+          active ? "text-primary" : ""
+        }`}
+        title={`Sort by ${label}`}
+      >
+        {label}
+        <span className="material-symbols-outlined text-[14px] leading-none">
+          {active ? (sort.dir === "asc" ? "arrow_upward" : "arrow_downward") : "unfold_more"}
+        </span>
+      </button>
+    </th>
+  );
+}
+
 
 export default function FellowPerformancePage() {
   const { token, user, isInitializing, canDeleteRecords } = useAuth();
@@ -27,6 +54,7 @@ export default function FellowPerformancePage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
+  const [sort, setSort] = useState({ key: "date", dir: "desc" });
 
   const [showForm, setShowForm] = useState(false);
   const [showCategoriesModal, setShowCategoriesModal] = useState(false);
@@ -137,7 +165,16 @@ export default function FellowPerformancePage() {
       }
       return true;
     })
-    .sort((a, b) => new Date(b.date) - new Date(a.date));
+    .sort((a, b) => {
+      const direction = sort.dir === "asc" ? 1 : -1;
+      if (sort.key === "name") {
+        return (a.fellow?.name || "").localeCompare(b.fellow?.name || "") * direction;
+      }
+      if (sort.key === "overallScore") {
+        return ((Number(a.overallScore) || 0) - (Number(b.overallScore) || 0)) * direction;
+      }
+      return (new Date(a.date || 0) - new Date(b.date || 0)) * direction;
+    });
 
   const hasFilters = searchQuery || dateFrom || dateTo;
   const { pageItems: pagedRecords, currentPage, setCurrentPage } = usePagination(filteredRecords, 10);
@@ -198,13 +235,13 @@ export default function FellowPerformancePage() {
   }
 
   return (
-    <div className="p-4 sm:p-6 md:p-10 pb-24 max-w-7xl mx-auto w-full min-w-0 overflow-x-hidden">
-      <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
+    <div className="p-4 sm:p-6 md:p-8 pb-24 max-w-7xl mx-auto w-full min-w-0 overflow-x-hidden">
+      <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
         <div>
-          <h2 className="page-title text-on-surface mb-3">
+          <h2 className="page-title text-on-surface">
             Fellow Performance Tracking
           </h2>
-          <p className="text-sm font-medium text-on-surface-variant max-w-3xl leading-relaxed">
+          <p className="text-sm text-on-surface-variant mt-1 max-w-3xl leading-relaxed">
             Classroom observation scores and development notes for each fellow, listed by date.
           </p>
         </div>
@@ -234,55 +271,59 @@ export default function FellowPerformancePage() {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-end gap-3 mb-6 font-sans">
-        <div className="flex-1 min-w-[220px]">
-          <label className="block text-xs font-semibold text-on-surface-variant uppercase tracking-wide mb-2">
-            Search by Fellow Name
-          </label>
-          <div className="relative">
-            <span className="material-symbols-outlined text-[20px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2">
-              search
-            </span>
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search fellow..."
-              className="w-full pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface text-sm"
-            />
+      <section className="w-full min-w-0 bg-surface-container-lowest rounded-xl ambient-shadow overflow-hidden border border-surface-container-highest">
+        <div className="flex flex-col gap-2 border-b border-surface-container-high p-3 sm:p-4 font-sans lg:flex-row lg:items-end">
+          <div className="flex-1 min-w-[200px]">
+            <label className="block text-[11px] font-semibold text-on-surface-variant uppercase tracking-wide mb-1">
+              Search by Fellow Name
+            </label>
+            <div className="relative">
+              <span className="material-symbols-outlined text-[20px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2">
+                search
+              </span>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search fellow..."
+                aria-label="Search by fellow name"
+                className="w-full pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface text-sm"
+              />
+            </div>
+          </div>
+          <div className="flex flex-wrap items-end gap-2">
+            <div>
+              <label className="block text-[11px] font-semibold text-on-surface-variant uppercase tracking-wide mb-1">
+                From
+              </label>
+              <DateInput
+                value={dateFrom}
+                onChange={(e) => setDateFrom(e.target.value)}
+                className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-on-surface-variant uppercase tracking-wide mb-1">
+                To
+              </label>
+              <DateInput
+                value={dateTo}
+                onChange={(e) => setDateTo(e.target.value)}
+                className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface text-sm"
+              />
+            </div>
+            {hasFilters && (
+              <button
+                onClick={clearFilters}
+                className="px-4 py-2 rounded-full border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary transition-colors text-xs font-semibold cursor-pointer"
+              >
+                Clear
+              </button>
+            )}
           </div>
         </div>
-        <div>
-          <label className="block text-xs font-semibold text-on-surface-variant uppercase tracking-wide mb-2">
-            From
-          </label>
-          <DateInput
-            value={dateFrom}
-            onChange={(e) => setDateFrom(e.target.value)}
-            className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface text-sm"
-          />
-        </div>
-        <div>
-          <label className="block text-xs font-semibold text-on-surface-variant uppercase tracking-wide mb-2">
-            To
-          </label>
-          <DateInput
-            value={dateTo}
-            onChange={(e) => setDateTo(e.target.value)}
-            className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface text-sm"
-          />
-        </div>
-        {hasFilters && (
-          <button
-            onClick={clearFilters}
-            className="px-4 py-2 rounded-full border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary transition-colors text-xs font-semibold cursor-pointer"
-          >
-            Clear
-          </button>
-        )}
-      </div>
 
-      <div className="md:hidden space-y-3">
+      <div className="md:hidden space-y-3 p-3">
         {pagedRecords.map((record) => (
           <div key={record.id} className="bg-surface-container-lowest rounded-xl border border-surface-container-highest p-4 shadow-ambient">
             <div className="flex items-start justify-between gap-3">
@@ -320,7 +361,7 @@ export default function FellowPerformancePage() {
                 <div className="grid grid-cols-2 gap-2 p-3 pt-1">
                   {categories.map((col) => (
                     <div key={col.key} className="min-w-0">
-                      <p className="text-[9px] font-bold uppercase tracking-wide text-on-surface-variant break-words">{col.label}</p>
+                      <p className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant break-words">{col.label}</p>
                       <p className="text-sm font-semibold text-on-surface">{record.ratings?.[col.key] ?? record[col.key] ?? "—"}</p>
                     </div>
                   ))}
@@ -351,15 +392,12 @@ export default function FellowPerformancePage() {
         )}
       </div>
 
-      <div className="w-full min-w-0 bg-surface-container-lowest rounded-xl ambient-shadow overflow-hidden border border-surface-container-highest">
         <div className="hidden md:block overflow-x-auto">
           <table className="text-left border-collapse font-sans text-sm min-w-max w-full">
             <thead>
               <tr className="bg-surface-container-low border-b border-surface-container-highest text-on-surface-variant text-[0.7rem] uppercase tracking-[0.05em] font-semibold">
-                <th className="px-4 py-3 border-r border-surface-container-highest">Date</th>
-                <th className="px-4 py-3 border-r border-surface-container-highest min-w-[160px]">
-                  Fellow Name
-                </th>
+                <SortHeader label="Date" sortKey="date" sort={sort} onSort={(key) => setSort((current) => nextSort(current, key))} className="px-4 py-3 border-r border-surface-container-highest" />
+                <SortHeader label="Fellow Name" sortKey="name" sort={sort} onSort={(key) => setSort((current) => nextSort(current, key))} className="px-4 py-3 border-r border-surface-container-highest min-w-[160px]" />
                 <th className="px-4 py-3 border-r border-surface-container-highest">Class Group</th>
                 <th className="px-4 py-3 border-r border-surface-container-highest">Subject</th>
                 {categories.map((col) => (
@@ -370,9 +408,7 @@ export default function FellowPerformancePage() {
                     {col.label}
                   </th>
                 ))}
-                <th className="px-3 py-3 text-center border-r border-surface-container-highest">
-                  Overall Score
-                </th>
+                <SortHeader label="Overall Score" sortKey="overallScore" sort={sort} onSort={(key) => setSort((current) => nextSort(current, key))} className="px-3 py-3 border-r border-surface-container-highest" align="center" />
                 <th className="px-4 py-3 border-r border-surface-container-highest min-w-[160px]">
                   Strength
                 </th>
@@ -451,7 +487,7 @@ export default function FellowPerformancePage() {
               : "No records match your filters."}
           </p>
         )}
-      </div>
+      </section>
 
       {showForm && (
         <FellowPerformanceForm

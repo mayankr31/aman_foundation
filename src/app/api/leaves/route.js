@@ -20,6 +20,21 @@ import {
 } from "@/lib/leaves";
 import { isProgramStaffRole } from "@/lib/roles";
 
+const REASON_MAX_CHARS = 300;
+const REASON_MAX_WORDS = 50;
+
+function reasonLimitError(reason) {
+  const text = String(reason ?? "").trim();
+  if (text.length > REASON_MAX_CHARS) {
+    return `Leave reason must be ${REASON_MAX_CHARS} characters or fewer`;
+  }
+  const words = text ? text.split(/\s+/).filter(Boolean).length : 0;
+  if (words > REASON_MAX_WORDS) {
+    return `Leave reason must be ${REASON_MAX_WORDS} words or fewer`;
+  }
+  return null;
+}
+
 
 export async function GET(req) {
   try {
@@ -68,6 +83,10 @@ export async function POST(req) {
 
     const body = await req.json();
     const { type, dates, reason } = body;
+    const reasonError = reasonLimitError(reason);
+    if (reasonError) {
+      return NextResponse.json({ error: reasonError }, { status: 400 });
+    }
     const configs = await ensureLeaveConfigs();
     const leaveTypeKey = body.leaveTypeKey || typeKeyFromName(type, configs);
     const config = configs.find((c) => c.key === leaveTypeKey);

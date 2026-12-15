@@ -8,6 +8,7 @@ import { useToast } from "@/context/ToastContext";
 import { useConfirm } from "@/context/ConfirmContext";
 import { useLivelihoodTypes } from "@/lib/useLivelihoodTypes";
 import DateInput from "@/components/ui/DateInput";
+import SearchableSelect from "@/components/ui/SearchableSelect";
 import { formatRoleLabel } from "@/lib/roles";
 import PhotoLightbox from "@/components/PhotoLightbox";
 import EditProgramModal from "@/components/EditProgramModal";
@@ -56,14 +57,14 @@ function FieldInputs({ config, values, onChange }) {
     <>
       {(config?.fields || []).map((field) => (
         <div key={field.name} className="flex flex-col gap-1">
-          <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+          <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">
             {field.label}
           </label>
           {field.type === "select" ? (
             <select
               value={values[field.name] || ""}
               onChange={(e) => onChange(field.name, e.target.value)}
-              className="px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface font-sans"
+              className="px-4 py-2 pr-9 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface font-sans"
             >
               {(field.options || []).map((opt) => (
                 <option key={opt} value={opt}>{opt}</option>
@@ -123,11 +124,7 @@ export default function ProgramDetail() {
   const [editNotes, setEditNotes] = useState("");
 
   // Delete assignment
-  const [deleteAssignId, setDeleteAssignId] = useState(null);
-  const [deleteAssignName, setDeleteAssignName] = useState("");
-
   // Delete / edit program
-  const [showDeleteProgram, setShowDeleteProgram] = useState(false);
   const [showEditProgram, setShowEditProgram] = useState(false);
 
   // Event modal
@@ -272,18 +269,23 @@ export default function ProgramDetail() {
     }
   };
 
-  const handleDeleteAssignment = async () => {
-    if (!deleteAssignId) return;
+  const handleDeleteAssignment = async (assign) => {
+    if (!assign?.id) return;
+    const confirmed = await confirm({
+      title: "Remove Assignment",
+      message: `Remove ${assign.beneficiary?.name || "this participant"} from this activity? Their recorded events will also be deleted.`,
+      confirmText: "Remove",
+      variant: "danger",
+    });
+    if (!confirmed) return;
     try {
       const headers = token ? { Authorization: `Bearer ${token}` } : {};
-      const res = await fetch(`/api/livelihood/programs/${id}/assignments/${deleteAssignId}`, {
+      const res = await fetch(`/api/livelihood/programs/${id}/assignments/${assign.id}`, {
         method: "DELETE",
         headers,
       });
       const json = await res.json();
       if (json.success) {
-        setDeleteAssignId(null);
-        setDeleteAssignName("");
         setRefreshTrigger((p) => p + 1);
         toast.success("Assignment removed");
       } else {
@@ -296,6 +298,13 @@ export default function ProgramDetail() {
   };
 
   const handleDeleteProgram = async () => {
+    const confirmed = await confirm({
+      title: "Delete Program",
+      message: `Delete "${program?.name || "this program"}" permanently? This removes all ${assignments.length} assignments and their events.`,
+      confirmText: "Delete Permanently",
+      variant: "danger",
+    });
+    if (!confirmed) return;
     try {
       const headers = token ? { Authorization: `Bearer ${token}` } : {};
       const res = await fetch(`/api/livelihood/programs/${id}`, { method: "DELETE", headers });
@@ -653,7 +662,7 @@ export default function ProgramDetail() {
         </span>
       </Link>
 
-      <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-5">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="min-w-0">
@@ -678,7 +687,7 @@ export default function ProgramDetail() {
               </span>
             </div>
             <h2 className="page-title text-on-surface break-words">{program.name}</h2>
-            <p className="page-description mt-2">{program.description || "No description"}</p>
+            <p className="page-description mt-2 line-clamp-2" title={program.description || ""}>{program.description || "No description"}</p>
           </div>
           <div className="flex flex-wrap gap-3 shrink-0">
             {(isAdmin || canManagePeople) && (
@@ -691,7 +700,7 @@ export default function ProgramDetail() {
             )}
             {canDeleteRecords && (
               <button
-                onClick={() => setShowDeleteProgram(true)}
+                onClick={handleDeleteProgram}
                 className="text-red-600 hover:bg-red-50 px-4 py-2 rounded-full text-xs font-semibold transition-colors flex items-center gap-2 cursor-pointer border border-red-200 bg-transparent"
               >
                 <span className="material-symbols-outlined text-sm">delete</span>Delete Program
@@ -733,10 +742,10 @@ export default function ProgramDetail() {
         />
 
         {/* Assigned Staff */}
-        <div className="bg-surface-container-lowest rounded-lg shadow-ambient border border-outline-variant/10 p-6">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <h3 className="text-lg font-bold text-on-surface flex items-center gap-2">
-              <span className="material-symbols-outlined text-primary">supervisor_account</span>
+        <div className="bg-surface-container-lowest rounded-lg shadow-ambient border border-outline-variant/10 p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h3 className="text-base font-bold text-on-surface flex items-center gap-2">
+              <span className="material-symbols-outlined text-primary text-[20px]">supervisor_account</span>
               Assigned Staff ({assignedManagers.length})
             </h3>
             {isAdmin && (
@@ -749,7 +758,7 @@ export default function ProgramDetail() {
             )}
           </div>
           {assignedManagers.length === 0 ? (
-            <p className="text-sm text-slate-400 italic">No staff assigned to this program yet.</p>
+            <p className="text-sm text-on-surface-variant italic">No staff assigned to this program yet.</p>
           ) : (
             <div className="flex flex-wrap gap-3">
               {assignedManagers.map((pm) => (
@@ -762,9 +771,9 @@ export default function ProgramDetail() {
                   </div>
                   <div className="leading-tight min-w-0">
                     <p className="text-sm font-semibold text-on-surface truncate">{pm.user?.name || "—"}</p>
-                    <p className="text-[11px] text-slate-400 truncate max-w-[180px]">{pm.user?.email || ""}</p>
+                    <p className="text-[11px] text-on-surface-variant truncate max-w-[180px]">{pm.user?.email || ""}</p>
                     {pm.user?.role?.name && (
-                      <span className="inline-block mt-0.5 px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[9px] font-semibold uppercase tracking-wide">
+                      <span className="inline-block mt-0.5 px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-semibold uppercase tracking-wide">
                         {formatRoleLabel(pm.user.role)}
                       </span>
                     )}
@@ -784,10 +793,10 @@ export default function ProgramDetail() {
         </div>
 
         {/* Fellows */}
-        <div className="bg-surface-container-lowest rounded-lg shadow-ambient border border-outline-variant/10 p-6">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <h3 className="text-lg font-bold text-on-surface flex items-center gap-2">
-              <span className="material-symbols-outlined text-primary">school</span>
+        <div className="bg-surface-container-lowest rounded-lg shadow-ambient border border-outline-variant/10 p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h3 className="text-base font-bold text-on-surface flex items-center gap-2">
+              <span className="material-symbols-outlined text-primary text-[20px]">school</span>
               Fellows ({assignedFellows.length})
             </h3>
             {canManagePeople && (
@@ -800,7 +809,7 @@ export default function ProgramDetail() {
             )}
           </div>
           {assignedFellows.length === 0 ? (
-            <p className="text-sm text-slate-400 italic">No Fellows assigned to this program yet.</p>
+            <p className="text-sm text-on-surface-variant italic">No Fellows assigned to this program yet.</p>
           ) : (
             <div className="flex flex-wrap gap-3">
               {assignedFellows.map((f) => (
@@ -813,7 +822,7 @@ export default function ProgramDetail() {
                   </div>
                   <div className="leading-tight min-w-0">
                     <p className="text-sm font-semibold text-on-surface truncate">{f.fellow?.name || "—"}</p>
-                    <p className="text-[11px] text-slate-400 truncate max-w-[180px]">{f.fellow?.email || ""}</p>
+                    <p className="text-[11px] text-on-surface-variant truncate max-w-[180px]">{f.fellow?.email || ""}</p>
                   </div>
                   {canManagePeople && (
                     <button
@@ -847,10 +856,7 @@ export default function ProgramDetail() {
               }
               onLogEvent={openEventModal}
               onEdit={openEditModal}
-              onRemove={(assign) => {
-                setDeleteAssignId(assign.id);
-                setDeleteAssignName(assign.beneficiary?.name || "Unknown");
-              }}
+              onRemove={handleDeleteAssignment}
               onEditEvent={openEditEventModal}
               onDeleteEvent={handleDeleteEvent}
               onPhoto={setLightboxPhoto}
@@ -881,26 +887,25 @@ export default function ProgramDetail() {
               </div>
               <form onSubmit={handleEnroll} className="space-y-4 text-sm">
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+                  <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">
                     Participant
                   </label>
-                  <select
+                  <SearchableSelect
                     value={selectedBenId}
-                    onChange={(e) => setSelectedBenId(e.target.value)}
-                    required
-                    className="px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface font-sans"
-                  >
-                    <option value="">Select participant...</option>
-                    {allBeneficiaries.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.name} ({b.enrolmentId})
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(value) => setSelectedBenId(value)}
+                    options={allBeneficiaries.map((b) => ({
+                      value: b.id,
+                      label: `${b.name} (${b.enrolmentId || b.id})`,
+                    }))}
+                    placeholder="Select participant..."
+                    searchPlaceholder="Search by name or enrolment ID..."
+                    emptyText="No participants found"
+                    className="w-full"
+                  />
                 </div>
 
                 <div className="flex flex-col gap-2">
-                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+                  <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">
                     Activities
                   </label>
                   <div className="grid gap-2">
@@ -948,7 +953,7 @@ export default function ProgramDetail() {
                 })}
 
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Notes</label>
+                  <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">Notes</label>
                   <textarea
                     value={enrollNotes}
                     onChange={(e) => setEnrollNotes(e.target.value)}
@@ -1010,7 +1015,7 @@ export default function ProgramDetail() {
                   }
                 />
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Notes</label>
+                  <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">Notes</label>
                   <textarea
                     value={editNotes}
                     onChange={(e) => setEditNotes(e.target.value)}
@@ -1038,43 +1043,7 @@ export default function ProgramDetail() {
           </div>
         )}
 
-        {/* Delete Assignment Confirmation */}
-        {deleteAssignId && (
-          <div
-            className="fixed inset-0 bg-black/50 z-[110] flex items-center justify-center p-4"
-            onClick={() => {
-              setDeleteAssignId(null);
-              setDeleteAssignName("");
-            }}
-          >
-            <div
-              className="bg-white dark:bg-slate-900 rounded-xl max-w-sm w-full p-4 sm:p-6 shadow-2xl space-y-4 font-sans border border-outline-variant/10 text-on-surface max-h-[90vh] overflow-y-auto"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <h3 className="text-lg font-bold">Remove Assignment</h3>
-              <p className="text-sm text-on-surface-variant">
-                Remove <strong>{deleteAssignName}</strong> from this activity? Their events will also be deleted.
-              </p>
-              <div className="flex justify-end gap-3 pt-2">
-                <button
-                  onClick={() => {
-                    setDeleteAssignId(null);
-                    setDeleteAssignName("");
-                  }}
-                  className="px-4 py-2 rounded-full border border-outline-variant cursor-pointer bg-transparent"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleDeleteAssignment}
-                  className="px-4 py-2 rounded-full bg-red-600 text-white font-semibold hover:bg-red-700 transition-colors cursor-pointer border-none"
-                >
-                  Remove
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+        {/* Delete Assignment Confirmation handled via useConfirm */}
 
         {/* Edit Program */}
         {showEditProgram && program && (
@@ -1085,38 +1054,7 @@ export default function ProgramDetail() {
           />
         )}
 
-        {/* Delete Program Confirmation */}
-        {showDeleteProgram && (
-          <div
-            className="fixed inset-0 bg-black/50 z-[110] flex items-center justify-center p-4"
-            onClick={() => setShowDeleteProgram(false)}
-          >
-            <div
-              className="bg-white dark:bg-slate-900 rounded-xl max-w-sm w-full p-4 sm:p-6 shadow-2xl space-y-4 font-sans border border-outline-variant/10 text-on-surface max-h-[90vh] overflow-y-auto"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <h3 className="text-lg font-bold text-on-surface">Delete Program</h3>
-              <p className="text-sm text-on-surface-variant">
-                Delete <strong>{program.name}</strong> permanently? This removes all {assignments.length}{" "}
-                assignments and their events.
-              </p>
-              <div className="flex justify-end gap-3 pt-2">
-                <button
-                  onClick={() => setShowDeleteProgram(false)}
-                  className="px-4 py-2 rounded-full border border-outline-variant cursor-pointer bg-transparent"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleDeleteProgram}
-                  className="px-4 py-2 rounded-full bg-red-600 text-white font-semibold hover:bg-red-700 transition-colors cursor-pointer border-none"
-                >
-                  Delete Permanently
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+        {/* Delete Program Confirmation handled via useConfirm */}
 
         {/* Log Event Modal */}
         {showEventModal && (
@@ -1144,12 +1082,12 @@ export default function ProgramDetail() {
               </div>
               <form onSubmit={handleLogEvent} className="space-y-4 text-sm">
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Event Type</label>
+                  <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">Event Type</label>
                   <select
                     value={eventType}
                     onChange={(e) => setEventType(e.target.value)}
                     required
-                    className="px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface font-sans"
+                    className="px-4 py-2 pr-9 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface font-sans"
                   >
                     {(eventConfig?.eventTypes || []).map((t) => (
                       <option key={t} value={t}>{t}</option>
@@ -1158,7 +1096,7 @@ export default function ProgramDetail() {
                   </select>
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Event Date</label>
+                  <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">Event Date</label>
                   <DateInput
                     required
                     value={eventDate}
@@ -1167,7 +1105,7 @@ export default function ProgramDetail() {
                   />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Quantity</label>
+                  <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">Quantity</label>
                   <input
                     type="number"
                     step="0.1"
@@ -1178,7 +1116,7 @@ export default function ProgramDetail() {
                   />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Notes</label>
+                  <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">Notes</label>
                   <textarea
                     value={eventNotes}
                     onChange={(e) => setEventNotes(e.target.value)}
@@ -1188,7 +1126,7 @@ export default function ProgramDetail() {
                   />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Recorded By</label>
+                  <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">Recorded By</label>
                   <input
                     type="text"
                     value={eventRecordedBy}
@@ -1198,7 +1136,7 @@ export default function ProgramDetail() {
                   />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Photo</label>
+                  <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">Photo</label>
                   <input
                     type="file"
                     accept="image/*"
@@ -1247,7 +1185,7 @@ export default function ProgramDetail() {
               </div>
               <form onSubmit={handleEditEvent} className="space-y-4 text-sm">
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Event Type</label>
+                  <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">Event Type</label>
                   <input
                     type="text"
                     value={editEventType}
@@ -1256,7 +1194,7 @@ export default function ProgramDetail() {
                   />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Event Date</label>
+                  <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">Event Date</label>
                   <DateInput
                     value={editEventDate}
                     onChange={(e) => setEditEventDate(e.target.value)}
@@ -1264,7 +1202,7 @@ export default function ProgramDetail() {
                   />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Quantity</label>
+                  <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">Quantity</label>
                   <input
                     type="number"
                     step="0.1"
@@ -1274,7 +1212,7 @@ export default function ProgramDetail() {
                   />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Notes</label>
+                  <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">Notes</label>
                   <textarea
                     value={editEventNotes}
                     onChange={(e) => setEditEventNotes(e.target.value)}
@@ -1283,7 +1221,7 @@ export default function ProgramDetail() {
                   />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Recorded By</label>
+                  <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">Recorded By</label>
                   <input
                     type="text"
                     value={editEventRecordedBy}

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { authenticateUser } from "@/lib/auth";
 import { ensureBirthdayNotifications } from "@/lib/teamToday";
 import { ensureOverdueTaskNotifications } from "@/lib/tasks";
+import { ensureSolutionPlanNotifications } from "@/lib/solutionPlanNotifications";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +15,7 @@ export async function GET(req) {
     await Promise.all([
       ensureBirthdayNotifications(),
       ensureOverdueTaskNotifications(user.id),
+      ensureSolutionPlanNotifications(user.id),
     ]);
 
     const [notifications, unreadCount] = await Promise.all([

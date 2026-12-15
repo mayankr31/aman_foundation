@@ -275,6 +275,9 @@ model School {
   latitude      String?
   longitude     String?
   mapUrl        String?
+  pincode       String?
+  district      String?
+  state         String?
   img           String?
   goal          Int      @default(80)
   totalStudents Int?
@@ -300,7 +303,6 @@ model Fellow {
   phone            String?
   address          String?
   avatar           String?
-  progress         Int       @default(0)
   evaluationRating Float?
   userId           String?   @unique
   createdAt        DateTime  @default(now())

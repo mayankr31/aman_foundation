@@ -4,10 +4,31 @@ import { useMemo, useState } from "react";
 import { useAuth } from "@/lib/useAuth";
 import { useLivelihoodTypes } from "@/lib/useLivelihoodTypes";
 import { useToast } from "@/context/ToastContext";
+import Modal from "@/components/ui/Modal";
+import {
+  PROGRAM_DESC_MAX_CHARS,
+  PROGRAM_DESC_MAX_WORDS,
+  PROGRAM_NAME_MAX_CHARS,
+  PROGRAM_NAME_MAX_WORDS,
+  countProgramWords,
+  validateProgramText,
+} from "@/components/livelihood/AddProgramModal";
 
 const inputCls =
   "px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface font-sans";
-const labelCls = "text-xs font-semibold text-slate-500 uppercase tracking-wide";
+const labelCls = "text-xs font-semibold text-on-surface-variant uppercase tracking-wide";
+
+function Counter({ current, max, unit, over }) {
+  return (
+    <span
+      className={`text-[11px] font-semibold tabular-nums ${
+        over ? "text-error" : "text-on-surface-variant"
+      }`}
+    >
+      {current}/{max} {unit}
+    </span>
+  );
+}
 
 export default function EditProgramModal({ program, onClose, onSaved }) {
   const { token } = useAuth();
@@ -56,6 +77,12 @@ export default function EditProgramModal({ program, onClose, onSaved }) {
   const farmTypes = (types || []).filter((t) => t.category === "FARM");
   const nonFarmTypes = (types || []).filter((t) => t.category === "NON_FARM");
 
+  const nameWords = countProgramWords(name);
+  const descWords = countProgramWords(description);
+  const nameOver = nameWords > PROGRAM_NAME_MAX_WORDS;
+  const descOver =
+    descWords > PROGRAM_DESC_MAX_WORDS || description.length > PROGRAM_DESC_MAX_CHARS;
+
   const isSelected = (key) => components.some((c) => c.typeKey === key);
 
   const toggleComponent = (key) => {
@@ -80,7 +107,12 @@ export default function EditProgramModal({ program, onClose, onSaved }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!program?.id || !name.trim()) return;
+    if (!program?.id) return;
+    const textError = validateProgramText(name, description);
+    if (textError) {
+      setError(textError);
+      return;
+    }
     if (components.length === 0) {
       setError("Select at least one program type");
       return;
@@ -97,7 +129,7 @@ export default function EditProgramModal({ program, onClose, onSaved }) {
         headers,
         body: JSON.stringify({
           name: name.trim(),
-          description: description || null,
+          description: description.trim() || null,
           totalTarget: totalTarget === "" ? null : totalTarget,
           components: components.map((c) => ({
             typeKey: c.typeKey,
@@ -147,12 +179,12 @@ export default function EditProgramModal({ program, onClose, onSaved }) {
               </span>
               {type.label}
               {!type.active && (
-                <span className="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-[9px] font-bold uppercase">
+                <span className="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-[10px] font-bold uppercase">
                   Inactive
                 </span>
               )}
               {count > 0 && (
-                <span className="px-1.5 py-0.5 rounded bg-primary/10 text-primary text-[9px] font-bold">
+                <span className="px-1.5 py-0.5 rounded bg-primary/10 text-primary text-[10px] font-bold">
                   {count} enrolled
                 </span>
               )}
@@ -180,119 +212,143 @@ export default function EditProgramModal({ program, onClose, onSaved }) {
     );
   }
 
+  const subtitle =
+    program?.category === "MIXED"
+      ? "Integrated program"
+      : program?.category === "FARM"
+        ? "Farm program"
+        : "Non-Farm program";
+
   return (
-    <div
-      className="fixed inset-0 bg-black/60 z-[200] flex items-center justify-center p-4 backdrop-blur-sm"
-      onClick={onClose}
-    >
-      <div
-        className="bg-surface-container-lowest rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex justify-between items-center p-5 sm:p-6 border-b border-outline-variant/20 sticky top-0 bg-surface-container-lowest z-10">
-          <div>
-            <h3 className="text-lg font-bold font-headline text-on-surface">Edit Program</h3>
-            <p className="text-xs text-on-surface-variant mt-0.5">
-              {program?.category === "MIXED"
-                ? "Integrated program"
-                : program?.category === "FARM"
-                  ? "Farm program"
-                  : "Non-Farm program"}
-            </p>
-          </div>
+    <Modal
+      title="Edit Program"
+      subtitle={subtitle}
+      onClose={onClose}
+      size="md"
+      footer={
+        <div className="flex items-center justify-end gap-3">
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 hover:bg-surface-container rounded-full transition-colors cursor-pointer border-none bg-transparent"
-            aria-label="Close"
+            className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer bg-transparent text-sm font-semibold"
           >
-            <span className="material-symbols-outlined text-on-surface-variant">close</span>
+            Close
+          </button>
+          <button
+            type="submit"
+            form="edit-program-form"
+            disabled={saving || nameOver || descOver}
+            className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:bg-primary-container transition-colors cursor-pointer border-none text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {saving ? "Saving..." : "Save Changes"}
           </button>
         </div>
-
-        <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-4">
-          <div className="flex flex-col gap-1">
+      }
+    >
+      <form id="edit-program-form" onSubmit={handleSubmit} className="space-y-4 text-sm">
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center justify-between gap-2">
             <label className={labelCls}>
               Program Name <span className="text-error">*</span>
             </label>
-            <input
-              type="text"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className={inputCls}
+            <Counter current={nameWords} max={PROGRAM_NAME_MAX_WORDS} unit="words" over={nameOver} />
+          </div>
+          <input
+            type="text"
+            required
+            maxLength={PROGRAM_NAME_MAX_CHARS}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className={inputCls}
+          />
+          <div className="flex items-center justify-between gap-2">
+            <span className={`text-[11px] ${nameOver ? "text-error font-semibold" : "text-on-surface-variant"}`}>
+              {nameOver
+                ? `Shorten the name to ${PROGRAM_NAME_MAX_WORDS} words or fewer.`
+                : `Up to ${PROGRAM_NAME_MAX_WORDS} words.`}
+            </span>
+            <Counter
+              current={name.length}
+              max={PROGRAM_NAME_MAX_CHARS}
+              unit="chars"
+              over={name.length > PROGRAM_NAME_MAX_CHARS}
             />
           </div>
+        </div>
 
-          <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center justify-between gap-2">
             <label className={labelCls}>Description</label>
-            <textarea
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              rows="2"
-              placeholder="Describe program details..."
-              className={`${inputCls} resize-none`}
+            <Counter
+              current={descWords}
+              max={PROGRAM_DESC_MAX_WORDS}
+              unit="words"
+              over={descWords > PROGRAM_DESC_MAX_WORDS}
             />
           </div>
-
-          <div className="flex flex-col gap-2">
-            <label className={labelCls}>Program Types</label>
-            <p className="text-[11px] text-on-surface-variant">
-              A type with enrolled participants cannot be removed. Remove those assignments first.
-            </p>
-            <div className="space-y-3">
-              {farmTypes.length > 0 && (
-                <div className="space-y-2">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">Farm</p>
-                  {farmTypes.map((type) => (
-                    <TypeOption key={type.key} type={type} />
-                  ))}
-                </div>
-              )}
-              {nonFarmTypes.length > 0 && (
-                <div className="space-y-2">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">Non-Farm</p>
-                  {nonFarmTypes.map((type) => (
-                    <TypeOption key={type.key} type={type} />
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <label className={labelCls}>Overall Target (optional)</label>
-            <input
-              type="number"
-              step="0.1"
-              min="0"
-              value={totalTarget}
-              onChange={(e) => setTotalTarget(e.target.value)}
-              placeholder="Optional"
-              className={inputCls}
+          <textarea
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            rows="3"
+            maxLength={PROGRAM_DESC_MAX_CHARS}
+            placeholder="Describe program details..."
+            className={`${inputCls} resize-none`}
+          />
+          <div className="flex items-center justify-between gap-2">
+            <span className={`text-[11px] ${descOver ? "text-error font-semibold" : "text-on-surface-variant"}`}>
+              {descOver
+                ? `Shorten the description to ${PROGRAM_DESC_MAX_WORDS} words or fewer.`
+                : `Up to ${PROGRAM_DESC_MAX_WORDS} words.`}
+            </span>
+            <Counter
+              current={description.length}
+              max={PROGRAM_DESC_MAX_CHARS}
+              unit="chars"
+              over={description.length > PROGRAM_DESC_MAX_CHARS}
             />
           </div>
+        </div>
 
-          {error && <p className="text-xs font-medium text-error">{error}</p>}
-
-          <div className="flex justify-end gap-3 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer bg-transparent text-sm"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:bg-primary-container transition-colors cursor-pointer border-none text-sm disabled:opacity-50"
-            >
-              {saving ? "Saving..." : "Save Changes"}
-            </button>
+        <div className="flex flex-col gap-2">
+          <label className={labelCls}>Program Types</label>
+          <p className="text-[11px] text-on-surface-variant">
+            A type with enrolled participants cannot be removed. Remove those assignments first.
+          </p>
+          <div className="space-y-3">
+            {farmTypes.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Farm</p>
+                {farmTypes.map((type) => (
+                  <TypeOption key={type.key} type={type} />
+                ))}
+              </div>
+            )}
+            {nonFarmTypes.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Non-Farm</p>
+                {nonFarmTypes.map((type) => (
+                  <TypeOption key={type.key} type={type} />
+                ))}
+              </div>
+            )}
           </div>
-        </form>
-      </div>
-    </div>
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label className={labelCls}>Overall Target (optional)</label>
+          <input
+            type="number"
+            step="0.1"
+            min="0"
+            value={totalTarget}
+            onChange={(e) => setTotalTarget(e.target.value)}
+            placeholder="Optional"
+            className={inputCls}
+          />
+        </div>
+
+        {error && <p className="text-xs font-medium text-error">{error}</p>}
+      </form>
+    </Modal>
   );
 }

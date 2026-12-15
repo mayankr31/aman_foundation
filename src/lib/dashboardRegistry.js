@@ -171,30 +171,6 @@ const LIVELIHOOD_LINKS = [
   },
 ];
 
-const DISASTER_LINKS = [
-  {
-    key: "disaster.help-providers",
-    label: "Help Providers",
-    href: "/disaster-relief?tab=help-providers",
-    icon: "volunteer_activism",
-    page: "disaster-relief",
-  },
-  {
-    key: "disaster.resource-inventory",
-    label: "Resource Inventory",
-    href: "/disaster-relief?tab=resource-inventory",
-    icon: "inventory_2",
-    page: "disaster-relief",
-  },
-  {
-    key: "disaster.relief-distributions",
-    label: "Relief Distributions",
-    href: "/disaster-relief?tab=relief-distributions",
-    icon: "redeem",
-    page: "disaster-relief",
-  },
-];
-
 const HR_LINKS = [
   { key: "hr.employees", label: "Employees", href: "/hr", icon: "group", page: "employees" },
   {
@@ -289,13 +265,6 @@ export const LINK_GROUPS = {
   tasks: { id: "tasks", title: "Tasks", icon: "checklist", tone: "violet", links: TASK_LINKS },
   education: { id: "education", title: "Education", icon: "school", tone: "emerald", links: EDUCATION_LINKS },
   livelihood: { id: "livelihood", title: "Livelihood", icon: "agriculture", tone: "amber", links: LIVELIHOOD_LINKS },
-  disaster: {
-    id: "disaster",
-    title: "Disaster Management",
-    icon: "emergency",
-    tone: "rose",
-    links: DISASTER_LINKS,
-  },
   hr: { id: "hr", title: "HR", icon: "diversity_3", tone: "violet", links: HR_LINKS },
   management: { id: "management", title: "Management", icon: "approval", tone: "slate", links: MANAGEMENT_LINKS },
   admin: { id: "admin", title: "Administration", icon: "admin_panel_settings", tone: "slate", links: ADMIN_LINKS },
@@ -313,7 +282,6 @@ export function getDashboardLinkOptions() {
     ["tasks", LINK_GROUPS.tasks],
     ["education", LINK_GROUPS.education],
     ["livelihood", LINK_GROUPS.livelihood],
-    ["disaster", LINK_GROUPS.disaster],
     ["hr", LINK_GROUPS.hr],
     ["management", LINK_GROUPS.management],
     ["admin", LINK_GROUPS.admin],

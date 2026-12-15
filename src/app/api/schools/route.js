@@ -7,15 +7,32 @@ import {
   validateEmail,
   validateMobile,
   validateInteger,
+  validateRequired,
   firstError,
   normalizeEmailForSave,
   normalizeMobileForSave,
 } from "@/lib/validation";
 import { isProgramStaffRole } from "@/lib/roles";
+import { extractMapEmbedUrl, isValidMapEmbedUrl } from "@/lib/mapUrl";
 
 
 const toNullableInt = (value) =>
   value === undefined || value === null || String(value).trim() === "" ? null : Number(value);
+
+const trimmed = (value) => (value === undefined || value === null ? "" : String(value).trim());
+
+// Pincode is mandatory and must be exactly 6 digits.
+const validatePincode = (value) => {
+  const pincode = trimmed(value);
+  if (!pincode) return "Pincode is required.";
+  return /^\d{6}$/.test(pincode) ? null : "Pincode must be exactly 6 digits";
+};
+
+const validateMapUrl = (value) => {
+  const raw = trimmed(value);
+  if (!raw) return "Google Maps embed URL is required.";
+  return isValidMapEmbedUrl(raw) ? null : "Enter a valid Google Maps embed URL.";
+};
 
 export async function GET(req) {
   try {
@@ -91,25 +108,39 @@ export async function POST(req) {
       email,
       phone,
       address,
+      district,
+      state,
       location,
-      status,
       latitude,
       longitude,
       mapUrl,
+      pincode,
       img,
       totalStudents,
       totalTeachers
     } = body;
 
-    if (!name) {
+    if (!trimmed(name)) {
       return NextResponse.json({ error: "School name is required" }, { status: 400 });
+    }
+    if (!trimmed(principalName)) {
+      return NextResponse.json({ error: "Principal / Headmaster name is required" }, { status: 400 });
+    }
+    if (!trimmed(udiseCode)) {
+      return NextResponse.json({ error: "UDISE code is required" }, { status: 400 });
     }
 
     const validationMessage = firstError([
       validateEmail(email),
-      validateMobile(phone),
-      validateInteger(totalStudents, { min: 0, max: 100000 }),
-      validateInteger(totalTeachers, { min: 0, max: 100000 }),
+      validateMobile(phone, { required: true }),
+      validateRequired(address, "Address"),
+      validateRequired(district, "District"),
+      validateRequired(state, "State"),
+      validateRequired(location, "Location / City"),
+      validateMapUrl(mapUrl),
+      validatePincode(pincode),
+      validateInteger(totalStudents, { required: true, min: 0, max: 100000 }),
+      validateInteger(totalTeachers, { required: true, min: 0, max: 100000 }),
     ]);
     if (validationMessage) {
       return NextResponse.json({ error: validationMessage }, { status: 400 });
@@ -118,17 +149,20 @@ export async function POST(req) {
     const school = await prisma.$transaction(async (tx) => {
       const created = await tx.school.create({
         data: {
-          name,
-          principalName,
-          udiseCode,
+          name: trimmed(name),
+          principalName: trimmed(principalName),
+          udiseCode: trimmed(udiseCode),
           email: normalizeEmailForSave(email),
           phone: normalizeMobileForSave(phone),
-          address,
-          location,
-          status: status || "Active",
+          address: trimmed(address),
+          district: trimmed(district),
+          state: trimmed(state),
+          location: trimmed(location),
+          status: "Active",
           latitude,
           longitude,
-          mapUrl,
+          mapUrl: extractMapEmbedUrl(mapUrl),
+          pincode: trimmed(pincode),
           img,
           totalStudents: toNullableInt(totalStudents),
           totalTeachers: toNullableInt(totalTeachers)

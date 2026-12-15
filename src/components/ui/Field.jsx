@@ -1,5 +1,7 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
+
 // Standard, reusable form field with mandatory asterisk + inline error.
 // onChange receives the native event (e) for input/select/textarea.
 export default function Field({
@@ -34,32 +36,38 @@ export default function Field({
       )}
 
       {options ? (
-        <select
-          id={name}
-          name={name}
-          value={value ?? ""}
-          onChange={onChange}
-          required={required}
-          disabled={disabled}
-          aria-invalid={Boolean(error)}
-          className={inputClasses}
-          {...rest}
-        >
-          {placeholder && (
-            <option value="" disabled>
-              {placeholder}
-            </option>
-          )}
-          {options.map((o, index) => {
-            const optValue = typeof o === "string" ? o : o.value;
-            const optLabel = typeof o === "string" ? o : o.label;
-            return (
-              <option key={`${optValue}-${index}`} value={optValue}>
-                {optLabel}
+        <div className="relative">
+          <select
+            id={name}
+            name={name}
+            value={value ?? ""}
+            onChange={onChange}
+            required={required}
+            disabled={disabled}
+            aria-invalid={Boolean(error)}
+            className={`${inputClasses} appearance-none cursor-pointer pr-10`}
+            {...rest}
+          >
+            {placeholder && (
+              <option value="" disabled>
+                {placeholder}
               </option>
-            );
-          })}
-        </select>
+            )}
+            {options.map((o, index) => {
+              const optValue = typeof o === "string" ? o : o.value;
+              const optLabel = typeof o === "string" ? o : o.label;
+              return (
+                <option key={`${optValue}-${index}`} value={optValue}>
+                  {optLabel}
+                </option>
+              );
+            })}
+          </select>
+          <ChevronDown
+            size={16}
+            className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant"
+          />
+        </div>
       ) : rows ? (
         <textarea
           id={name}

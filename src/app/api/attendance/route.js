@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { authenticateUser } from "@/lib/auth";
 import { checkPermission } from "@/lib/permissions";
-import { getHierarchyScopedUserIds } from "@/lib/hierarchy";
+import { getAncestorUserIds, getHierarchyScopedUserIds } from "@/lib/hierarchy";
 import { todayOwnTaskWhere } from "@/lib/tasks";
 import {
   formatISTTime,
@@ -12,8 +12,55 @@ import {
 } from "@/lib/time";
 import { parseLegacyTime } from "@/lib/attendanceMetrics";
 import { accrueCompOffForWorkedDate } from "@/lib/compOff";
+import { getAdminUserIds, notifyUsers, NOTIFICATION_TYPES } from "@/lib/notifications";
 
 export const dynamic = "force-dynamic";
+
+const CHECK_IN_TYPE = NOTIFICATION_TYPES.ATTENDANCE_CHECK_IN || "ATTENDANCE_CHECK_IN";
+const CHECK_OUT_TYPE = NOTIFICATION_TYPES.ATTENDANCE_CHECK_OUT || "ATTENDANCE_CHECK_OUT";
+
+async function getAttendanceReviewerUserIds(userId) {
+  const [ancestors, admins, hrReviewers] = await Promise.all([
+    getAncestorUserIds(userId),
+    getAdminUserIds(),
+    prisma.user.findMany({
+      where: {
+        status: "ACTIVE",
+        role: { name: { in: ["HR", "EXECUTIVE_DIRECTOR", "SUPER_ADMIN"] } },
+      },
+      select: { id: true },
+    }),
+  ]);
+
+  // Nearest reporting manager first, then HR and admin reviewers.
+  return [
+    ...new Set([
+      ...(ancestors.length ? [ancestors[0]] : []),
+      ...hrReviewers.map((reviewer) => reviewer.id),
+      ...admins,
+    ]),
+  ];
+}
+
+async function notifyAttendance(user, action, logdate, timeLabel) {
+  try {
+    const recipients = await getAttendanceReviewerUserIds(user.id);
+    if (!recipients.length) return;
+    const isCheckIn = action === "CHECK_IN";
+    await notifyUsers(recipients, {
+      type: isCheckIn ? CHECK_IN_TYPE : CHECK_OUT_TYPE,
+      title: isCheckIn ? "Employee Checked In" : "Employee Checked Out",
+      message: `${user.name || user.email || "An employee"} checked ${
+        isCheckIn ? "in" : "out"
+      } at ${timeLabel || "—"}${logdate ? ` on ${logdate}` : ""}.`,
+      link: "/hr/attendance",
+      actorId: user.id,
+      dedupeKey: `attendance-${isCheckIn ? "check-in" : "check-out"}:${user.id}:${logdate || "day"}`,
+    });
+  } catch (notificationError) {
+    console.error("Attendance notification error:", notificationError);
+  }
+}
 
 function dateKeyOf(value) {
   if (!value) return null;
@@ -295,6 +342,8 @@ export async function POST(req) {
       console.error("Comp-off accrual error:", compOffError);
     }
 
+    await notifyAttendance(user, "CHECK_IN", logdate, log.intimelog || formatISTTime(now));
+
     return NextResponse.json({ success: true, data: log });
   } catch (error) {
     console.error("Create attendance error:", error);
@@ -385,6 +434,11 @@ export async function PATCH(req) {
     }
 
     const log = await prisma.attendanceLog.update({ where: { id }, data });
+
+    if (isCheckout && !existingLog.outtimelog) {
+      await notifyAttendance(user, "CHECK_OUT", log.logdate, log.outtimelog);
+    }
+
     return NextResponse.json({ success: true, data: log });
   } catch (error) {
     console.error("Update attendance error:", error);

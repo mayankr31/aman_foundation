@@ -7,17 +7,34 @@ import {
   validateEmail,
   validateMobile,
   validateInteger,
+  validateRequired,
   firstError,
   normalizeEmailForSave,
   normalizeMobileForSave,
 } from "@/lib/validation";
 import { isProgramStaffRole } from "@/lib/roles";
+import { extractMapEmbedUrl, isValidMapEmbedUrl } from "@/lib/mapUrl";
 
 
 const toOptionalInt = (value) => {
   if (value === undefined) return undefined;
   if (value === null || String(value).trim() === "") return null;
   return Number(value);
+};
+
+const trimmed = (value) => (value === undefined || value === null ? "" : String(value).trim());
+
+// Pincode is mandatory and must be exactly 6 digits.
+const validatePincode = (value) => {
+  const pincode = trimmed(value);
+  if (!pincode) return "Pincode is required.";
+  return /^\d{6}$/.test(pincode) ? null : "Pincode must be exactly 6 digits";
+};
+
+const validateMapUrl = (value) => {
+  const raw = trimmed(value);
+  if (!raw) return "Google Maps embed URL is required.";
+  return isValidMapEmbedUrl(raw) ? null : "Enter a valid Google Maps embed URL.";
 };
 
 async function resolveSchoolId(id) {
@@ -143,28 +160,47 @@ export async function PATCH(req, context) {
 
     const validationMessage = firstError([
       validateEmail(body.email),
-      validateMobile(body.phone),
-      validateInteger(body.totalStudents, { min: 0, max: 100000 }),
-      validateInteger(body.totalTeachers, { min: 0, max: 100000 }),
+      validateMobile(body.phone, { required: true }),
+      validateRequired(body.address, "Address"),
+      validateRequired(body.district, "District"),
+      validateRequired(body.state, "State"),
+      validateRequired(body.location, "Location / City"),
+      validateMapUrl(body.mapUrl),
+      validatePincode(body.pincode),
+      validateInteger(body.totalStudents, { required: true, min: 0, max: 100000 }),
+      validateInteger(body.totalTeachers, { required: true, min: 0, max: 100000 }),
     ]);
     if (validationMessage) {
       return NextResponse.json({ error: validationMessage }, { status: 400 });
     }
 
+    if (!trimmed(body.name)) {
+      return NextResponse.json({ error: "School name is required" }, { status: 400 });
+    }
+    if (!trimmed(body.principalName)) {
+      return NextResponse.json({ error: "Principal / Headmaster name is required" }, { status: 400 });
+    }
+    if (!trimmed(body.udiseCode)) {
+      return NextResponse.json({ error: "UDISE code is required" }, { status: 400 });
+    }
+
     const updatedSchool = await prisma.school.update({
       where: { id: schoolId },
       data: {
-        name: body.name,
-        principalName: body.principalName,
-        udiseCode: body.udiseCode,
+        name: trimmed(body.name),
+        principalName: trimmed(body.principalName),
+        udiseCode: trimmed(body.udiseCode),
         email: body.email !== undefined ? normalizeEmailForSave(body.email) : undefined,
-        phone: body.phone !== undefined ? normalizeMobileForSave(body.phone) : undefined,
-        address: body.address,
-        location: body.location,
-        status: body.status,
+        phone: normalizeMobileForSave(body.phone),
+        address: trimmed(body.address),
+        district: trimmed(body.district),
+        state: trimmed(body.state),
+        location: trimmed(body.location),
+        status: "Active",
         latitude: body.latitude,
         longitude: body.longitude,
-        mapUrl: body.mapUrl,
+        mapUrl: extractMapEmbedUrl(body.mapUrl),
+        pincode: trimmed(body.pincode),
         img: body.img,
         totalStudents: toOptionalInt(body.totalStudents),
         totalTeachers: toOptionalInt(body.totalTeachers)

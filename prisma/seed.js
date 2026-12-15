@@ -360,8 +360,7 @@ async function main() {
       email: "aisha.r@aman.org",
       phone: "+91 98765 43211",
       address: "Bartari, Kalgachia, Assam",
-      avatar: "https://lh3.googleusercontent.com/aida-public/AB6AXuC7gMo5puf1sV4uTm3qk1tT-zVJzNDhR17iH7pqq5iCccFjIOCE8W3EHYIp9rK3D066Q9ZkVjeLVtNwSBF9m1-hvbOUGfnjJRGIchuJ3Eh6rp7nQKBpqZJzMPBwV1Qz0kmOpVSOMreor-iUVKwSv67qJNrwuROO0mgJdvBeUHMDI7zmdq1qTUV0QVFCkkSQdtuaqu2lruZIChfw5S3KIqkr12xKbUERZvogsBdHSPGMGD5RG1KZ_J33Im7k3p4NaNTFC6WFYrzLKONE",
-      progress: 85,
+      avatar: "https://lh3.googleusercontent.com/aida-public/AB6AXuC7gMo5puf1sV4uTm3qk1tT-zVJzNDhR17iH7pqq5iCccFjIOCE8W3EHYIp9rK3D066Q9ZkVjeLVtNwSBF9m1-hvbOUGfnjJRGIchuJ3Eh6rp7nQKBpqZJzMPBwV1Qz0kmOpVSOMreor-iUVKwSv67qJNrwuROO0mgJdvBeUHMDI7zmdq1qTUV0QVFCkkSQdtuaqu2lruZIChfw5S3KIqkr12xKbUERZvogsBdHSPGMGD5RG1KZ_J33Im7k3p4NaNTFC6WFYrzLKONE",
       evaluationRating: 4.8,
       userId: userAisha.id
     }
@@ -375,8 +374,7 @@ async function main() {
       email: "fatima.t@aman.org",
       phone: "+91 98765 43212",
       address: "Digjani, Kalgachia, Assam",
-      avatar: "https://lh3.googleusercontent.com/aida-public/AB6AXuAyU2sk7MSF4O2N4v8tJyIJNfFFC-6k-MyJtM5UWnT68i4JIYVkOBu1pyvnRVdCmTIJDnx-PfGfOEnCJQ0R8CExOGEexqyfB1z4fmKGD0ZZpppomizo-LBDvgJ8cSyY7UCjxoCUf783rsdV_XGiKoyguceMlyb-QzZCf9Gl9MgF3zpl4Q4Y7qPKZ5wjhJdmNIwaFQ7oS2PR9wLYxjBEnkfftf-mWeb4t8u9qmDaop-LQNHejgvZkDUN_y3R2yStAL7Yvw-mXwMoaQdf",
-      progress: 42,
+      avatar: "https://lh3.googleusercontent.com/aida-public/AB6AXuAyU2sk7MSF4O2N4v8tJyIJNfFFC-6k-MyJtM5UWnT68i4JIYVkOBu1pyvnRVdCmTIJDnx-PfGfOEnCJQ0R8CExOGEexqyfB1z4fmKGD0ZZpppomizo-LBDvgJ8cSyY7UCjxoCUf783rsdV_XGiKoyguceMlyb-QzZCf9Gl9MgF3zpl4Q4Y7qPKZ5wjhJdmNIwaFQ7oS2PR9wLYxjBEnkfftf-mWeb4t8u9qmDaop-LQNHejgvZkDUN_y3R2yStAL7Yvw-mXwMoaQdf",
       evaluationRating: 4.2,
       userId: userFatima.id
     }
@@ -390,8 +388,7 @@ async function main() {
       email: "bilal.k@aman.org",
       phone: "+91 98765 43213",
       address: "Sawpur, Kalgachia, Assam",
-      avatar: "",
-      progress: 95,
+      avatar: "",
       evaluationRating: 4.9,
       userId: userBilal.id
     }
@@ -405,8 +402,7 @@ async function main() {
       email: "joynal.a@aman.org",
       phone: "+91 98765 43214",
       address: "Bartari, Kalgachia, Assam",
-      avatar: "",
-      progress: 70,
+      avatar: "",
       evaluationRating: 4.5,
       userId: userJoynal.id
     }
@@ -420,8 +416,7 @@ async function main() {
       email: "rupjan.n@aman.org",
       phone: "+91 98765 43215",
       address: "Gunialguri, Kalgachia, Assam",
-      avatar: "",
-      progress: 55,
+      avatar: "",
       evaluationRating: 4.0,
       userId: userRupjan.id
     }

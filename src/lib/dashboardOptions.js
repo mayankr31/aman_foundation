@@ -26,7 +26,6 @@ function getOrderedGroups() {
     "tasks",
     "education",
     "livelihood",
-    "disaster",
     "hr",
     "management",
     "admin",

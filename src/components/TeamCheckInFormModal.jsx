@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useAuth } from "@/lib/useAuth";
 import { useToast } from "@/context/ToastContext";
+import { useConfirm } from "@/context/ConfirmContext";
 import { formatDate, toISODateOnly } from "@/lib/date";
 import { getISTDateKey } from "@/lib/time";
 import { formatRoleLabel } from "@/lib/roles";
@@ -63,6 +64,7 @@ export default function TeamCheckInFormModal({
 }) {
   const { token } = useAuth();
   const toast = useToast();
+  const confirm = useConfirm();
   const isNew = !checkIn;
 
   useBodyScrollLock(true);
@@ -98,8 +100,16 @@ export default function TeamCheckInFormModal({
   };
 
   const addPromise = () => setPromises((prev) => [...prev, emptyPromise()]);
-  const removePromise = (index) =>
+  const removePromise = async (index) => {
+    const confirmed = await confirm({
+      title: "Remove Action Item",
+      message: "Remove this action item from the check-in?",
+      confirmText: "Remove",
+      variant: "danger",
+    });
+    if (!confirmed) return;
     setPromises((prev) => prev.filter((_, i) => i !== index));
+  };
 
   const dateLabel = formatDate(
     checkIn?.date ? toISODateOnly(checkIn.date) : getISTDateKey()

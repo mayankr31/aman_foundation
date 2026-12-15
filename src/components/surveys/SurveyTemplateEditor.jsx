@@ -53,6 +53,7 @@ function IconButton({ icon, label, onClick, tone = "default", disabled = false }
 }
 
 function OptionsEditor({ options, onChange }) {
+  const confirm = useConfirm();
   const update = (index, label) =>
     onChange(options.map((option, i) => (i === index ? { ...option, label } : option)));
   const move = (index, direction) => {
@@ -62,7 +63,16 @@ function OptionsEditor({ options, onChange }) {
     [next[index], next[target]] = [next[target], next[index]];
     onChange(next);
   };
-  const remove = (index) => onChange(options.filter((_, i) => i !== index));
+  const remove = async (index) => {
+    const confirmed = await confirm({
+      title: "Remove Option",
+      message: "Remove this option?",
+      confirmText: "Remove",
+      variant: "danger",
+    });
+    if (!confirmed) return;
+    onChange(options.filter((_, i) => i !== index));
+  };
   const add = () => onChange([...options, { id: newId("opt"), label: "New option" }]);
 
   return (
@@ -194,6 +204,7 @@ function FollowUpEditor({ followUp, option, onChange, template }) {
 }
 
 function MultiOptionsEditor({ options, onChange, template }) {
+  const confirm = useConfirm();
   const [expanded, setExpanded] = useState(null);
 
   const updateOption = (index, patch) =>
@@ -205,7 +216,16 @@ function MultiOptionsEditor({ options, onChange, template }) {
     [next[index], next[target]] = [next[target], next[index]];
     onChange(next);
   };
-  const remove = (index) => onChange(options.filter((_, i) => i !== index));
+  const remove = async (index) => {
+    const confirmed = await confirm({
+      title: "Remove Option",
+      message: "Remove this option and any follow-up configured on it?",
+      confirmText: "Remove",
+      variant: "danger",
+    });
+    if (!confirmed) return;
+    onChange(options.filter((_, i) => i !== index));
+  };
   const add = () => onChange([...options, { id: newId("opt"), label: "New option" }]);
 
   return (
@@ -244,7 +264,15 @@ function MultiOptionsEditor({ options, onChange, template }) {
             {option.followUp && (
               <button
                 type="button"
-                onClick={() => updateOption(index, { followUp: undefined })}
+                onClick={async () => {
+                  const confirmed = await confirm({
+                    title: "Remove Follow-up",
+                    message: "Remove the follow-up field from this option?",
+                    confirmText: "Remove",
+                    variant: "danger",
+                  });
+                  if (confirmed) updateOption(index, { followUp: undefined });
+                }}
                 className="text-[11px] font-semibold px-2 py-1 rounded-full bg-error/10 text-error border border-error/20 cursor-pointer"
               >
                 Remove follow-up
@@ -298,9 +326,19 @@ function MultiOptionsEditor({ options, onChange, template }) {
 }
 
 function RankGroupsEditor({ groups, onChange }) {
+  const confirm = useConfirm();
   const updateGroup = (index, patch) =>
     onChange(groups.map((group, i) => (i === index ? { ...group, ...patch } : group)));
-  const removeGroup = (index) => onChange(groups.filter((_, i) => i !== index));
+  const removeGroup = async (index) => {
+    const confirmed = await confirm({
+      title: "Remove Group",
+      message: "Remove this rank group and its options?",
+      confirmText: "Remove",
+      variant: "danger",
+    });
+    if (!confirmed) return;
+    onChange(groups.filter((_, i) => i !== index));
+  };
   const addGroup = () =>
     onChange([
       ...groups,
@@ -340,6 +378,7 @@ function RankGroupsEditor({ groups, onChange }) {
 }
 
 function ConditionEditor({ question, draft, onChange }) {
+  const confirm = useConfirm();
   const otherQuestions = (draft.questions || []).filter((item) => item.id !== question.id);
   const conditions = question.showIf?.all || [];
 
@@ -382,7 +421,15 @@ function ConditionEditor({ question, draft, onChange }) {
                 icon="delete"
                 label="Remove condition"
                 tone="danger"
-                onClick={() => setConditions(conditions.filter((_, i) => i !== index))}
+                onClick={async () => {
+                  const confirmed = await confirm({
+                    title: "Remove Condition",
+                    message: "Remove this visibility condition?",
+                    confirmText: "Remove",
+                    variant: "danger",
+                  });
+                  if (confirmed) setConditions(conditions.filter((_, i) => i !== index));
+                }}
               />
             </div>
 
@@ -483,7 +530,7 @@ export default function SurveyTemplateEditor({ initialTemplate, token, onCancel,
     setExpandedSection(section.id);
   };
 
-  const deleteSection = (section) => {
+  const deleteSection = async (section) => {
     const questionsInSection = draft.questions.filter((question) => question.sectionId === section.id);
     if (questionsInSection.length > 0) {
       toast.error("Move or delete the questions in this section first.");
@@ -493,6 +540,13 @@ export default function SurveyTemplateEditor({ initialTemplate, token, onCancel,
       toast.error("A survey needs at least one section.");
       return;
     }
+    const confirmed = await confirm({
+      title: "Delete Section",
+      message: "Delete this section?",
+      confirmText: "Delete",
+      variant: "danger",
+    });
+    if (!confirmed) return;
     patchDraft({ sections: draft.sections.filter((item) => item.id !== section.id) });
   };
 

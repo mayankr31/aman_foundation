@@ -9,21 +9,30 @@ import { useConfirm } from "@/context/ConfirmContext";
 import { formatDate, formatDateTime } from "@/lib/date";
 import DateInput from "@/components/ui/DateInput";
 import Pagination from "@/components/ui/Pagination";
+import Modal from "@/components/ui/Modal";
 import usePagination from "@/lib/usePagination";
-import FilePreviewLink from "@/components/files/FilePreviewLink";
 import { getISTDateKey } from "@/lib/time";
-import { validateDateOrder } from "@/lib/validation";
+import { validateTaskDeadline } from "@/lib/taskDeadline";
 import { formatRoleLabel } from "@/lib/roles";
 import {
-  TASK_TIME_SLOTS,
+  TASK_TITLE_MAX_CHARS,
+  TASK_TITLE_MAX_WORDS,
+  countTaskTitleWords,
+  validateTaskTitle,
+} from "@/lib/taskTitle";
+import {
   TASK_TIME_SLOT_CLASSES,
   TASK_TIME_SLOT_LABELS,
   defaultTaskTimeSlot,
   normalizeTaskTimeSlot,
 } from "@/lib/taskSlots";
-
-const STATUSES = ["Pending", "In Progress", "Completed", "Blocked", "Cancelled"];
-const PRIORITIES = ["Low", "Medium", "High", "Urgent"];
+import TaskFormFields, {
+  TASK_FIELD_CLASS,
+  TASK_PRIORITIES as PRIORITIES,
+  TASK_STATUSES as STATUSES,
+  TaskDocumentsField,
+  toDateInput,
+} from "@/components/tasks/TaskFormFields";
 
 const STATUS_CLASS = {
   Pending: "bg-amber-100 text-amber-800",
@@ -40,21 +49,46 @@ const PRIORITY_CLASS = {
   Urgent: "bg-rose-100 text-rose-800",
 };
 
-function toDateInput(value) {
-  if (!value) return "";
-  return new Date(value).toISOString().slice(0, 10);
-}
+const STATUS_RANK = { Pending: 0, "In Progress": 1, Blocked: 2, Completed: 3, Cancelled: 4 };
+const PRIORITY_RANK = { Urgent: 0, High: 1, Medium: 2, Low: 3 };
 
-function TaskDetailModal({ task, onClose, token, onChanged, canManage, currentUserId, canWrite }) {
+const SORT_OPTIONS = [
+  { value: "newest", label: "Newest first" },
+  { value: "deadline", label: "Deadline" },
+  { value: "priority", label: "Priority" },
+  { value: "status", label: "Status" },
+];
+
+const FIELD_CLASS = TASK_FIELD_CLASS;
+const PRIMARY_BTN =
+  "inline-flex items-center justify-center gap-1.5 rounded-full bg-primary px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-primary-container disabled:cursor-not-allowed disabled:opacity-60";
+const SECONDARY_BTN =
+  "inline-flex items-center justify-center gap-1.5 rounded-full border border-outline-variant px-4 py-2 text-xs font-bold text-on-surface transition-colors hover:bg-surface-container disabled:cursor-not-allowed disabled:opacity-60";
+const FILTER_CLASS =
+  "rounded-full border border-outline-variant/60 bg-surface-container-lowest px-3 py-1.5 text-xs font-semibold text-on-surface focus:border-primary focus:outline-none";
+
+function TaskDetailModal({
+  task,
+  onClose,
+  token,
+  onChanged,
+  canManage,
+  currentUserId,
+  canWrite,
+  assigneeOptions = [],
+  hasTeam = false,
+}) {
   const [comments, setComments] = useState(task.comments || []);
   const [documents, setDocuments] = useState(task.documents || []);
   const [newComment, setNewComment] = useState("");
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [form, setForm] = useState({
     title: task.title || "",
     description: task.description || "",
+    assigneeId: task.assignee?.id || task.assigneeId || currentUserId || "",
     plannedDate: toDateInput(task.plannedDate),
     deadline: toDateInput(task.deadline),
     status: task.status || "Pending",
@@ -64,16 +98,16 @@ function TaskDetailModal({ task, onClose, token, onChanged, canManage, currentUs
   const toast = useToast();
   const confirm = useConfirm();
 
+  const titleError = validateTaskTitle(form.title, { required: true });
+  const titleOverLimit =
+    form.title.length > TASK_TITLE_MAX_CHARS || countTaskTitleWords(form.title) > TASK_TITLE_MAX_WORDS;
+
   const saveChanges = async () => {
-    if (!form.title.trim()) {
-      toast.error("Task title is required");
+    if (titleError) {
+      toast.error(titleError);
       return;
     }
-    const dateError = validateDateOrder(
-      form.plannedDate || getISTDateKey(),
-      form.deadline,
-      { startLabel: "Planned date", endLabel: "Deadline" }
-    );
+    const dateError = validateTaskDeadline(form.plannedDate, form.deadline);
     if (dateError) {
       toast.error(dateError);
       return;
@@ -86,8 +120,9 @@ function TaskDetailModal({ task, onClose, token, onChanged, canManage, currentUs
         body: JSON.stringify({
           title: form.title,
           description: form.description,
+          assigneeId: form.assigneeId || task.assignee?.id || task.assigneeId,
           plannedDate: form.plannedDate || null,
-          deadline: form.deadline || null,
+          deadline: form.deadline,
           status: form.status,
           priority: form.priority,
           timeSlot: form.timeSlot,
@@ -99,6 +134,7 @@ function TaskDetailModal({ task, onClose, token, onChanged, canManage, currentUs
       setForm({
         title: data.data.title || "",
         description: data.data.description || "",
+        assigneeId: data.data.assignee?.id || data.data.assigneeId || "",
         plannedDate: toDateInput(data.data.plannedDate),
         deadline: toDateInput(data.data.deadline),
         status: data.data.status || "Pending",
@@ -156,14 +192,44 @@ function TaskDetailModal({ task, onClose, token, onChanged, canManage, currentUs
     }
   };
 
-  const deleteDocument = async (documentId) => {
+  const deleteDocument = async (doc) => {
+    const confirmed = await confirm({
+      title: "Remove Document",
+      message: `Remove "${doc.name}" from this task? This cannot be undone.`,
+      confirmText: "Remove",
+      variant: "danger",
+    });
+    if (!confirmed) return;
     try {
-      const res = await fetch(`/api/tasks/${task.id}/documents?documentId=${documentId}`, {
+      const res = await fetch(`/api/tasks/${task.id}/documents?documentId=${doc.id}`, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!res.ok) throw new Error("Failed to delete document");
-      setDocuments((prev) => prev.filter((doc) => doc.id !== documentId));
+      setDocuments((prev) => prev.filter((item) => item.id !== doc.id));
+      toast.success("Document removed");
+    } catch (err) {
+      toast.error(err.message);
+    }
+  };
+
+  const deleteComment = async (comment) => {
+    const confirmed = await confirm({
+      title: "Delete Comment",
+      message: "Delete this comment permanently?",
+      confirmText: "Delete",
+      variant: "danger",
+    });
+    if (!confirmed) return;
+    try {
+      const res = await fetch(`/api/tasks/${task.id}/comments?commentId=${comment.id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Failed to delete comment");
+      setComments((prev) => prev.filter((item) => item.id !== comment.id));
+      toast.success("Comment deleted");
     } catch (err) {
       toast.error(err.message);
     }
@@ -172,11 +238,12 @@ function TaskDetailModal({ task, onClose, token, onChanged, canManage, currentUs
   const deleteTask = async () => {
     const confirmed = await confirm({
       title: "Delete Task",
-      message: "Delete this task permanently?",
+      message: "Delete this task permanently? This cannot be undone.",
       confirmText: "Delete",
       variant: "danger",
     });
     if (!confirmed) return;
+    setDeleting(true);
     try {
       const res = await fetch(`/api/tasks/${task.id}`, {
         method: "DELETE",
@@ -188,190 +255,221 @@ function TaskDetailModal({ task, onClose, token, onChanged, canManage, currentUs
       onClose();
     } catch (err) {
       toast.error(err.message);
+    } finally {
+      setDeleting(false);
     }
   };
 
-  const canDelete = task.assignedBy?.id === currentUserId || (!task.assignedBy && task.assignee?.id === currentUserId) || canManage;
+  const canDelete =
+    task.assignedBy?.id === currentUserId ||
+    (!task.assignedBy && task.assignee?.id === currentUserId) ||
+    canManage;
+
+  const timeSlot = normalizeTaskTimeSlot(task.timeSlot);
+
+  const footer = editing ? (
+    <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      <button type="button" onClick={() => setEditing(false)} className={SECONDARY_BTN}>
+        Cancel
+      </button>
+      <button
+        type="submit"
+        form="task-edit-form"
+        disabled={saving || titleOverLimit || Boolean(titleError)}
+        className={PRIMARY_BTN}
+      >
+        {saving ? "Saving..." : "Save Changes"}
+      </button>
+    </div>
+  ) : (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        {canWrite && canDelete && (
+          <button
+            type="button"
+            onClick={deleteTask}
+            disabled={deleting}
+            className="inline-flex items-center gap-1 text-xs font-bold text-rose-600 transition-colors hover:text-rose-700 disabled:opacity-60"
+          >
+            <span className="material-symbols-outlined text-[16px]">delete</span>
+            {deleting ? "Deleting..." : "Delete task"}
+          </button>
+        )}
+      </div>
+      <div className="ml-auto flex items-center gap-2">
+        {canWrite && (
+          <button type="button" onClick={() => setEditing(true)} className={PRIMARY_BTN}>
+            <span className="material-symbols-outlined text-[16px]">edit</span> Edit
+          </button>
+        )}
+        <button type="button" onClick={onClose} className={SECONDARY_BTN}>
+          Close
+        </button>
+      </div>
+    </div>
+  );
 
   return (
-    <div className="fixed inset-0 z-[200] bg-black/60 flex items-center justify-center p-3 sm:p-4">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[92vh] overflow-y-auto p-4 sm:p-8 relative">
-        <button onClick={onClose} className="absolute top-3 right-3 sm:top-4 sm:right-4 text-slate-400 hover:text-slate-700 bg-slate-100 dark:bg-slate-800 rounded-full p-2">
-          <span className="material-symbols-outlined text-lg leading-none">close</span>
-        </button>
-
-        <div className="pr-10 mb-4">
-          <div className="flex flex-wrap items-center gap-2 mb-2">
-            <span className={`text-[10px] font-bold uppercase px-2 py-1 rounded ${STATUS_CLASS[task.status] || "bg-slate-100 text-slate-700"}`}>{task.status}</span>
-            <span className={`text-[10px] font-bold uppercase px-2 py-1 rounded ${PRIORITY_CLASS[task.priority] || ""}`}>{task.priority}</span>
-            <span className={`text-[10px] font-bold uppercase px-2 py-1 rounded ${TASK_TIME_SLOT_CLASSES[normalizeTaskTimeSlot(task.timeSlot)]}`}>
-              {TASK_TIME_SLOT_LABELS[normalizeTaskTimeSlot(task.timeSlot)]}
-            </span>
-            {task.assignedBy && <span className="text-[10px] font-bold uppercase px-2 py-1 rounded bg-teal-100 text-teal-800">Assigned</span>}
-          </div>
-          {!editing ? (
-            <>
-              <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white break-words">{task.title}</h2>
-              <p className="text-xs text-slate-500 mt-1">
-                Assigned to {task.assignee?.name || "—"}
-                {task.assignedBy ? ` by ${task.assignedBy.name}` : ""} · {formatDateTime(task.createdAt)}
-              </p>
-            </>
-          ) : (
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white">Edit task</h2>
+    <Modal
+      title={editing ? "Edit Task" : "Task Details"}
+      subtitle={
+        editing
+          ? "Update the task details."
+          : `Assigned to ${task.assignee?.name || "—"}${task.assignedBy ? ` by ${task.assignedBy.name}` : ""}`
+      }
+      icon={<span className="material-symbols-outlined text-[20px]">{editing ? "edit" : "task_alt"}</span>}
+      size={editing ? "md" : "lg"}
+      onClose={onClose}
+      footer={footer}
+    >
+      {!editing && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className={`rounded px-2 py-0.5 text-[11px] font-bold uppercase ${STATUS_CLASS[task.status] || "bg-slate-100 text-slate-700"}`}>
+            {task.status}
+          </span>
+          <span className={`rounded px-2 py-0.5 text-[11px] font-bold uppercase ${PRIORITY_CLASS[task.priority] || ""}`}>
+            {task.priority}
+          </span>
+          <span className={`rounded px-2 py-0.5 text-[11px] font-bold uppercase ${TASK_TIME_SLOT_CLASSES[timeSlot]}`}>
+            {TASK_TIME_SLOT_LABELS[timeSlot]}
+          </span>
+          {task.assignedBy && (
+            <span className="rounded bg-teal-100 px-2 py-0.5 text-[11px] font-bold uppercase text-teal-800">Assigned</span>
           )}
         </div>
+      )}
 
-        {editing ? (
-          <div className="space-y-4 mb-5">
-            <div>
-              <label className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Title</label>
-              <input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="mt-1 w-full px-3 py-2 border rounded-lg bg-transparent text-sm" />
-            </div>
-            <div>
-              <label className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Description</label>
-              <textarea rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="mt-1 w-full px-3 py-2 border rounded-lg bg-transparent text-sm" />
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Planned Date</label>
-                <DateInput value={form.plannedDate} onChange={(e) => setForm({ ...form, plannedDate: e.target.value })} className="mt-1 w-full px-3 py-2 border rounded-lg bg-transparent text-sm" />
+      {!editing ? (
+        <>
+          <h3 className="mt-2 break-words text-base font-bold text-on-surface sm:text-lg">{task.title}</h3>
+          <p className="mt-1 text-[11px] text-on-surface-variant">
+            {task.assignee?.name || "Unassigned"}
+            {task.assignedBy ? ` · assigned by ${task.assignedBy.name}` : ""} · created {formatDateTime(task.createdAt)}
+          </p>
+
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {[
+              { label: "Assigned", value: formatDate(task.createdAt) },
+              { label: "Planned", value: formatDate(task.plannedDate) },
+              { label: "Deadline", value: formatDate(task.deadline) },
+              { label: "Completed", value: formatDate(task.completionDate) },
+            ].map((item) => (
+              <div key={item.label} className="rounded-lg bg-surface-container-low/70 p-2.5">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">{item.label}</p>
+                <p className="mt-0.5 text-xs font-semibold text-on-surface">{item.value}</p>
               </div>
-              <div>
-                <label className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Deadline</label>
-                <DateInput min={form.plannedDate || undefined} value={form.deadline} onChange={(e) => setForm({ ...form, deadline: e.target.value })} className="mt-1 w-full px-3 py-2 border rounded-lg bg-transparent text-sm" />
-              </div>
-              <div>
-                <label className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Status</label>
-                <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} className="mt-1 w-full px-3 py-2 border rounded-lg bg-white dark:bg-slate-900 text-sm">
-                  {STATUSES.map((item) => <option key={item} value={item}>{item}</option>)}
-                </select>
-              </div>
-              <div>
-                <label className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Priority</label>
-                <select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })} className="mt-1 w-full px-3 py-2 border rounded-lg bg-white dark:bg-slate-900 text-sm">
-                  {PRIORITIES.map((item) => <option key={item} value={item}>{item}</option>)}
-                </select>
-              </div>
-              <div>
-                <label className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Time Slot</label>
-                <select value={form.timeSlot} onChange={(e) => setForm({ ...form, timeSlot: e.target.value })} className="mt-1 w-full px-3 py-2 border rounded-lg bg-white dark:bg-slate-900 text-sm">
-                  {TASK_TIME_SLOTS.map((slot) => <option key={slot} value={slot}>{TASK_TIME_SLOT_LABELS[slot]}</option>)}
-                </select>
-              </div>
-            </div>
-            <div className="flex justify-end gap-3">
-              <button type="button" onClick={() => setEditing(false)} className="px-4 py-2 rounded-full border text-xs font-bold">Cancel</button>
-              <button type="button" onClick={saveChanges} disabled={saving} className="px-4 py-2 rounded-full bg-primary text-white text-xs font-bold disabled:opacity-60">
-                {saving ? "Saving..." : "Save Changes"}
-              </button>
-            </div>
+            ))}
           </div>
-        ) : (
-          <>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
-              <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3">
-                <p className="text-[9px] font-bold uppercase tracking-widest text-slate-500">Assigned Date</p>
-                <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 mt-1">{formatDate(task.createdAt)}</p>
-              </div>
-              <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3">
-                <p className="text-[9px] font-bold uppercase tracking-widest text-slate-500">Planned Date</p>
-                <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 mt-1">{formatDate(task.plannedDate)}</p>
-              </div>
-              <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3">
-                <p className="text-[9px] font-bold uppercase tracking-widest text-slate-500">Deadline</p>
-                <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 mt-1">{formatDate(task.deadline)}</p>
-              </div>
-              <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3">
-                <p className="text-[9px] font-bold uppercase tracking-widest text-slate-500">Completed</p>
-                <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 mt-1">{formatDate(task.completionDate)}</p>
-              </div>
-            </div>
 
-            {task.description && (
-              <p className="text-sm text-slate-600 dark:text-slate-300 whitespace-pre-wrap mb-5">{task.description}</p>
-            )}
-          </>
-        )}
-
-        <section className="mb-5">
-          <div className="flex items-center justify-between mb-2">
-            <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">Documents</h3>
-            {canWrite && (
-              <label className="text-[11px] font-bold px-3 py-1.5 rounded-full bg-blue-600 text-white cursor-pointer hover:bg-blue-700">
-                {uploading ? "Uploading..." : "Upload"}
-                <input type="file" multiple className="hidden" onChange={uploadDocuments} disabled={uploading} />
-              </label>
-            )}
-          </div>
-          {documents.length === 0 ? (
-            <p className="text-xs text-slate-500">No documents attached.</p>
-          ) : (
-            <div className="space-y-1.5">
-              {documents.map((doc) => (
-                <div key={doc.id} className="flex items-center gap-2 bg-slate-50 dark:bg-slate-800/60 rounded-lg px-3 py-2">
-                  <span className="material-symbols-outlined text-slate-400 text-[18px]">description</span>
-                  <FilePreviewLink href={doc.url} name={doc.name} className="flex-1 text-xs font-medium text-blue-600 hover:underline truncate">{doc.name}</FilePreviewLink>
-                  {canWrite && (
-                    <button onClick={() => deleteDocument(doc.id)} className="text-rose-500 hover:text-rose-700">
-                      <span className="material-symbols-outlined text-[16px]">delete</span>
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
+          {task.description && (
+            <p className="mt-3 whitespace-pre-wrap text-sm text-on-surface-variant">{task.description}</p>
           )}
-        </section>
+        </>
+      ) : (
+        <form
+          id="task-edit-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            saveChanges();
+          }}
+          className="mt-3 space-y-3"
+        >
+          <TaskFormFields
+            form={form}
+            setForm={setForm}
+            includeAssignee
+            includeStatus
+            assigneeOptions={assigneeOptions}
+            hasTeam={hasTeam}
+          />
+          {canWrite && (
+            <TaskDocumentsField
+              inputId="task-edit-documents"
+              onFilesSelected={uploadDocuments}
+              disabled={uploading}
+              helperText={uploading ? "Uploading..." : documents.length === 0 ? "No documents attached yet." : "Add more documents"}
+              documents={documents}
+              onRemoveDocument={deleteDocument}
+              showRemove={canWrite}
+            />
+          )}
+        </form>
+      )}
 
-        <section className="mb-5">
-          <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 mb-2">Comments</h3>
-          <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+      {!editing && (
+        <section className="mt-4">
+          <TaskDocumentsField
+            inputId="task-detail-documents"
+            onFilesSelected={uploadDocuments}
+            disabled={uploading}
+            hideInput={!canWrite}
+            helperText={
+              canWrite
+                ? uploading
+                  ? "Uploading..."
+                  : documents.length === 0
+                    ? "No documents attached yet."
+                    : "Add more documents"
+                : documents.length === 0
+                  ? "No documents attached."
+                  : undefined
+            }
+            documents={documents}
+            onRemoveDocument={deleteDocument}
+            showRemove={canWrite}
+          />
+        </section>
+      )}
+
+      {!editing && (
+        <section className="mt-4">
+          <h4 className="mb-1.5 text-sm font-bold text-on-surface">Comments</h4>
+          <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
             {comments.length === 0 ? (
-              <p className="text-xs text-slate-500">No comments yet.</p>
+              <p className="text-xs text-on-surface-variant">No comments yet.</p>
             ) : (
               comments.map((comment) => (
-                <div key={comment.id} className="bg-slate-50 dark:bg-slate-800/60 rounded-lg p-3 border border-slate-100 dark:border-slate-800">
-                  <div className="flex justify-between items-center mb-1 gap-2">
-                    <span className="text-xs font-bold text-slate-700 dark:text-slate-200">{comment.author?.name || "User"}</span>
-                    <span className="text-[10px] text-slate-400">{formatDateTime(comment.createdAt)}</span>
+                <div
+                  key={comment.id}
+                  className="rounded-lg border border-outline-variant/30 bg-surface-container-low/60 p-2.5"
+                >
+                  <div className="mb-1 flex items-center justify-between gap-2">
+                    <span className="truncate text-xs font-bold text-on-surface">{comment.author?.name || "User"}</span>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <span className="text-[11px] text-on-surface-variant">{formatDateTime(comment.createdAt)}</span>
+                      {canWrite && (comment.author?.id === currentUserId || canManage) && (
+                        <button
+                          type="button"
+                          onClick={() => deleteComment(comment)}
+                          className="text-rose-500 transition-colors hover:text-rose-700"
+                          aria-label="Delete comment"
+                        >
+                          <span className="material-symbols-outlined text-[15px]">delete</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
-                  <p className="text-xs text-slate-600 dark:text-slate-300 whitespace-pre-wrap">{comment.text}</p>
+                  <p className="whitespace-pre-wrap text-xs text-on-surface-variant">{comment.text}</p>
                 </div>
               ))
             )}
           </div>
           {canWrite && (
-            <form onSubmit={addComment} className="flex gap-2 mt-3">
+            <form onSubmit={addComment} className="mt-2 flex gap-2">
               <input
                 value={newComment}
-                onChange={(e) => setNewComment(e.target.value)}
+                onChange={(event) => setNewComment(event.target.value)}
                 placeholder="Add a comment..."
-                className="flex-1 px-3 py-2 border rounded-lg text-sm bg-transparent"
+                className={`${FIELD_CLASS} flex-1`}
               />
-              <button type="submit" className="px-4 py-2 bg-primary text-white rounded-lg text-xs font-bold">Post</button>
+              <button type="submit" className={PRIMARY_BTN}>
+                Post
+              </button>
             </form>
           )}
         </section>
-
-        <div className="flex flex-wrap gap-3 justify-between items-center pt-4 border-t border-slate-200 dark:border-slate-800">
-          <div>
-            {canWrite && canDelete && (
-              <button onClick={deleteTask} className="text-xs font-bold text-rose-600 hover:text-rose-700 flex items-center gap-1">
-                <span className="material-symbols-outlined text-[16px]">delete</span> Delete task
-              </button>
-            )}
-          </div>
-          <div className="flex items-center gap-2 ml-auto">
-            {canWrite && !editing && (
-              <button onClick={() => setEditing(true)} className="px-4 py-2 rounded-full bg-primary text-white text-xs font-bold flex items-center gap-1">
-                <span className="material-symbols-outlined text-[16px]">edit</span> Edit
-              </button>
-            )}
-            <button onClick={onClose} className="px-4 py-2 rounded-full border text-xs font-bold">Close</button>
-          </div>
-        </div>
-      </div>
-    </div>
+      )}
+    </Modal>
   );
 }
 
@@ -388,6 +486,8 @@ function TasksPageContent() {
   const [priorityFilter, setPriorityFilter] = useState("");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
+  const [search, setSearch] = useState("");
+  const [sortBy, setSortBy] = useState("newest");
   const [canViewTeam, setCanViewTeam] = useState(false);
   const [selectedTask, setSelectedTask] = useState(null);
   const [showCreate, setShowCreate] = useState(false);
@@ -400,23 +500,62 @@ function TasksPageContent() {
     assigneeId: "",
     plannedDate: getISTDateKey(),
     deadline: "",
+    status: "Pending",
     priority: "Medium",
     timeSlot: defaultTaskTimeSlot(),
   });
 
   const isAdmin = user?.roleName === "ADMIN";
+  const isFellow = user?.roleName === "FELLOW";
   const canWrite = can("tasks", "WRITE");
   const userId = user?.id;
+
+  const createTitleError = validateTaskTitle(form.title, { required: true });
+  const createTitleOverLimit =
+    form.title.length > TASK_TITLE_MAX_CHARS || countTaskTitleWords(form.title) > TASK_TITLE_MAX_WORDS;
+
+  const filteredTasks = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    const matches = term
+      ? tasks.filter((task) =>
+          [task.title, task.description, task.assignee?.name, task.assignedBy?.name]
+            .filter(Boolean)
+            .some((value) => String(value).toLowerCase().includes(term))
+        )
+      : tasks;
+
+    const sorted = [...matches];
+    const newestFirst = (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+    sorted.sort((a, b) => {
+      if (sortBy === "deadline") {
+        const aTime = a.deadline ? new Date(a.deadline).getTime() : Number.POSITIVE_INFINITY;
+        const bTime = b.deadline ? new Date(b.deadline).getTime() : Number.POSITIVE_INFINITY;
+        return aTime - bTime || newestFirst(a, b);
+      }
+      if (sortBy === "priority") {
+        return (PRIORITY_RANK[a.priority] ?? 9) - (PRIORITY_RANK[b.priority] ?? 9) || newestFirst(a, b);
+      }
+      if (sortBy === "status") {
+        return (STATUS_RANK[a.status] ?? 9) - (STATUS_RANK[b.status] ?? 9) || newestFirst(a, b);
+      }
+      return newestFirst(a, b);
+    });
+    return sorted;
+  }, [tasks, search, sortBy]);
 
   const {
     currentPage,
     setCurrentPage,
     pageItems: pagedTasks,
-  } = usePagination(tasks, 15);
+  } = usePagination(filteredTasks, 15);
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [view, statusFilter, priorityFilter, dateFrom, dateTo, setCurrentPage]);
+  }, [view, statusFilter, priorityFilter, dateFrom, dateTo, search, sortBy, setCurrentPage]);
+
+  useEffect(() => {
+    if (isFellow && view !== "mine") setView("mine");
+  }, [isFellow, view]);
 
   const loadTasks = useCallback(async () => {
     if (!token) return;
@@ -490,12 +629,11 @@ function TasksPageContent() {
 
   const createTask = async (e) => {
     e.preventDefault();
-    if (!form.title.trim()) return;
-    const dateError = validateDateOrder(
-      form.plannedDate || getISTDateKey(),
-      form.deadline,
-      { startLabel: "Planned date", endLabel: "Deadline" }
-    );
+    if (createTitleError) {
+      toast.error(createTitleError);
+      return;
+    }
+    const dateError = validateTaskDeadline(form.plannedDate, form.deadline);
     if (dateError) {
       toast.error(dateError);
       return;
@@ -510,7 +648,8 @@ function TasksPageContent() {
           description: form.description,
           assigneeId: form.assigneeId || user.id,
           plannedDate: form.plannedDate || getISTDateKey(),
-          deadline: form.deadline || null,
+          deadline: form.deadline,
+          status: form.status,
           priority: form.priority,
           timeSlot: form.timeSlot,
         }),
@@ -534,7 +673,16 @@ function TasksPageContent() {
       toast.success("Task created");
       setShowCreate(false);
       setCreateFiles([]);
-      setForm({ title: "", description: "", assigneeId: user.id, plannedDate: getISTDateKey(), deadline: "", priority: "Medium", timeSlot: defaultTaskTimeSlot() });
+      setForm({
+        title: "",
+        description: "",
+        assigneeId: user.id,
+        plannedDate: getISTDateKey(),
+        deadline: "",
+        status: "Pending",
+        priority: "Medium",
+        timeSlot: defaultTaskTimeSlot(),
+      });
       loadTasks();
     } catch (err) {
       toast.error(err.message);
@@ -546,7 +694,13 @@ function TasksPageContent() {
   const stats = useMemo(() => {
     const total = tasks.length;
     const completed = tasks.filter((task) => task.status === "Completed").length;
-    const overdue = tasks.filter((task) => task.status !== "Completed" && task.status !== "Cancelled" && task.deadline && new Date(task.deadline) < new Date()).length;
+    const overdue = tasks.filter(
+      (task) =>
+        task.status !== "Completed" &&
+        task.status !== "Cancelled" &&
+        task.deadline &&
+        new Date(task.deadline) < new Date()
+    ).length;
     return { total, completed, pending: total - completed, overdue };
   }, [tasks]);
 
@@ -560,241 +714,330 @@ function TasksPageContent() {
     setSelectedTask(updated);
   };
 
+  const assigneeOptions = useMemo(() => {
+    const options = [{ value: user?.id || "", label: `${user?.name || "Me"} (me)` }];
+    assignables
+      .filter((person) => person.id !== user?.id)
+      .forEach((person) => {
+        options.push({
+          value: person.id,
+          label: `${person.name} (${formatRoleLabel(person.role)})`,
+        });
+      });
+    return options;
+  }, [assignables, user?.id, user?.name]);
+
+  const viewTabs = isAdmin
+    ? [
+        { key: "all", label: "All Tasks" },
+        { key: "mine", label: "My Tasks" },
+        { key: "assigned-by-me", label: "Assigned by Me" },
+      ]
+    : [
+        { key: "mine", label: "My Tasks" },
+        ...(!isFellow && canViewTeam ? [{ key: "team", label: "Team Tasks" }] : []),
+        ...(!isFellow ? [{ key: "assigned-by-me", label: "Assigned by Me" }] : []),
+      ];
+
+  const hasActiveFilters = Boolean(statusFilter || priorityFilter || dateFrom || dateTo || search);
+
   return (
-    <div className="p-4 sm:p-6 md:p-10 pb-24 max-w-7xl mx-auto w-full space-y-6">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+    <div className="mx-auto w-full max-w-7xl space-y-4 px-4 py-4 pb-24 sm:px-6 sm:py-6 md:px-8">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="page-title text-on-surface">Tasks</h1>
-          <p className="text-sm text-on-surface-variant mt-2">Plan daily work, track assigned tasks and collaborate with your team.</p>
+          <p className="mt-1 text-sm text-on-surface-variant">
+            Plan daily work, track assigned tasks and collaborate with your team.
+          </p>
         </div>
         {canWrite && (
-          <button onClick={openCreate} className="px-4 py-2 rounded-full bg-primary text-white text-sm font-bold hover:bg-primary-container transition-colors flex items-center gap-2">
+          <button type="button" onClick={openCreate} className={PRIMARY_BTN}>
             <span className="material-symbols-outlined text-[18px]">add</span> New Task
           </button>
         )}
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
         {[
           { label: "Total", value: stats.total, icon: "checklist", tone: "text-slate-700 bg-slate-100" },
           { label: "Completed", value: stats.completed, icon: "task_alt", tone: "text-emerald-700 bg-emerald-100" },
           { label: "Pending", value: stats.pending, icon: "pending_actions", tone: "text-amber-700 bg-amber-100" },
           { label: "Overdue", value: stats.overdue, icon: "warning", tone: "text-rose-700 bg-rose-100" },
         ].map((card) => (
-          <div key={card.label} className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 flex items-center justify-between">
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500">{card.label}</p>
-              <p className="text-2xl font-bold text-slate-900 dark:text-white mt-1">{card.value}</p>
+          <div
+            key={card.label}
+            className="flex items-center justify-between gap-2 rounded-xl border border-outline-variant/40 bg-surface-container-lowest px-3 py-2.5"
+          >
+            <div className="min-w-0">
+              <p className="truncate text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">
+                {card.label}
+              </p>
+              <p className="text-lg font-bold leading-tight text-on-surface sm:text-xl">{card.value}</p>
             </div>
-            <span className={`material-symbols-outlined rounded-xl p-2.5 ${card.tone}`}>{card.icon}</span>
+            <span className={`material-symbols-outlined shrink-0 rounded-lg p-2 text-[18px] ${card.tone}`}>
+              {card.icon}
+            </span>
           </div>
         ))}
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {[
-          ...(isAdmin
-            ? [
-                { key: "all", label: "All Tasks" },
-                { key: "mine", label: "My Tasks" },
-              ]
-            : [{ key: "mine", label: "My Tasks" }]),
-          ...(!isAdmin && canViewTeam ? [{ key: "team", label: "Team Tasks" }] : []),
-          { key: "assigned-by-me", label: "Assigned by Me" },
-        ].map((tab) => (
-          <button
-            key={tab.key}
-            onClick={() => setView(tab.key)}
-            className={`px-4 py-2 rounded-full text-xs font-bold transition-colors ${
-              view === tab.key ? "bg-primary text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-        <div className="ml-auto flex gap-2">
-          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="px-3 py-2 rounded-full text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
-            <option value="">All statuses</option>
-            {STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
-          </select>
-          <select value={priorityFilter} onChange={(e) => setPriorityFilter(e.target.value)} className="px-3 py-2 rounded-full text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
-            <option value="">All priorities</option>
-            {PRIORITIES.map((priority) => <option key={priority} value={priority}>{priority}</option>)}
-          </select>
+      <section className="overflow-hidden rounded-xl border border-outline-variant/40 bg-surface-container-lowest">
+        <div className="space-y-2.5 border-b border-outline-variant/20 p-3 sm:p-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="-mx-1 flex items-center gap-1.5 overflow-x-auto px-1 pb-0.5">
+              {viewTabs.map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setView(tab.key)}
+                  className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold transition-colors ${
+                    view === tab.key
+                      ? "bg-primary text-white"
+                      : "bg-surface-container text-on-surface-variant hover:bg-surface-container-high"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+            <div className="ml-auto flex items-center gap-2">
+              <label htmlFor="task-sort" className="hidden text-[11px] font-bold uppercase tracking-wide text-on-surface-variant sm:block">
+                Sort
+              </label>
+              <select
+                id="task-sort"
+                value={sortBy}
+                onChange={(event) => setSortBy(event.target.value)}
+                className={FILTER_CLASS}
+              >
+                {SORT_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative min-w-0 flex-1 sm:max-w-xs">
+              <span className="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-on-surface-variant">
+                search
+              </span>
+              <input
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search tasks or people..."
+                className="w-full rounded-full border border-outline-variant/60 bg-surface-container-lowest py-1.5 pl-9 pr-3 text-sm text-on-surface focus:border-primary focus:outline-none"
+              />
+            </div>
+            <select
+              value={statusFilter}
+              onChange={(event) => setStatusFilter(event.target.value)}
+              className={FILTER_CLASS}
+              aria-label="Filter by status"
+            >
+              <option value="">All statuses</option>
+              {STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {status}
+                </option>
+              ))}
+            </select>
+            <select
+              value={priorityFilter}
+              onChange={(event) => setPriorityFilter(event.target.value)}
+              className={FILTER_CLASS}
+              aria-label="Filter by priority"
+            >
+              <option value="">All priorities</option>
+              {PRIORITIES.map((priority) => (
+                <option key={priority} value={priority}>
+                  {priority}
+                </option>
+              ))}
+            </select>
+            <div className="flex items-center gap-1.5">
+              <DateInput
+                value={dateFrom}
+                max={dateTo || undefined}
+                onChange={(event) => setDateFrom(event.target.value)}
+                placeholder="From"
+                aria-label="From date"
+                className="w-32 max-w-full rounded-full border border-outline-variant/60 bg-surface-container-lowest px-3 py-1.5 text-xs font-semibold text-on-surface focus:border-primary focus:outline-none"
+              />
+              <span className="text-xs text-on-surface-variant">to</span>
+              <DateInput
+                value={dateTo}
+                min={dateFrom || undefined}
+                onChange={(event) => setDateTo(event.target.value)}
+                placeholder="To"
+                aria-label="To date"
+                className="w-32 max-w-full rounded-full border border-outline-variant/60 bg-surface-container-lowest px-3 py-1.5 text-xs font-semibold text-on-surface focus:border-primary focus:outline-none"
+              />
+            </div>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch("");
+                  setStatusFilter("");
+                  setPriorityFilter("");
+                  setDateFrom("");
+                  setDateTo("");
+                }}
+                className="inline-flex items-center gap-1 rounded-full bg-surface-container px-2.5 py-1.5 text-xs font-bold text-on-surface-variant transition-colors hover:bg-surface-container-high"
+              >
+                <span className="material-symbols-outlined text-[15px]">close</span>
+                Clear
+              </button>
+            )}
+            <p className="w-full text-[11px] text-on-surface-variant sm:w-auto">
+              Date range matches tasks planned or due in the range.
+            </p>
+          </div>
         </div>
-      </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Date range</span>
-        <DateInput
-          value={dateFrom}
-          max={dateTo || undefined}
-          onChange={(e) => setDateFrom(e.target.value)}
-          placeholder="From date"
-          className="w-36 max-w-full px-3 py-2 rounded-full text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
-        />
-        <span className="text-xs text-slate-400">to</span>
-        <DateInput
-          value={dateTo}
-          min={dateFrom || undefined}
-          onChange={(e) => setDateTo(e.target.value)}
-          placeholder="To date"
-          className="w-36 max-w-full px-3 py-2 rounded-full text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
-        />
-        {(dateFrom || dateTo) && (
-          <button
-            type="button"
-            onClick={() => {
-              setDateFrom("");
-              setDateTo("");
-            }}
-            className="px-3 py-2 rounded-full text-xs font-bold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center gap-1"
-          >
-            <span className="material-symbols-outlined text-[15px]">close</span>
-            Clear
-          </button>
-        )}
-        <p className="text-[10px] text-slate-500 w-full sm:w-auto">
-          Matches tasks planned or due in the range.
-        </p>
-      </div>
-
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
         {loading ? (
-          <div className="py-16 text-center text-sm text-slate-500">Loading tasks...</div>
-        ) : tasks.length === 0 ? (
-          <div className="py-16 text-center">
-            <span className="material-symbols-outlined text-4xl text-slate-300">checklist</span>
-            <p className="text-sm text-slate-500 mt-2">No tasks found for this view.</p>
+          <div className="py-14 text-center text-sm text-on-surface-variant">Loading tasks...</div>
+        ) : filteredTasks.length === 0 ? (
+          <div className="py-14 text-center">
+            <span className="material-symbols-outlined text-4xl text-on-surface-variant/50">checklist</span>
+            <p className="mt-2 text-sm text-on-surface-variant">
+              {hasActiveFilters ? "No tasks match your search or filters." : "No tasks found for this view."}
+            </p>
           </div>
         ) : (
-          <div className="divide-y divide-slate-100 dark:divide-slate-800">
+          <div className="divide-y divide-outline-variant/20">
             {pagedTasks.map((task) => {
-              const isOverdue = task.status !== "Completed" && task.status !== "Cancelled" && task.deadline && new Date(task.deadline) < new Date();
+              const isOverdue =
+                task.status !== "Completed" &&
+                task.status !== "Cancelled" &&
+                task.deadline &&
+                new Date(task.deadline) < new Date();
+              const slot = normalizeTaskTimeSlot(task.timeSlot);
               return (
                 <button
                   key={task.id}
+                  type="button"
                   onClick={() => setSelectedTask(task)}
-                  className="w-full text-left p-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors flex flex-col sm:flex-row sm:items-center gap-3"
+                  className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left transition-colors hover:bg-surface-container/60 sm:gap-3 sm:px-4"
                 >
-                  <div className={`w-2 h-2 rounded-full shrink-0 ${
-                    task.status === "Completed" ? "bg-emerald-500" : isOverdue ? "bg-rose-500" : "bg-amber-500"
-                  }`} />
-                  <div className="flex-1 min-w-0">
-                    <p className={`text-sm font-bold break-words ${task.status === "Completed" ? "line-through text-slate-400" : "text-slate-800 dark:text-slate-100"}`}>
+                  <span
+                    className={`h-2 w-2 shrink-0 rounded-full ${
+                      task.status === "Completed" ? "bg-emerald-500" : isOverdue ? "bg-rose-500" : "bg-amber-500"
+                    }`}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p
+                      className={`truncate text-sm font-semibold ${
+                        task.status === "Completed" ? "text-on-surface-variant line-through" : "text-on-surface"
+                      }`}
+                      title={task.title}
+                    >
                       {task.title}
                     </p>
-                    <div className="flex flex-wrap items-center gap-2 mt-1">
-                      <span className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded ${STATUS_CLASS[task.status] || ""}`}>{task.status}</span>
-                      <span className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded ${PRIORITY_CLASS[task.priority] || ""}`}>{task.priority}</span>
-                      <span className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded ${TASK_TIME_SLOT_CLASSES[normalizeTaskTimeSlot(task.timeSlot)]}`}>
-                        {TASK_TIME_SLOT_LABELS[normalizeTaskTimeSlot(task.timeSlot)]}
+                    <div className="mt-1 flex flex-nowrap items-center gap-1.5 overflow-hidden">
+                      <span className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-bold uppercase ${STATUS_CLASS[task.status] || ""}`}>
+                        {task.status}
                       </span>
-                      {task.assignedBy && <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-teal-100 text-teal-800">Assigned by {task.assignedBy.name}</span>}
-                      {task.documents?.length > 0 && (
-                        <span className="text-[10px] text-slate-500 flex items-center gap-0.5"><span className="material-symbols-outlined text-[13px]">attachment</span>{task.documents.length}</span>
+                      <span className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-bold uppercase ${PRIORITY_CLASS[task.priority] || ""}`}>
+                        {task.priority}
+                      </span>
+                      <span className={`hidden shrink-0 rounded px-1.5 py-0.5 text-[11px] font-bold uppercase sm:inline-block ${TASK_TIME_SLOT_CLASSES[slot]}`}>
+                        {TASK_TIME_SLOT_LABELS[slot]}
+                      </span>
+                      {task.assignee && (
+                        <span className="flex min-w-0 items-center gap-0.5 text-[11px] font-medium text-on-surface-variant">
+                          <span className="material-symbols-outlined text-[14px]">person</span>
+                          <span className="truncate">{task.assignee.name}</span>
+                        </span>
                       )}
-                      <span className="text-[10px] text-slate-500 flex items-center gap-0.5"><span className="material-symbols-outlined text-[13px]">chat_bubble</span>{task.comments?.length || 0}</span>
+                      {task.assignedBy && (
+                        <span className="hidden shrink-0 text-[11px] text-on-surface-variant md:inline">
+                          · by {task.assignedBy.name}
+                        </span>
+                      )}
+                      {task.documents?.length > 0 && (
+                        <span className="flex shrink-0 items-center gap-0.5 text-[11px] text-on-surface-variant">
+                          <span className="material-symbols-outlined text-[14px]">attachment</span>
+                          {task.documents.length}
+                        </span>
+                      )}
+                      <span className="flex shrink-0 items-center gap-0.5 text-[11px] text-on-surface-variant">
+                        <span className="material-symbols-outlined text-[14px]">chat_bubble</span>
+                        {task.comments?.length || 0}
+                      </span>
                     </div>
                   </div>
-                  <div className="text-right shrink-0">
-                    <p className={`text-[10px] font-bold ${isOverdue ? "text-rose-600" : "text-slate-500"}`}>
+                  <div className="shrink-0 text-right">
+                    <p className={`whitespace-nowrap text-[11px] font-bold ${isOverdue ? "text-rose-600" : "text-on-surface-variant"}`}>
                       {task.deadline ? `Due ${formatDate(task.deadline)}` : `Planned ${formatDate(task.plannedDate)}`}
                     </p>
-                    {task.assignee && <p className="text-[10px] text-slate-400 mt-0.5">{task.assignee.name}</p>}
                   </div>
                 </button>
               );
             })}
           </div>
         )}
-        {!loading && tasks.length > 0 && (
+
+        {!loading && (
           <Pagination
             currentPage={currentPage}
-            totalItems={tasks.length}
+            totalItems={filteredTasks.length}
             itemsPerPage={15}
             onPageChange={setCurrentPage}
           />
         )}
-      </div>
+      </section>
 
       {showCreate && (
-        <div className="fixed inset-0 z-[200] bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-xl p-5 sm:p-8 max-h-[90vh] overflow-y-auto relative">
-            <button onClick={() => setShowCreate(false)} className="absolute top-4 right-4 text-slate-400 hover:text-slate-700 bg-slate-100 dark:bg-slate-800 rounded-full p-2">
-              <span className="material-symbols-outlined text-lg leading-none">close</span>
-            </button>
-            <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-4 pr-10">Create Task</h2>
-            <form onSubmit={createTask} className="space-y-4">
-              <div>
-                <label className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Title</label>
-                <input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="mt-1 w-full px-3 py-2 border rounded-lg bg-transparent text-sm" />
-              </div>
-              <div>
-                <label className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Description</label>
-                <textarea rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="mt-1 w-full px-3 py-2 border rounded-lg bg-transparent text-sm" />
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Assign To</label>
-                  <select value={form.assigneeId} onChange={(e) => setForm({ ...form, assigneeId: e.target.value })} className="mt-1 w-full px-3 py-2 border rounded-lg bg-white dark:bg-slate-900 text-sm">
-                    <option value={user.id}>{user.name} (me)</option>
-                    {assignables.some((person) => person.id !== user.id) && (
-                      <optgroup label="People under you">
-                        {assignables.filter((person) => person.id !== user.id).map((person) => (
-                          <option key={person.id} value={person.id}>{person.name} ({formatRoleLabel(person.role)})</option>
-                        ))}
-                      </optgroup>
-                    )}
-                  </select>
-                  {hasTeam && (
-                    <p className="text-[10px] text-slate-500 mt-1">
-                      You can assign tasks to people who report to you.
-                    </p>
-                  )}
-                </div>
-                <div>
-                  <label className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Priority</label>
-                  <select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })} className="mt-1 w-full px-3 py-2 border rounded-lg bg-white dark:bg-slate-900 text-sm">
-                    {PRIORITIES.map((priority) => <option key={priority} value={priority}>{priority}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Time Slot</label>
-                  <select value={form.timeSlot} onChange={(e) => setForm({ ...form, timeSlot: e.target.value })} className="mt-1 w-full px-3 py-2 border rounded-lg bg-white dark:bg-slate-900 text-sm">
-                    {TASK_TIME_SLOTS.map((slot) => <option key={slot} value={slot}>{TASK_TIME_SLOT_LABELS[slot]}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Planned Date</label>
-                  <DateInput value={form.plannedDate} onChange={(e) => setForm({ ...form, plannedDate: e.target.value })} className="mt-1 w-full px-3 py-2 border rounded-lg bg-transparent text-sm" />
-                </div>
-                <div>
-                  <label className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Deadline</label>
-                  <DateInput min={form.plannedDate || undefined} value={form.deadline} onChange={(e) => setForm({ ...form, deadline: e.target.value })} className="mt-1 w-full px-3 py-2 border rounded-lg bg-transparent text-sm" />
-                </div>
-              </div>
-              <div>
-                <label className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Documents</label>
-                <input
-                  type="file"
-                  multiple
-                  onChange={(e) => setCreateFiles(Array.from(e.target.files || []))}
-                  className="mt-1 block w-full text-xs text-slate-600 dark:text-slate-300 file:mr-3 file:rounded-full file:border-0 file:bg-blue-600 file:px-3 file:py-1.5 file:text-white file:text-[11px] file:font-bold"
-                />
-                {createFiles.length > 0 && (
-                  <p className="text-[10px] text-slate-500 mt-1">{createFiles.length} file(s) will be uploaded with the task.</p>
-                )}
-              </div>
-              <div className="flex justify-end gap-3 pt-2">
-                <button type="button" onClick={() => setShowCreate(false)} className="px-4 py-2 rounded-full border text-xs font-bold">Cancel</button>
-                <button type="submit" disabled={creating} className="px-4 py-2 rounded-full bg-primary text-white text-xs font-bold disabled:opacity-60">
-                  {creating ? "Creating..." : "Create Task"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+        <Modal
+          title="Create Task"
+          subtitle="Plan the work and assign it to yourself or your team."
+          icon={<span className="material-symbols-outlined text-[20px]">add_task</span>}
+          size="md"
+          onClose={() => {
+            if (!creating) setShowCreate(false);
+          }}
+          footer={
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={() => setShowCreate(false)}
+                disabled={creating}
+                className={SECONDARY_BTN}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                form="task-create-form"
+                disabled={creating || createTitleOverLimit || Boolean(createTitleError)}
+                className={PRIMARY_BTN}
+              >
+                {creating ? "Creating..." : "Create Task"}
+              </button>
+            </div>
+          }
+        >
+          <form id="task-create-form" onSubmit={createTask} className="space-y-3">
+            <TaskFormFields
+              form={form}
+              setForm={setForm}
+              includeAssignee
+              includeStatus
+              assigneeOptions={assigneeOptions}
+              hasTeam={hasTeam}
+            />
+            <TaskDocumentsField
+              inputId="task-create-documents"
+              onFilesSelected={(event) => setCreateFiles(Array.from(event.target.files || []))}
+              pendingFiles={createFiles}
+              helperText="Attach files to this task. You can also add more later."
+            />
+          </form>
+        </Modal>
       )}
 
       {selectedTask && (
@@ -807,6 +1050,8 @@ function TasksPageContent() {
           canManage={isAdmin}
           currentUserId={user.id}
           canWrite={canWrite}
+          assigneeOptions={assigneeOptions}
+          hasTeam={hasTeam}
         />
       )}
     </div>

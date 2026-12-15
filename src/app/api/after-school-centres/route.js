@@ -7,13 +7,23 @@ import {
   validateEmail,
   validateMobile,
   validateInteger,
+  validateRequired,
   firstError,
   normalizeEmailForSave,
   normalizeMobileForSave,
 } from "@/lib/validation";
+import { extractMapEmbedUrl, isValidMapEmbedUrl } from "@/lib/mapUrl";
 
 const toNullableInt = (value) =>
   value === undefined || value === null || String(value).trim() === "" ? null : Number(value);
+
+const trimmed = (value) => (value === undefined || value === null ? "" : String(value).trim());
+
+const validateMapUrl = (value) => {
+  const raw = trimmed(value);
+  if (!raw) return "Google Maps embed URL is required.";
+  return isValidMapEmbedUrl(raw) ? null : "Enter a valid Google Maps embed URL.";
+};
 
 export async function GET(req) {
   try {
@@ -88,22 +98,27 @@ export async function POST(req) {
       phone,
       address,
       location,
-      status,
       mapUrl,
       img,
       totalStudents,
       totalTeachers
     } = body;
 
-    if (!name) {
+    if (!trimmed(name)) {
       return NextResponse.json({ error: "Centre name is required" }, { status: 400 });
+    }
+    if (!trimmed(coordinatorName)) {
+      return NextResponse.json({ error: "Coordinator name is required" }, { status: 400 });
     }
 
     const validationMessage = firstError([
       validateEmail(email),
-      validateMobile(phone),
-      validateInteger(totalStudents, { min: 0, max: 100000 }),
-      validateInteger(totalTeachers, { min: 0, max: 100000 }),
+      validateMobile(phone, { required: true }),
+      validateRequired(address, "Address"),
+      validateRequired(location, "Location / City"),
+      validateMapUrl(mapUrl),
+      validateInteger(totalStudents, { required: true, min: 0, max: 100000 }),
+      validateInteger(totalTeachers, { required: true, min: 0, max: 100000 }),
     ]);
     if (validationMessage) {
       return NextResponse.json({ error: validationMessage }, { status: 400 });
@@ -112,14 +127,14 @@ export async function POST(req) {
     const centre = await prisma.$transaction(async (tx) => {
       const created = await tx.afterSchoolCentre.create({
         data: {
-          name,
-          coordinatorName,
+          name: trimmed(name),
+          coordinatorName: trimmed(coordinatorName),
           email: normalizeEmailForSave(email),
           phone: normalizeMobileForSave(phone),
-          address,
-          location,
-          status: status || "Active",
-          mapUrl,
+          address: trimmed(address),
+          location: trimmed(location),
+          status: "Active",
+          mapUrl: extractMapEmbedUrl(mapUrl),
           img,
           totalStudents: toNullableInt(totalStudents),
           totalTeachers: toNullableInt(totalTeachers)

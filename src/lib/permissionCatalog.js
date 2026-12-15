@@ -18,13 +18,6 @@ export const PERMISSION_PAGES = [
   // ── General ───────────────────────────────────────────────────────
   { key: "tasks", label: "Tasks", group: "general", order: 10, routes: ["/tasks"] },
   { key: "assets", label: "Assets", group: "general", order: 20, routes: ["/assets"] },
-  {
-    key: "disaster-relief",
-    label: "Disaster Relief",
-    group: "general",
-    order: 30,
-    routes: ["/disaster-relief"],
-  },
   { key: "travel", label: "Travel", group: "general", order: 40, routes: ["/travel"] },
   {
     key: "travel-management",

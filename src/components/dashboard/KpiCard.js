@@ -11,16 +11,16 @@ export default function KpiCard({ label, value, icon, tone = "emerald" }) {
   const iconClass = TONES[tone] || TONES.emerald;
 
   return (
-    <div className="bg-surface-container-lowest rounded-xl p-6 shadow-[0_8px_24px_rgba(25,28,29,0.04)] border border-outline-variant/10 flex flex-col gap-4">
+    <div className="flex h-full flex-col gap-3 rounded-xl border border-outline-variant/10 bg-surface-container-lowest p-4 shadow-[0_8px_24px_rgba(25,28,29,0.04)] sm:p-5">
       <div className="flex items-start justify-between gap-2">
-        <span className="text-[0.7rem] uppercase tracking-[0.05em] font-semibold text-on-surface-variant leading-tight">
+        <span className="text-[11px] font-semibold uppercase leading-tight tracking-[0.05em] text-on-surface-variant">
           {label}
         </span>
-        <span className={`w-9 h-9 shrink-0 rounded-full flex items-center justify-center ${iconClass}`}>
+        <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${iconClass}`}>
           <span className="material-symbols-outlined text-[18px]">{icon}</span>
         </span>
       </div>
-      <span className="text-4xl font-bold text-on-surface tracking-tight">
+      <span className="text-2xl font-bold tracking-tight text-on-surface sm:text-3xl">
         {value == null ? "—" : Number(value).toLocaleString("en-IN")}
       </span>
     </div>

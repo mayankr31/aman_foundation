@@ -1,5 +1,11 @@
 "use client";
 
+import {
+  activityStatusLabel,
+  formatActivityTimeline,
+  normalizeActivityStatus,
+} from "@/lib/solutionPlanStatus";
+
 export default function SolutionPlanReadOnlyView({ planData }) {
   if (!planData) return <div>No plan data available.</div>;
 
@@ -32,32 +38,42 @@ export default function SolutionPlanReadOnlyView({ planData }) {
               <h5 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant mb-2">Planned Interventions</h5>
               {p.activities && p.activities.length > 0 ? (
                 <ul className="space-y-3">
-                  {p.activities.map((act, j) => (
-                    <li key={j} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-lg bg-surface-container-low/50 border border-surface-container-highest hover:bg-surface-container-low transition-colors">
-                      <div className="flex items-start gap-3 flex-grow">
-                        <span className="material-symbols-outlined text-primary mt-0.5">check_circle</span>
-                        <p className="text-sm font-semibold text-on-surface">{act.activity}</p>
-                      </div>
-                      <div className="grid grid-cols-2 gap-3 text-xs font-medium text-slate-500 sm:flex sm:items-center sm:gap-4 sm:w-[24rem] sm:flex-shrink-0">
-                        <div className="flex flex-col w-1/4">
-                          <span className="uppercase tracking-wider text-[9px] mb-1">Timeline</span>
-                          <span className="truncate" title={act.timeline}>{act.timeline || "N/A"}</span>
+                  {p.activities.map((act, j) => {
+                    const status = normalizeActivityStatus(act);
+                    return (
+                      <li key={j} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-lg bg-surface-container-low/50 border border-surface-container-highest hover:bg-surface-container-low transition-colors">
+                        <div className="flex items-start gap-3 flex-grow">
+                          <span className="material-symbols-outlined text-primary mt-0.5">check_circle</span>
+                          <p className="text-sm font-semibold text-on-surface">{act.activity}</p>
                         </div>
-                        <div className="flex flex-col w-1/4">
-                          <span className="uppercase tracking-wider text-[9px] mb-1">Completion Status</span>
-                          <span className="truncate" title={act.completionStatus}>{act.completionStatus || "N/A"}</span>
+                        <div className="grid grid-cols-2 gap-3 text-xs font-medium text-slate-500 sm:flex sm:items-center sm:gap-4 sm:w-[24rem] sm:flex-shrink-0">
+                          <div className="flex flex-col w-1/4">
+                            <span className="uppercase tracking-wider text-[9px] mb-1">Timeline</span>
+                            <span className="truncate" title={formatActivityTimeline(act)}>{formatActivityTimeline(act)}</span>
+                          </div>
+                          <div className="flex flex-col w-1/4">
+                            <span className="uppercase tracking-wider text-[9px] mb-1">Completion Status</span>
+                            <span
+                              className={`truncate font-semibold ${
+                                status === "COMPLETED" ? "text-emerald-600" : "text-amber-600"
+                              }`}
+                              title={activityStatusLabel(status)}
+                            >
+                              {activityStatusLabel(status)}
+                            </span>
+                          </div>
+                          <div className="flex flex-col w-1/4">
+                            <span className="uppercase tracking-wider text-[9px] mb-1">Support Needed?</span>
+                            <span className="truncate" title={act.supportNeeded}>{act.supportNeeded || "N/A"}</span>
+                          </div>
+                          <div className="flex flex-col w-1/4">
+                            <span className="uppercase tracking-wider text-[9px] mb-1">By Whom?</span>
+                            <span className="truncate" title={act.byWhom}>{act.byWhom || "N/A"}</span>
+                          </div>
                         </div>
-                        <div className="flex flex-col w-1/4">
-                          <span className="uppercase tracking-wider text-[9px] mb-1">Support Needed?</span>
-                          <span className="truncate" title={act.supportNeeded}>{act.supportNeeded || "N/A"}</span>
-                        </div>
-                        <div className="flex flex-col w-1/4">
-                          <span className="uppercase tracking-wider text-[9px] mb-1">By Whom?</span>
-                          <span className="truncate" title={act.byWhom}>{act.byWhom || "N/A"}</span>
-                        </div>
-                      </div>
-                    </li>
-                  ))}
+                      </li>
+                    );
+                  })}
                 </ul>
               ) : (
                 <p className="text-sm text-on-surface-variant italic">No specific activities planned for this area.</p>

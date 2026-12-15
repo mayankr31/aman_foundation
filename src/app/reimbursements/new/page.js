@@ -92,21 +92,18 @@ function NewReimbursementContent() {
   }
 
   return (
-    <div className="p-4 sm:p-6 md:p-10 pb-24 max-w-5xl mx-auto w-full font-sans">
+    <div className="p-4 sm:p-6 md:p-8 pb-24 max-w-5xl mx-auto w-full font-sans">
       <Link
         href="/reimbursements"
-        className="flex items-center gap-2 text-slate-500 hover:text-teal-600 transition-colors mb-4 group w-fit"
+        className="flex items-center gap-2 text-slate-500 hover:text-teal-600 transition-colors mb-3 group w-fit"
       >
         <span className="material-symbols-outlined text-sm group-hover:-translate-x-1 transition-transform font-bold">
           arrow_back
         </span>
-        <span className="text-[10px] font-bold uppercase tracking-widest">Back to Reimbursements</span>
+        <span className="text-[11px] font-bold uppercase tracking-widest">Back to Reimbursements</span>
       </Link>
 
-      <div className="mb-8">
-        <p className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant mb-1">
-          Staff Expenses
-        </p>
+      <div className="mb-5">
         <h1 className="page-title text-on-surface">
           {editId ? "Edit Reimbursement Claim" : "New Reimbursement Claim"}
         </h1>

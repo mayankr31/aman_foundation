@@ -36,16 +36,16 @@ function HubCard({ href, icon, title, description, actionLabel, tone = "primary"
   return (
     <Link
       href={href}
-      className="group relative bg-surface-container-lowest rounded-xl p-8 shadow-glow hover:shadow-lg transition-all duration-300 border border-outline-variant/15 flex flex-col h-full overflow-hidden"
+      className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-outline-variant/15 bg-surface-container-lowest p-5 shadow-glow transition-all duration-300 hover:shadow-lg sm:p-6"
     >
       <div className={`absolute right-0 top-0 w-32 h-32 rounded-bl-full -mr-8 -mt-8 transition-transform group-hover:scale-110 ${colors.glow}`} />
-      <div className={`w-14 h-14 rounded-full flex items-center justify-center mb-6 z-10 transition-colors ${colors.icon}`}>
+      <div className={`w-12 h-12 rounded-full flex items-center justify-center mb-4 z-10 transition-colors ${colors.icon}`}>
         <span className="material-symbols-outlined text-3xl">{icon}</span>
       </div>
-      <h3 className={`text-xl font-semibold text-on-surface mb-3 z-10 transition-colors ${colors.title}`}>
+      <h3 className={`text-lg font-semibold text-on-surface mb-2 z-10 transition-colors ${colors.title}`}>
         {title}
       </h3>
-      <p className="text-on-surface-variant body-md leading-relaxed mb-6 flex-1 z-10">
+      <p className="text-on-surface-variant text-sm leading-relaxed mb-4 flex-1 z-10">
         {description}
       </p>
       <div className={`flex items-center gap-2 font-medium text-sm mt-auto z-10 font-sans ${colors.action}`}>
@@ -60,28 +60,28 @@ function HubCard({ href, icon, title, description, actionLabel, tone = "primary"
 
 export default function LivelihoodHub() {
   return (
-    <div className="flex-1 p-4 sm:p-6 md:p-10 pb-24">
+    <div className="flex-1 p-4 pb-24 sm:p-6 md:p-10">
       <Link
         href="/"
-        className="flex items-center gap-2 text-slate-500 hover:text-teal-600 transition-colors mb-4 group w-fit"
+        className="mb-3 flex w-fit items-center gap-2 text-slate-500 transition-colors hover:text-teal-600 group"
       >
-        <span className="material-symbols-outlined text-sm group-hover:-translate-x-1 transition-transform tracking-normal">
+        <span className="material-symbols-outlined text-sm tracking-normal transition-transform group-hover:-translate-x-1">
           arrow_back
         </span>
-        <span className="text-[10px] font-bold uppercase tracking-widest font-sans">
+        <span className="font-sans text-[11px] font-bold uppercase tracking-widest">
           Back to Dashboard
         </span>
       </Link>
 
-      <div className="mb-12 max-w-4xl">
-        <div className="inline-flex items-center gap-2 px-3 py-1 bg-primary-fixed/20 text-on-primary-fixed rounded-full text-xs font-semibold uppercase tracking-wider mb-4 font-sans">
+      <div className="mb-5 max-w-4xl sm:mb-6">
+        <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-primary-fixed/20 px-3 py-1 font-sans text-xs font-semibold uppercase tracking-wider text-on-primary-fixed">
           <span className="material-symbols-outlined text-[16px]">agriculture</span>
           Livelihood Hub
         </div>
-        <h1 className="page-title text-on-surface mb-4">
+        <h1 className="page-title mb-2 text-on-surface">
           Livelihood Management
         </h1>
-        <p className="text-lg text-on-surface-variant leading-relaxed max-w-2xl">
+        <p className="page-description max-w-2xl text-sm sm:text-base">
           Oversee and optimize community economic development programs across Farm (cultivation-based)
           and Non-Farm (livestock &amp; allied) categories, with a central registry for all program
           participants.
@@ -91,7 +91,7 @@ export default function LivelihoodHub() {
       {/* Livelihood KPIs (configurable from Dashboard Config) */}
       <HubKpiStrip group="livelihood" />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6 lg:gap-8 max-w-7xl">
+      <div className="grid max-w-7xl grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-4">
         <HubCard
           href="/livelihood/farm"
           icon="agriculture"

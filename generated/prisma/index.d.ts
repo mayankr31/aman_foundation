@@ -23771,6 +23771,9 @@ export namespace Prisma {
     latitude: string | null
     longitude: string | null
     mapUrl: string | null
+    pincode: string | null
+    district: string | null
+    state: string | null
     img: string | null
     goal: number | null
     totalStudents: number | null
@@ -23792,6 +23795,9 @@ export namespace Prisma {
     latitude: string | null
     longitude: string | null
     mapUrl: string | null
+    pincode: string | null
+    district: string | null
+    state: string | null
     img: string | null
     goal: number | null
     totalStudents: number | null
@@ -23813,6 +23819,9 @@ export namespace Prisma {
     latitude: number
     longitude: number
     mapUrl: number
+    pincode: number
+    district: number
+    state: number
     img: number
     goal: number
     totalStudents: number
@@ -23848,6 +23857,9 @@ export namespace Prisma {
     latitude?: true
     longitude?: true
     mapUrl?: true
+    pincode?: true
+    district?: true
+    state?: true
     img?: true
     goal?: true
     totalStudents?: true
@@ -23869,6 +23881,9 @@ export namespace Prisma {
     latitude?: true
     longitude?: true
     mapUrl?: true
+    pincode?: true
+    district?: true
+    state?: true
     img?: true
     goal?: true
     totalStudents?: true
@@ -23890,6 +23905,9 @@ export namespace Prisma {
     latitude?: true
     longitude?: true
     mapUrl?: true
+    pincode?: true
+    district?: true
+    state?: true
     img?: true
     goal?: true
     totalStudents?: true
@@ -23998,6 +24016,9 @@ export namespace Prisma {
     latitude: string | null
     longitude: string | null
     mapUrl: string | null
+    pincode: string | null
+    district: string | null
+    state: string | null
     img: string | null
     goal: number
     totalStudents: number | null
@@ -24038,6 +24059,9 @@ export namespace Prisma {
     latitude?: boolean
     longitude?: boolean
     mapUrl?: boolean
+    pincode?: boolean
+    district?: boolean
+    state?: boolean
     img?: boolean
     goal?: boolean
     totalStudents?: boolean
@@ -24067,6 +24091,9 @@ export namespace Prisma {
     latitude?: boolean
     longitude?: boolean
     mapUrl?: boolean
+    pincode?: boolean
+    district?: boolean
+    state?: boolean
     img?: boolean
     goal?: boolean
     totalStudents?: boolean
@@ -24088,6 +24115,9 @@ export namespace Prisma {
     latitude?: boolean
     longitude?: boolean
     mapUrl?: boolean
+    pincode?: boolean
+    district?: boolean
+    state?: boolean
     img?: boolean
     goal?: boolean
     totalStudents?: boolean
@@ -24109,6 +24139,9 @@ export namespace Prisma {
     latitude?: boolean
     longitude?: boolean
     mapUrl?: boolean
+    pincode?: boolean
+    district?: boolean
+    state?: boolean
     img?: boolean
     goal?: boolean
     totalStudents?: boolean
@@ -24117,7 +24150,7 @@ export namespace Prisma {
     updatedAt?: boolean
   }
 
-  export type SchoolOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "principalName" | "udiseCode" | "email" | "phone" | "address" | "location" | "status" | "latitude" | "longitude" | "mapUrl" | "img" | "goal" | "totalStudents" | "totalTeachers" | "createdAt" | "updatedAt", ExtArgs["result"]["school"]>
+  export type SchoolOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "principalName" | "udiseCode" | "email" | "phone" | "address" | "location" | "status" | "latitude" | "longitude" | "mapUrl" | "pincode" | "district" | "state" | "img" | "goal" | "totalStudents" | "totalTeachers" | "createdAt" | "updatedAt", ExtArgs["result"]["school"]>
   export type SchoolInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     fellows?: boolean | School$fellowsArgs<ExtArgs>
     students?: boolean | School$studentsArgs<ExtArgs>
@@ -24155,6 +24188,9 @@ export namespace Prisma {
       latitude: string | null
       longitude: string | null
       mapUrl: string | null
+      pincode: string | null
+      district: string | null
+      state: string | null
       img: string | null
       goal: number
       totalStudents: number | null
@@ -24603,6 +24639,9 @@ export namespace Prisma {
     readonly latitude: FieldRef<"School", 'String'>
     readonly longitude: FieldRef<"School", 'String'>
     readonly mapUrl: FieldRef<"School", 'String'>
+    readonly pincode: FieldRef<"School", 'String'>
+    readonly district: FieldRef<"School", 'String'>
+    readonly state: FieldRef<"School", 'String'>
     readonly img: FieldRef<"School", 'String'>
     readonly goal: FieldRef<"School", 'Int'>
     readonly totalStudents: FieldRef<"School", 'Int'>
@@ -25201,12 +25240,10 @@ export namespace Prisma {
   }
 
   export type FellowAvgAggregateOutputType = {
-    progress: number | null
     evaluationRating: number | null
   }
 
   export type FellowSumAggregateOutputType = {
-    progress: number | null
     evaluationRating: number | null
   }
 
@@ -25219,7 +25256,6 @@ export namespace Prisma {
     phone: string | null
     address: string | null
     avatar: string | null
-    progress: number | null
     evaluationRating: number | null
     userId: string | null
     createdAt: Date | null
@@ -25235,7 +25271,6 @@ export namespace Prisma {
     phone: string | null
     address: string | null
     avatar: string | null
-    progress: number | null
     evaluationRating: number | null
     userId: string | null
     createdAt: Date | null
@@ -25251,7 +25286,6 @@ export namespace Prisma {
     phone: number
     address: number
     avatar: number
-    progress: number
     evaluationRating: number
     userId: number
     createdAt: number
@@ -25261,12 +25295,10 @@ export namespace Prisma {
 
 
   export type FellowAvgAggregateInputType = {
-    progress?: true
     evaluationRating?: true
   }
 
   export type FellowSumAggregateInputType = {
-    progress?: true
     evaluationRating?: true
   }
 
@@ -25279,7 +25311,6 @@ export namespace Prisma {
     phone?: true
     address?: true
     avatar?: true
-    progress?: true
     evaluationRating?: true
     userId?: true
     createdAt?: true
@@ -25295,7 +25326,6 @@ export namespace Prisma {
     phone?: true
     address?: true
     avatar?: true
-    progress?: true
     evaluationRating?: true
     userId?: true
     createdAt?: true
@@ -25311,7 +25341,6 @@ export namespace Prisma {
     phone?: true
     address?: true
     avatar?: true
-    progress?: true
     evaluationRating?: true
     userId?: true
     createdAt?: true
@@ -25414,7 +25443,6 @@ export namespace Prisma {
     phone: string | null
     address: string | null
     avatar: string | null
-    progress: number
     evaluationRating: number | null
     userId: string | null
     createdAt: Date
@@ -25449,7 +25477,6 @@ export namespace Prisma {
     phone?: boolean
     address?: boolean
     avatar?: boolean
-    progress?: boolean
     evaluationRating?: boolean
     userId?: boolean
     createdAt?: boolean
@@ -25484,7 +25511,6 @@ export namespace Prisma {
     phone?: boolean
     address?: boolean
     avatar?: boolean
-    progress?: boolean
     evaluationRating?: boolean
     userId?: boolean
     createdAt?: boolean
@@ -25501,7 +25527,6 @@ export namespace Prisma {
     phone?: boolean
     address?: boolean
     avatar?: boolean
-    progress?: boolean
     evaluationRating?: boolean
     userId?: boolean
     createdAt?: boolean
@@ -25518,14 +25543,13 @@ export namespace Prisma {
     phone?: boolean
     address?: boolean
     avatar?: boolean
-    progress?: boolean
     evaluationRating?: boolean
     userId?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type FellowOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "dob" | "gender" | "email" | "phone" | "address" | "avatar" | "progress" | "evaluationRating" | "userId" | "createdAt" | "updatedAt", ExtArgs["result"]["fellow"]>
+  export type FellowOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "dob" | "gender" | "email" | "phone" | "address" | "avatar" | "evaluationRating" | "userId" | "createdAt" | "updatedAt", ExtArgs["result"]["fellow"]>
   export type FellowInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     user?: boolean | Fellow$userArgs<ExtArgs>
     schools?: boolean | Fellow$schoolsArgs<ExtArgs>
@@ -25585,7 +25609,6 @@ export namespace Prisma {
       phone: string | null
       address: string | null
       avatar: string | null
-      progress: number
       evaluationRating: number | null
       userId: string | null
       createdAt: Date
@@ -26039,7 +26062,6 @@ export namespace Prisma {
     readonly phone: FieldRef<"Fellow", 'String'>
     readonly address: FieldRef<"Fellow", 'String'>
     readonly avatar: FieldRef<"Fellow", 'String'>
-    readonly progress: FieldRef<"Fellow", 'Int'>
     readonly evaluationRating: FieldRef<"Fellow", 'Float'>
     readonly userId: FieldRef<"Fellow", 'String'>
     readonly createdAt: FieldRef<"Fellow", 'DateTime'>
@@ -144994,6 +145016,9 @@ export namespace Prisma {
     latitude: 'latitude',
     longitude: 'longitude',
     mapUrl: 'mapUrl',
+    pincode: 'pincode',
+    district: 'district',
+    state: 'state',
     img: 'img',
     goal: 'goal',
     totalStudents: 'totalStudents',
@@ -145014,7 +145039,6 @@ export namespace Prisma {
     phone: 'phone',
     address: 'address',
     avatar: 'avatar',
-    progress: 'progress',
     evaluationRating: 'evaluationRating',
     userId: 'userId',
     createdAt: 'createdAt',
@@ -147733,6 +147757,9 @@ export namespace Prisma {
     latitude?: StringNullableFilter<"School"> | string | null
     longitude?: StringNullableFilter<"School"> | string | null
     mapUrl?: StringNullableFilter<"School"> | string | null
+    pincode?: StringNullableFilter<"School"> | string | null
+    district?: StringNullableFilter<"School"> | string | null
+    state?: StringNullableFilter<"School"> | string | null
     img?: StringNullableFilter<"School"> | string | null
     goal?: IntFilter<"School"> | number
     totalStudents?: IntNullableFilter<"School"> | number | null
@@ -147761,6 +147788,9 @@ export namespace Prisma {
     latitude?: SortOrderInput | SortOrder
     longitude?: SortOrderInput | SortOrder
     mapUrl?: SortOrderInput | SortOrder
+    pincode?: SortOrderInput | SortOrder
+    district?: SortOrderInput | SortOrder
+    state?: SortOrderInput | SortOrder
     img?: SortOrderInput | SortOrder
     goal?: SortOrder
     totalStudents?: SortOrderInput | SortOrder
@@ -147792,6 +147822,9 @@ export namespace Prisma {
     latitude?: StringNullableFilter<"School"> | string | null
     longitude?: StringNullableFilter<"School"> | string | null
     mapUrl?: StringNullableFilter<"School"> | string | null
+    pincode?: StringNullableFilter<"School"> | string | null
+    district?: StringNullableFilter<"School"> | string | null
+    state?: StringNullableFilter<"School"> | string | null
     img?: StringNullableFilter<"School"> | string | null
     goal?: IntFilter<"School"> | number
     totalStudents?: IntNullableFilter<"School"> | number | null
@@ -147820,6 +147853,9 @@ export namespace Prisma {
     latitude?: SortOrderInput | SortOrder
     longitude?: SortOrderInput | SortOrder
     mapUrl?: SortOrderInput | SortOrder
+    pincode?: SortOrderInput | SortOrder
+    district?: SortOrderInput | SortOrder
+    state?: SortOrderInput | SortOrder
     img?: SortOrderInput | SortOrder
     goal?: SortOrder
     totalStudents?: SortOrderInput | SortOrder
@@ -147849,6 +147885,9 @@ export namespace Prisma {
     latitude?: StringNullableWithAggregatesFilter<"School"> | string | null
     longitude?: StringNullableWithAggregatesFilter<"School"> | string | null
     mapUrl?: StringNullableWithAggregatesFilter<"School"> | string | null
+    pincode?: StringNullableWithAggregatesFilter<"School"> | string | null
+    district?: StringNullableWithAggregatesFilter<"School"> | string | null
+    state?: StringNullableWithAggregatesFilter<"School"> | string | null
     img?: StringNullableWithAggregatesFilter<"School"> | string | null
     goal?: IntWithAggregatesFilter<"School"> | number
     totalStudents?: IntNullableWithAggregatesFilter<"School"> | number | null
@@ -147869,7 +147908,6 @@ export namespace Prisma {
     phone?: StringNullableFilter<"Fellow"> | string | null
     address?: StringNullableFilter<"Fellow"> | string | null
     avatar?: StringNullableFilter<"Fellow"> | string | null
-    progress?: IntFilter<"Fellow"> | number
     evaluationRating?: FloatNullableFilter<"Fellow"> | number | null
     userId?: StringNullableFilter<"Fellow"> | string | null
     createdAt?: DateTimeFilter<"Fellow"> | Date | string
@@ -147903,7 +147941,6 @@ export namespace Prisma {
     phone?: SortOrderInput | SortOrder
     address?: SortOrderInput | SortOrder
     avatar?: SortOrderInput | SortOrder
-    progress?: SortOrder
     evaluationRating?: SortOrderInput | SortOrder
     userId?: SortOrderInput | SortOrder
     createdAt?: SortOrder
@@ -147941,7 +147978,6 @@ export namespace Prisma {
     phone?: StringNullableFilter<"Fellow"> | string | null
     address?: StringNullableFilter<"Fellow"> | string | null
     avatar?: StringNullableFilter<"Fellow"> | string | null
-    progress?: IntFilter<"Fellow"> | number
     evaluationRating?: FloatNullableFilter<"Fellow"> | number | null
     createdAt?: DateTimeFilter<"Fellow"> | Date | string
     updatedAt?: DateTimeFilter<"Fellow"> | Date | string
@@ -147974,7 +148010,6 @@ export namespace Prisma {
     phone?: SortOrderInput | SortOrder
     address?: SortOrderInput | SortOrder
     avatar?: SortOrderInput | SortOrder
-    progress?: SortOrder
     evaluationRating?: SortOrderInput | SortOrder
     userId?: SortOrderInput | SortOrder
     createdAt?: SortOrder
@@ -147998,7 +148033,6 @@ export namespace Prisma {
     phone?: StringNullableWithAggregatesFilter<"Fellow"> | string | null
     address?: StringNullableWithAggregatesFilter<"Fellow"> | string | null
     avatar?: StringNullableWithAggregatesFilter<"Fellow"> | string | null
-    progress?: IntWithAggregatesFilter<"Fellow"> | number
     evaluationRating?: FloatNullableWithAggregatesFilter<"Fellow"> | number | null
     userId?: StringNullableWithAggregatesFilter<"Fellow"> | string | null
     createdAt?: DateTimeWithAggregatesFilter<"Fellow"> | Date | string
@@ -157454,6 +157488,9 @@ export namespace Prisma {
     latitude?: string | null
     longitude?: string | null
     mapUrl?: string | null
+    pincode?: string | null
+    district?: string | null
+    state?: string | null
     img?: string | null
     goal?: number
     totalStudents?: number | null
@@ -157482,6 +157519,9 @@ export namespace Prisma {
     latitude?: string | null
     longitude?: string | null
     mapUrl?: string | null
+    pincode?: string | null
+    district?: string | null
+    state?: string | null
     img?: string | null
     goal?: number
     totalStudents?: number | null
@@ -157510,6 +157550,9 @@ export namespace Prisma {
     latitude?: NullableStringFieldUpdateOperationsInput | string | null
     longitude?: NullableStringFieldUpdateOperationsInput | string | null
     mapUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    pincode?: NullableStringFieldUpdateOperationsInput | string | null
+    district?: NullableStringFieldUpdateOperationsInput | string | null
+    state?: NullableStringFieldUpdateOperationsInput | string | null
     img?: NullableStringFieldUpdateOperationsInput | string | null
     goal?: IntFieldUpdateOperationsInput | number
     totalStudents?: NullableIntFieldUpdateOperationsInput | number | null
@@ -157538,6 +157581,9 @@ export namespace Prisma {
     latitude?: NullableStringFieldUpdateOperationsInput | string | null
     longitude?: NullableStringFieldUpdateOperationsInput | string | null
     mapUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    pincode?: NullableStringFieldUpdateOperationsInput | string | null
+    district?: NullableStringFieldUpdateOperationsInput | string | null
+    state?: NullableStringFieldUpdateOperationsInput | string | null
     img?: NullableStringFieldUpdateOperationsInput | string | null
     goal?: IntFieldUpdateOperationsInput | number
     totalStudents?: NullableIntFieldUpdateOperationsInput | number | null
@@ -157566,6 +157612,9 @@ export namespace Prisma {
     latitude?: string | null
     longitude?: string | null
     mapUrl?: string | null
+    pincode?: string | null
+    district?: string | null
+    state?: string | null
     img?: string | null
     goal?: number
     totalStudents?: number | null
@@ -157587,6 +157636,9 @@ export namespace Prisma {
     latitude?: NullableStringFieldUpdateOperationsInput | string | null
     longitude?: NullableStringFieldUpdateOperationsInput | string | null
     mapUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    pincode?: NullableStringFieldUpdateOperationsInput | string | null
+    district?: NullableStringFieldUpdateOperationsInput | string | null
+    state?: NullableStringFieldUpdateOperationsInput | string | null
     img?: NullableStringFieldUpdateOperationsInput | string | null
     goal?: IntFieldUpdateOperationsInput | number
     totalStudents?: NullableIntFieldUpdateOperationsInput | number | null
@@ -157608,6 +157660,9 @@ export namespace Prisma {
     latitude?: NullableStringFieldUpdateOperationsInput | string | null
     longitude?: NullableStringFieldUpdateOperationsInput | string | null
     mapUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    pincode?: NullableStringFieldUpdateOperationsInput | string | null
+    district?: NullableStringFieldUpdateOperationsInput | string | null
+    state?: NullableStringFieldUpdateOperationsInput | string | null
     img?: NullableStringFieldUpdateOperationsInput | string | null
     goal?: IntFieldUpdateOperationsInput | number
     totalStudents?: NullableIntFieldUpdateOperationsInput | number | null
@@ -157625,7 +157680,6 @@ export namespace Prisma {
     phone?: string | null
     address?: string | null
     avatar?: string | null
-    progress?: number
     evaluationRating?: number | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -157658,7 +157712,6 @@ export namespace Prisma {
     phone?: string | null
     address?: string | null
     avatar?: string | null
-    progress?: number
     evaluationRating?: number | null
     userId?: string | null
     createdAt?: Date | string
@@ -157691,7 +157744,6 @@ export namespace Prisma {
     phone?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
-    progress?: IntFieldUpdateOperationsInput | number
     evaluationRating?: NullableFloatFieldUpdateOperationsInput | number | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -157724,7 +157776,6 @@ export namespace Prisma {
     phone?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
-    progress?: IntFieldUpdateOperationsInput | number
     evaluationRating?: NullableFloatFieldUpdateOperationsInput | number | null
     userId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -157757,7 +157808,6 @@ export namespace Prisma {
     phone?: string | null
     address?: string | null
     avatar?: string | null
-    progress?: number
     evaluationRating?: number | null
     userId?: string | null
     createdAt?: Date | string
@@ -157773,7 +157823,6 @@ export namespace Prisma {
     phone?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
-    progress?: IntFieldUpdateOperationsInput | number
     evaluationRating?: NullableFloatFieldUpdateOperationsInput | number | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -157788,7 +157837,6 @@ export namespace Prisma {
     phone?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
-    progress?: IntFieldUpdateOperationsInput | number
     evaluationRating?: NullableFloatFieldUpdateOperationsInput | number | null
     userId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -168093,6 +168141,9 @@ export namespace Prisma {
     latitude?: SortOrder
     longitude?: SortOrder
     mapUrl?: SortOrder
+    pincode?: SortOrder
+    district?: SortOrder
+    state?: SortOrder
     img?: SortOrder
     goal?: SortOrder
     totalStudents?: SortOrder
@@ -168120,6 +168171,9 @@ export namespace Prisma {
     latitude?: SortOrder
     longitude?: SortOrder
     mapUrl?: SortOrder
+    pincode?: SortOrder
+    district?: SortOrder
+    state?: SortOrder
     img?: SortOrder
     goal?: SortOrder
     totalStudents?: SortOrder
@@ -168141,6 +168195,9 @@ export namespace Prisma {
     latitude?: SortOrder
     longitude?: SortOrder
     mapUrl?: SortOrder
+    pincode?: SortOrder
+    district?: SortOrder
+    state?: SortOrder
     img?: SortOrder
     goal?: SortOrder
     totalStudents?: SortOrder
@@ -168275,7 +168332,6 @@ export namespace Prisma {
     phone?: SortOrder
     address?: SortOrder
     avatar?: SortOrder
-    progress?: SortOrder
     evaluationRating?: SortOrder
     userId?: SortOrder
     createdAt?: SortOrder
@@ -168283,7 +168339,6 @@ export namespace Prisma {
   }
 
   export type FellowAvgOrderByAggregateInput = {
-    progress?: SortOrder
     evaluationRating?: SortOrder
   }
 
@@ -168296,7 +168351,6 @@ export namespace Prisma {
     phone?: SortOrder
     address?: SortOrder
     avatar?: SortOrder
-    progress?: SortOrder
     evaluationRating?: SortOrder
     userId?: SortOrder
     createdAt?: SortOrder
@@ -168312,7 +168366,6 @@ export namespace Prisma {
     phone?: SortOrder
     address?: SortOrder
     avatar?: SortOrder
-    progress?: SortOrder
     evaluationRating?: SortOrder
     userId?: SortOrder
     createdAt?: SortOrder
@@ -168320,7 +168373,6 @@ export namespace Prisma {
   }
 
   export type FellowSumOrderByAggregateInput = {
-    progress?: SortOrder
     evaluationRating?: SortOrder
   }
 
@@ -183599,7 +183651,6 @@ export namespace Prisma {
     phone?: string | null
     address?: string | null
     avatar?: string | null
-    progress?: number
     evaluationRating?: number | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -183631,7 +183682,6 @@ export namespace Prisma {
     phone?: string | null
     address?: string | null
     avatar?: string | null
-    progress?: number
     evaluationRating?: number | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -185655,7 +185705,6 @@ export namespace Prisma {
     phone?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
-    progress?: IntFieldUpdateOperationsInput | number
     evaluationRating?: NullableFloatFieldUpdateOperationsInput | number | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -185687,7 +185736,6 @@ export namespace Prisma {
     phone?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
-    progress?: IntFieldUpdateOperationsInput | number
     evaluationRating?: NullableFloatFieldUpdateOperationsInput | number | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -190523,7 +190571,6 @@ export namespace Prisma {
     phone?: string | null
     address?: string | null
     avatar?: string | null
-    progress?: number
     evaluationRating?: number | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -190555,7 +190602,6 @@ export namespace Prisma {
     phone?: string | null
     address?: string | null
     avatar?: string | null
-    progress?: number
     evaluationRating?: number | null
     userId?: string | null
     createdAt?: Date | string
@@ -190603,7 +190649,6 @@ export namespace Prisma {
     phone?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
-    progress?: IntFieldUpdateOperationsInput | number
     evaluationRating?: NullableFloatFieldUpdateOperationsInput | number | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -190635,7 +190680,6 @@ export namespace Prisma {
     phone?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
-    progress?: IntFieldUpdateOperationsInput | number
     evaluationRating?: NullableFloatFieldUpdateOperationsInput | number | null
     userId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -190667,7 +190711,6 @@ export namespace Prisma {
     phone?: string | null
     address?: string | null
     avatar?: string | null
-    progress?: number
     evaluationRating?: number | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -190699,7 +190742,6 @@ export namespace Prisma {
     phone?: string | null
     address?: string | null
     avatar?: string | null
-    progress?: number
     evaluationRating?: number | null
     userId?: string | null
     createdAt?: Date | string
@@ -190924,7 +190966,6 @@ export namespace Prisma {
     phone?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
-    progress?: IntFieldUpdateOperationsInput | number
     evaluationRating?: NullableFloatFieldUpdateOperationsInput | number | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -190956,7 +190997,6 @@ export namespace Prisma {
     phone?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
-    progress?: IntFieldUpdateOperationsInput | number
     evaluationRating?: NullableFloatFieldUpdateOperationsInput | number | null
     userId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -191171,7 +191211,6 @@ export namespace Prisma {
     phone?: string | null
     address?: string | null
     avatar?: string | null
-    progress?: number
     evaluationRating?: number | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -191203,7 +191242,6 @@ export namespace Prisma {
     phone?: string | null
     address?: string | null
     avatar?: string | null
-    progress?: number
     evaluationRating?: number | null
     userId?: string | null
     createdAt?: Date | string
@@ -191428,7 +191466,6 @@ export namespace Prisma {
     phone?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
-    progress?: IntFieldUpdateOperationsInput | number
     evaluationRating?: NullableFloatFieldUpdateOperationsInput | number | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -191460,7 +191497,6 @@ export namespace Prisma {
     phone?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
-    progress?: IntFieldUpdateOperationsInput | number
     evaluationRating?: NullableFloatFieldUpdateOperationsInput | number | null
     userId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -191675,7 +191711,6 @@ export namespace Prisma {
     phone?: string | null
     address?: string | null
     avatar?: string | null
-    progress?: number
     evaluationRating?: number | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -191707,7 +191742,6 @@ export namespace Prisma {
     phone?: string | null
     address?: string | null
     avatar?: string | null
-    progress?: number
     evaluationRating?: number | null
     userId?: string | null
     createdAt?: Date | string
@@ -191755,7 +191789,6 @@ export namespace Prisma {
     phone?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
-    progress?: IntFieldUpdateOperationsInput | number
     evaluationRating?: NullableFloatFieldUpdateOperationsInput | number | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -191787,7 +191820,6 @@ export namespace Prisma {
     phone?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
-    progress?: IntFieldUpdateOperationsInput | number
     evaluationRating?: NullableFloatFieldUpdateOperationsInput | number | null
     userId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -191823,6 +191855,9 @@ export namespace Prisma {
     latitude?: string | null
     longitude?: string | null
     mapUrl?: string | null
+    pincode?: string | null
+    district?: string | null
+    state?: string | null
     img?: string | null
     goal?: number
     totalStudents?: number | null
@@ -191850,6 +191885,9 @@ export namespace Prisma {
     latitude?: string | null
     longitude?: string | null
     mapUrl?: string | null
+    pincode?: string | null
+    district?: string | null
+    state?: string | null
     img?: string | null
     goal?: number
     totalStudents?: number | null
@@ -191878,7 +191916,6 @@ export namespace Prisma {
     phone?: string | null
     address?: string | null
     avatar?: string | null
-    progress?: number
     evaluationRating?: number | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -191910,7 +191947,6 @@ export namespace Prisma {
     phone?: string | null
     address?: string | null
     avatar?: string | null
-    progress?: number
     evaluationRating?: number | null
     userId?: string | null
     createdAt?: Date | string
@@ -192231,6 +192267,9 @@ export namespace Prisma {
     latitude?: NullableStringFieldUpdateOperationsInput | string | null
     longitude?: NullableStringFieldUpdateOperationsInput | string | null
     mapUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    pincode?: NullableStringFieldUpdateOperationsInput | string | null
+    district?: NullableStringFieldUpdateOperationsInput | string | null
+    state?: NullableStringFieldUpdateOperationsInput | string | null
     img?: NullableStringFieldUpdateOperationsInput | string | null
     goal?: IntFieldUpdateOperationsInput | number
     totalStudents?: NullableIntFieldUpdateOperationsInput | number | null
@@ -192258,6 +192297,9 @@ export namespace Prisma {
     latitude?: NullableStringFieldUpdateOperationsInput | string | null
     longitude?: NullableStringFieldUpdateOperationsInput | string | null
     mapUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    pincode?: NullableStringFieldUpdateOperationsInput | string | null
+    district?: NullableStringFieldUpdateOperationsInput | string | null
+    state?: NullableStringFieldUpdateOperationsInput | string | null
     img?: NullableStringFieldUpdateOperationsInput | string | null
     goal?: IntFieldUpdateOperationsInput | number
     totalStudents?: NullableIntFieldUpdateOperationsInput | number | null
@@ -192292,7 +192334,6 @@ export namespace Prisma {
     phone?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
-    progress?: IntFieldUpdateOperationsInput | number
     evaluationRating?: NullableFloatFieldUpdateOperationsInput | number | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -192324,7 +192365,6 @@ export namespace Prisma {
     phone?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
-    progress?: IntFieldUpdateOperationsInput | number
     evaluationRating?: NullableFloatFieldUpdateOperationsInput | number | null
     userId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -192966,6 +193006,9 @@ export namespace Prisma {
     latitude?: string | null
     longitude?: string | null
     mapUrl?: string | null
+    pincode?: string | null
+    district?: string | null
+    state?: string | null
     img?: string | null
     goal?: number
     totalStudents?: number | null
@@ -192993,6 +193036,9 @@ export namespace Prisma {
     latitude?: string | null
     longitude?: string | null
     mapUrl?: string | null
+    pincode?: string | null
+    district?: string | null
+    state?: string | null
     img?: string | null
     goal?: number
     totalStudents?: number | null
@@ -193129,6 +193175,9 @@ export namespace Prisma {
     latitude?: NullableStringFieldUpdateOperationsInput | string | null
     longitude?: NullableStringFieldUpdateOperationsInput | string | null
     mapUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    pincode?: NullableStringFieldUpdateOperationsInput | string | null
+    district?: NullableStringFieldUpdateOperationsInput | string | null
+    state?: NullableStringFieldUpdateOperationsInput | string | null
     img?: NullableStringFieldUpdateOperationsInput | string | null
     goal?: IntFieldUpdateOperationsInput | number
     totalStudents?: NullableIntFieldUpdateOperationsInput | number | null
@@ -193156,6 +193205,9 @@ export namespace Prisma {
     latitude?: NullableStringFieldUpdateOperationsInput | string | null
     longitude?: NullableStringFieldUpdateOperationsInput | string | null
     mapUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    pincode?: NullableStringFieldUpdateOperationsInput | string | null
+    district?: NullableStringFieldUpdateOperationsInput | string | null
+    state?: NullableStringFieldUpdateOperationsInput | string | null
     img?: NullableStringFieldUpdateOperationsInput | string | null
     goal?: IntFieldUpdateOperationsInput | number
     totalStudents?: NullableIntFieldUpdateOperationsInput | number | null
@@ -193270,6 +193322,9 @@ export namespace Prisma {
     latitude?: string | null
     longitude?: string | null
     mapUrl?: string | null
+    pincode?: string | null
+    district?: string | null
+    state?: string | null
     img?: string | null
     goal?: number
     totalStudents?: number | null
@@ -193297,6 +193352,9 @@ export namespace Prisma {
     latitude?: string | null
     longitude?: string | null
     mapUrl?: string | null
+    pincode?: string | null
+    district?: string | null
+    state?: string | null
     img?: string | null
     goal?: number
     totalStudents?: number | null
@@ -193433,6 +193491,9 @@ export namespace Prisma {
     latitude?: NullableStringFieldUpdateOperationsInput | string | null
     longitude?: NullableStringFieldUpdateOperationsInput | string | null
     mapUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    pincode?: NullableStringFieldUpdateOperationsInput | string | null
+    district?: NullableStringFieldUpdateOperationsInput | string | null
+    state?: NullableStringFieldUpdateOperationsInput | string | null
     img?: NullableStringFieldUpdateOperationsInput | string | null
     goal?: IntFieldUpdateOperationsInput | number
     totalStudents?: NullableIntFieldUpdateOperationsInput | number | null
@@ -193460,6 +193521,9 @@ export namespace Prisma {
     latitude?: NullableStringFieldUpdateOperationsInput | string | null
     longitude?: NullableStringFieldUpdateOperationsInput | string | null
     mapUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    pincode?: NullableStringFieldUpdateOperationsInput | string | null
+    district?: NullableStringFieldUpdateOperationsInput | string | null
+    state?: NullableStringFieldUpdateOperationsInput | string | null
     img?: NullableStringFieldUpdateOperationsInput | string | null
     goal?: IntFieldUpdateOperationsInput | number
     totalStudents?: NullableIntFieldUpdateOperationsInput | number | null
@@ -194103,7 +194167,6 @@ export namespace Prisma {
     phone?: string | null
     address?: string | null
     avatar?: string | null
-    progress?: number
     evaluationRating?: number | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -194135,7 +194198,6 @@ export namespace Prisma {
     phone?: string | null
     address?: string | null
     avatar?: string | null
-    progress?: number
     evaluationRating?: number | null
     userId?: string | null
     createdAt?: Date | string
@@ -194176,6 +194238,9 @@ export namespace Prisma {
     latitude?: string | null
     longitude?: string | null
     mapUrl?: string | null
+    pincode?: string | null
+    district?: string | null
+    state?: string | null
     img?: string | null
     goal?: number
     totalStudents?: number | null
@@ -194203,6 +194268,9 @@ export namespace Prisma {
     latitude?: string | null
     longitude?: string | null
     mapUrl?: string | null
+    pincode?: string | null
+    district?: string | null
+    state?: string | null
     img?: string | null
     goal?: number
     totalStudents?: number | null
@@ -194242,7 +194310,6 @@ export namespace Prisma {
     phone?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
-    progress?: IntFieldUpdateOperationsInput | number
     evaluationRating?: NullableFloatFieldUpdateOperationsInput | number | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -194274,7 +194341,6 @@ export namespace Prisma {
     phone?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
-    progress?: IntFieldUpdateOperationsInput | number
     evaluationRating?: NullableFloatFieldUpdateOperationsInput | number | null
     userId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -194321,6 +194387,9 @@ export namespace Prisma {
     latitude?: NullableStringFieldUpdateOperationsInput | string | null
     longitude?: NullableStringFieldUpdateOperationsInput | string | null
     mapUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    pincode?: NullableStringFieldUpdateOperationsInput | string | null
+    district?: NullableStringFieldUpdateOperationsInput | string | null
+    state?: NullableStringFieldUpdateOperationsInput | string | null
     img?: NullableStringFieldUpdateOperationsInput | string | null
     goal?: IntFieldUpdateOperationsInput | number
     totalStudents?: NullableIntFieldUpdateOperationsInput | number | null
@@ -194348,6 +194417,9 @@ export namespace Prisma {
     latitude?: NullableStringFieldUpdateOperationsInput | string | null
     longitude?: NullableStringFieldUpdateOperationsInput | string | null
     mapUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    pincode?: NullableStringFieldUpdateOperationsInput | string | null
+    district?: NullableStringFieldUpdateOperationsInput | string | null
+    state?: NullableStringFieldUpdateOperationsInput | string | null
     img?: NullableStringFieldUpdateOperationsInput | string | null
     goal?: IntFieldUpdateOperationsInput | number
     totalStudents?: NullableIntFieldUpdateOperationsInput | number | null
@@ -194696,6 +194768,9 @@ export namespace Prisma {
     latitude?: string | null
     longitude?: string | null
     mapUrl?: string | null
+    pincode?: string | null
+    district?: string | null
+    state?: string | null
     img?: string | null
     goal?: number
     totalStudents?: number | null
@@ -194723,6 +194798,9 @@ export namespace Prisma {
     latitude?: string | null
     longitude?: string | null
     mapUrl?: string | null
+    pincode?: string | null
+    district?: string | null
+    state?: string | null
     img?: string | null
     goal?: number
     totalStudents?: number | null
@@ -194949,6 +195027,9 @@ export namespace Prisma {
     latitude?: NullableStringFieldUpdateOperationsInput | string | null
     longitude?: NullableStringFieldUpdateOperationsInput | string | null
     mapUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    pincode?: NullableStringFieldUpdateOperationsInput | string | null
+    district?: NullableStringFieldUpdateOperationsInput | string | null
+    state?: NullableStringFieldUpdateOperationsInput | string | null
     img?: NullableStringFieldUpdateOperationsInput | string | null
     goal?: IntFieldUpdateOperationsInput | number
     totalStudents?: NullableIntFieldUpdateOperationsInput | number | null
@@ -194976,6 +195057,9 @@ export namespace Prisma {
     latitude?: NullableStringFieldUpdateOperationsInput | string | null
     longitude?: NullableStringFieldUpdateOperationsInput | string | null
     mapUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    pincode?: NullableStringFieldUpdateOperationsInput | string | null
+    district?: NullableStringFieldUpdateOperationsInput | string | null
+    state?: NullableStringFieldUpdateOperationsInput | string | null
     img?: NullableStringFieldUpdateOperationsInput | string | null
     goal?: IntFieldUpdateOperationsInput | number
     totalStudents?: NullableIntFieldUpdateOperationsInput | number | null
@@ -199653,6 +199737,9 @@ export namespace Prisma {
     latitude?: string | null
     longitude?: string | null
     mapUrl?: string | null
+    pincode?: string | null
+    district?: string | null
+    state?: string | null
     img?: string | null
     goal?: number
     totalStudents?: number | null
@@ -199680,6 +199767,9 @@ export namespace Prisma {
     latitude?: string | null
     longitude?: string | null
     mapUrl?: string | null
+    pincode?: string | null
+    district?: string | null
+    state?: string | null
     img?: string | null
     goal?: number
     totalStudents?: number | null
@@ -199758,6 +199848,9 @@ export namespace Prisma {
     latitude?: NullableStringFieldUpdateOperationsInput | string | null
     longitude?: NullableStringFieldUpdateOperationsInput | string | null
     mapUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    pincode?: NullableStringFieldUpdateOperationsInput | string | null
+    district?: NullableStringFieldUpdateOperationsInput | string | null
+    state?: NullableStringFieldUpdateOperationsInput | string | null
     img?: NullableStringFieldUpdateOperationsInput | string | null
     goal?: IntFieldUpdateOperationsInput | number
     totalStudents?: NullableIntFieldUpdateOperationsInput | number | null
@@ -199785,6 +199878,9 @@ export namespace Prisma {
     latitude?: NullableStringFieldUpdateOperationsInput | string | null
     longitude?: NullableStringFieldUpdateOperationsInput | string | null
     mapUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    pincode?: NullableStringFieldUpdateOperationsInput | string | null
+    district?: NullableStringFieldUpdateOperationsInput | string | null
+    state?: NullableStringFieldUpdateOperationsInput | string | null
     img?: NullableStringFieldUpdateOperationsInput | string | null
     goal?: IntFieldUpdateOperationsInput | number
     totalStudents?: NullableIntFieldUpdateOperationsInput | number | null
@@ -203629,7 +203725,6 @@ export namespace Prisma {
     phone?: string | null
     address?: string | null
     avatar?: string | null
-    progress?: number
     evaluationRating?: number | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -203661,7 +203756,6 @@ export namespace Prisma {
     phone?: string | null
     address?: string | null
     avatar?: string | null
-    progress?: number
     evaluationRating?: number | null
     userId?: string | null
     createdAt?: Date | string
@@ -203746,7 +203840,6 @@ export namespace Prisma {
     phone?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
-    progress?: IntFieldUpdateOperationsInput | number
     evaluationRating?: NullableFloatFieldUpdateOperationsInput | number | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -203778,7 +203871,6 @@ export namespace Prisma {
     phone?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
-    progress?: IntFieldUpdateOperationsInput | number
     evaluationRating?: NullableFloatFieldUpdateOperationsInput | number | null
     userId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -208072,7 +208164,6 @@ export namespace Prisma {
     phone?: string | null
     address?: string | null
     avatar?: string | null
-    progress?: number
     evaluationRating?: number | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -208104,7 +208195,6 @@ export namespace Prisma {
     phone?: string | null
     address?: string | null
     avatar?: string | null
-    progress?: number
     evaluationRating?: number | null
     userId?: string | null
     createdAt?: Date | string
@@ -208178,7 +208268,6 @@ export namespace Prisma {
     phone?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
-    progress?: IntFieldUpdateOperationsInput | number
     evaluationRating?: NullableFloatFieldUpdateOperationsInput | number | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -208210,7 +208299,6 @@ export namespace Prisma {
     phone?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
-    progress?: IntFieldUpdateOperationsInput | number
     evaluationRating?: NullableFloatFieldUpdateOperationsInput | number | null
     userId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -210006,7 +210094,6 @@ export namespace Prisma {
     phone?: string | null
     address?: string | null
     avatar?: string | null
-    progress?: number
     evaluationRating?: number | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -210038,7 +210125,6 @@ export namespace Prisma {
     phone?: string | null
     address?: string | null
     avatar?: string | null
-    progress?: number
     evaluationRating?: number | null
     userId?: string | null
     createdAt?: Date | string
@@ -210263,7 +210349,6 @@ export namespace Prisma {
     phone?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
-    progress?: IntFieldUpdateOperationsInput | number
     evaluationRating?: NullableFloatFieldUpdateOperationsInput | number | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -210295,7 +210380,6 @@ export namespace Prisma {
     phone?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
-    progress?: IntFieldUpdateOperationsInput | number
     evaluationRating?: NullableFloatFieldUpdateOperationsInput | number | null
     userId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -210510,7 +210594,6 @@ export namespace Prisma {
     phone?: string | null
     address?: string | null
     avatar?: string | null
-    progress?: number
     evaluationRating?: number | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -210542,7 +210625,6 @@ export namespace Prisma {
     phone?: string | null
     address?: string | null
     avatar?: string | null
-    progress?: number
     evaluationRating?: number | null
     userId?: string | null
     createdAt?: Date | string
@@ -210590,7 +210672,6 @@ export namespace Prisma {
     phone?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
-    progress?: IntFieldUpdateOperationsInput | number
     evaluationRating?: NullableFloatFieldUpdateOperationsInput | number | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -210622,7 +210703,6 @@ export namespace Prisma {
     phone?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
-    progress?: IntFieldUpdateOperationsInput | number
     evaluationRating?: NullableFloatFieldUpdateOperationsInput | number | null
     userId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -210654,7 +210734,6 @@ export namespace Prisma {
     phone?: string | null
     address?: string | null
     avatar?: string | null
-    progress?: number
     evaluationRating?: number | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -210686,7 +210765,6 @@ export namespace Prisma {
     phone?: string | null
     address?: string | null
     avatar?: string | null
-    progress?: number
     evaluationRating?: number | null
     userId?: string | null
     createdAt?: Date | string
@@ -210734,7 +210812,6 @@ export namespace Prisma {
     phone?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
-    progress?: IntFieldUpdateOperationsInput | number
     evaluationRating?: NullableFloatFieldUpdateOperationsInput | number | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -210766,7 +210843,6 @@ export namespace Prisma {
     phone?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
-    progress?: IntFieldUpdateOperationsInput | number
     evaluationRating?: NullableFloatFieldUpdateOperationsInput | number | null
     userId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -210798,7 +210874,6 @@ export namespace Prisma {
     phone?: string | null
     address?: string | null
     avatar?: string | null
-    progress?: number
     evaluationRating?: number | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -210830,7 +210905,6 @@ export namespace Prisma {
     phone?: string | null
     address?: string | null
     avatar?: string | null
-    progress?: number
     evaluationRating?: number | null
     userId?: string | null
     createdAt?: Date | string
@@ -211055,7 +211129,6 @@ export namespace Prisma {
     phone?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
-    progress?: IntFieldUpdateOperationsInput | number
     evaluationRating?: NullableFloatFieldUpdateOperationsInput | number | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -211087,7 +211160,6 @@ export namespace Prisma {
     phone?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
-    progress?: IntFieldUpdateOperationsInput | number
     evaluationRating?: NullableFloatFieldUpdateOperationsInput | number | null
     userId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -214630,7 +214702,6 @@ export namespace Prisma {
     phone?: string | null
     address?: string | null
     avatar?: string | null
-    progress?: number
     evaluationRating?: number | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -214662,7 +214733,6 @@ export namespace Prisma {
     phone?: string | null
     address?: string | null
     avatar?: string | null
-    progress?: number
     evaluationRating?: number | null
     userId?: string | null
     createdAt?: Date | string
@@ -214703,6 +214773,9 @@ export namespace Prisma {
     latitude?: string | null
     longitude?: string | null
     mapUrl?: string | null
+    pincode?: string | null
+    district?: string | null
+    state?: string | null
     img?: string | null
     goal?: number
     totalStudents?: number | null
@@ -214730,6 +214803,9 @@ export namespace Prisma {
     latitude?: string | null
     longitude?: string | null
     mapUrl?: string | null
+    pincode?: string | null
+    district?: string | null
+    state?: string | null
     img?: string | null
     goal?: number
     totalStudents?: number | null
@@ -214958,7 +215034,6 @@ export namespace Prisma {
     phone?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
-    progress?: IntFieldUpdateOperationsInput | number
     evaluationRating?: NullableFloatFieldUpdateOperationsInput | number | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -214990,7 +215065,6 @@ export namespace Prisma {
     phone?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
-    progress?: IntFieldUpdateOperationsInput | number
     evaluationRating?: NullableFloatFieldUpdateOperationsInput | number | null
     userId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -215037,6 +215111,9 @@ export namespace Prisma {
     latitude?: NullableStringFieldUpdateOperationsInput | string | null
     longitude?: NullableStringFieldUpdateOperationsInput | string | null
     mapUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    pincode?: NullableStringFieldUpdateOperationsInput | string | null
+    district?: NullableStringFieldUpdateOperationsInput | string | null
+    state?: NullableStringFieldUpdateOperationsInput | string | null
     img?: NullableStringFieldUpdateOperationsInput | string | null
     goal?: IntFieldUpdateOperationsInput | number
     totalStudents?: NullableIntFieldUpdateOperationsInput | number | null
@@ -215064,6 +215141,9 @@ export namespace Prisma {
     latitude?: NullableStringFieldUpdateOperationsInput | string | null
     longitude?: NullableStringFieldUpdateOperationsInput | string | null
     mapUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    pincode?: NullableStringFieldUpdateOperationsInput | string | null
+    district?: NullableStringFieldUpdateOperationsInput | string | null
+    state?: NullableStringFieldUpdateOperationsInput | string | null
     img?: NullableStringFieldUpdateOperationsInput | string | null
     goal?: IntFieldUpdateOperationsInput | number
     totalStudents?: NullableIntFieldUpdateOperationsInput | number | null
@@ -216038,7 +216118,6 @@ export namespace Prisma {
     phone?: string | null
     address?: string | null
     avatar?: string | null
-    progress?: number
     evaluationRating?: number | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -216070,7 +216149,6 @@ export namespace Prisma {
     phone?: string | null
     address?: string | null
     avatar?: string | null
-    progress?: number
     evaluationRating?: number | null
     userId?: string | null
     createdAt?: Date | string
@@ -216171,7 +216249,6 @@ export namespace Prisma {
     phone?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
-    progress?: IntFieldUpdateOperationsInput | number
     evaluationRating?: NullableFloatFieldUpdateOperationsInput | number | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -216203,7 +216280,6 @@ export namespace Prisma {
     phone?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
-    progress?: IntFieldUpdateOperationsInput | number
     evaluationRating?: NullableFloatFieldUpdateOperationsInput | number | null
     userId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -216535,7 +216611,6 @@ export namespace Prisma {
     phone?: string | null
     address?: string | null
     avatar?: string | null
-    progress?: number
     evaluationRating?: number | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -216567,7 +216642,6 @@ export namespace Prisma {
     phone?: string | null
     address?: string | null
     avatar?: string | null
-    progress?: number
     evaluationRating?: number | null
     userId?: string | null
     createdAt?: Date | string
@@ -216832,7 +216906,6 @@ export namespace Prisma {
     phone?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
-    progress?: IntFieldUpdateOperationsInput | number
     evaluationRating?: NullableFloatFieldUpdateOperationsInput | number | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -216864,7 +216937,6 @@ export namespace Prisma {
     phone?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
-    progress?: IntFieldUpdateOperationsInput | number
     evaluationRating?: NullableFloatFieldUpdateOperationsInput | number | null
     userId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -218117,7 +218189,6 @@ export namespace Prisma {
     phone?: string | null
     address?: string | null
     avatar?: string | null
-    progress?: number
     evaluationRating?: number | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -218149,7 +218220,6 @@ export namespace Prisma {
     phone?: string | null
     address?: string | null
     avatar?: string | null
-    progress?: number
     evaluationRating?: number | null
     userId?: string | null
     createdAt?: Date | string
@@ -218387,7 +218457,6 @@ export namespace Prisma {
     phone?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
-    progress?: IntFieldUpdateOperationsInput | number
     evaluationRating?: NullableFloatFieldUpdateOperationsInput | number | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -218419,7 +218488,6 @@ export namespace Prisma {
     phone?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
-    progress?: IntFieldUpdateOperationsInput | number
     evaluationRating?: NullableFloatFieldUpdateOperationsInput | number | null
     userId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -218806,7 +218874,6 @@ export namespace Prisma {
     phone?: string | null
     address?: string | null
     avatar?: string | null
-    progress?: number
     evaluationRating?: number | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -218838,7 +218905,6 @@ export namespace Prisma {
     phone?: string | null
     address?: string | null
     avatar?: string | null
-    progress?: number
     evaluationRating?: number | null
     userId?: string | null
     createdAt?: Date | string
@@ -218886,7 +218952,6 @@ export namespace Prisma {
     phone?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
-    progress?: IntFieldUpdateOperationsInput | number
     evaluationRating?: NullableFloatFieldUpdateOperationsInput | number | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -218918,7 +218983,6 @@ export namespace Prisma {
     phone?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
-    progress?: IntFieldUpdateOperationsInput | number
     evaluationRating?: NullableFloatFieldUpdateOperationsInput | number | null
     userId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string

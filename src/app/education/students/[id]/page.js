@@ -21,6 +21,8 @@ import { toMobileInput, toPersonNameInput, toAadhaarInput } from "@/lib/validati
 import { INDIA_STATES, getDistrictsForState, withCurrentOption } from "@/lib/indiaLocations";
 
 // ─── Small helpers ─────────────────────────────────────────────────────────────
+const GRADE_OPTIONS = Array.from({ length: 12 }, (_, i) => `Grade ${i + 1}`);
+
 function InputField({ label, name, value, onChange, type = "text", required = false, options, error, hint, transform, ...rest }) {
   const inputClasses = `w-full px-3 py-2 border rounded-lg bg-surface text-on-surface text-sm focus:outline-none focus:border-primary ${error ? "border-error" : "border-outline-variant"}`;
   const handleChange = (event) => {
@@ -567,13 +569,15 @@ export default function StudentProfileDetail() {
     let color = "bg-primary/10 text-primary";
     let barColor = "bg-primary";
     let reasons = [];
-    if (att < 35) { risk = "High"; color = "bg-error/10 text-error"; barColor = "bg-error"; reasons.push("Attendance below 35%"); }
-    else if (att < 60) { risk = "Medium"; color = "bg-yellow-500/10 text-yellow-600"; barColor = "bg-yellow-500"; reasons.push("Attendance below 60%"); }
+    if (att < 60) {
+      risk = att < 35 ? "High" : "Medium";
+      color = att < 35 ? "bg-error/10 text-error" : "bg-yellow-500/10 text-yellow-600";
+      barColor = att < 35 ? "bg-error" : "bg-yellow-500";
+    }
     const recentAtt = attendanceLogs.slice(0, 3);
     if (recentAtt.length >= 2 && recentAtt.every(l => l.percentage < 50)) reasons.push("Declining recent attendance");
     if (totalHW > 0 && hwRate < 50) reasons.push("Low homework completion");
     if (totalLA > 3 && canReadCount < totalLA / 2) reasons.push("Reading difficulty");
-    if (reasons.length === 0) reasons.push("On track - keep it up");
     return { risk, color, barColor, reasons, att, hwRate };
   })();
 
@@ -681,11 +685,11 @@ export default function StudentProfileDetail() {
       {/* Back Link */}
       <Link href="/education/students" className="flex items-center gap-2 text-slate-500 hover:text-teal-600 transition-colors mb-4 group w-fit">
         <span className="material-symbols-outlined text-sm group-hover:-translate-x-1 transition-transform tracking-normal font-bold">arrow_back</span>
-        <span className="text-[10px] font-bold uppercase tracking-widest font-sans">Back to Students Directory</span>
+        <span className="text-[11px] font-bold uppercase tracking-widest font-sans">Back to Students Directory</span>
       </Link>
 
       {/* Hero Section */}
-      <header className="bg-surface-container-lowest rounded-xl p-5 sm:p-8 shadow-ambient flex flex-col lg:flex-row gap-8 items-start justify-between relative overflow-hidden group mb-8 border border-surface-container-low">
+      <header className="bg-surface-container-lowest rounded-xl p-5 sm:p-6 shadow-ambient flex flex-col lg:flex-row gap-6 items-start justify-between relative overflow-hidden group mb-6 border border-surface-container-low">
         <div className="absolute top-0 right-0 w-80 h-80 bg-primary/5 rounded-bl-full blur-3xl -mr-10 -mt-10 transition-transform group-hover:scale-110 duration-700"></div>
         <div className="flex flex-col md:flex-row gap-6 items-start relative z-10">
           <div className="relative w-24 h-24 md:w-32 md:h-32 shrink-0">
@@ -718,10 +722,17 @@ export default function StudentProfileDetail() {
               <span className="material-symbols-outlined text-sm text-primary shrink-0">school</span>
               {student.school ? student.school.name : "Unassigned"} • {student.grade}
             </p>
-            <div className="flex flex-wrap gap-4 text-xs font-medium text-slate-500 font-sans">
-              <div><span className="font-bold text-on-surface">Student ID:</span> {student.studentId}</div>
-              <span className="w-1 h-1 bg-surface-container-highest rounded-full self-center"></span>
-              <div><span className="font-bold text-on-surface">District:</span> {student.district || "—"}</div>
+            <div className="flex flex-col gap-2 text-xs font-medium text-slate-500 font-sans">
+              <div className="flex flex-wrap gap-3">
+                <div><span className="font-bold text-on-surface">Student ID:</span> {student.studentId}</div>
+                <span className="w-1 h-1 bg-surface-container-highest rounded-full self-center"></span>
+                <div><span className="font-bold text-on-surface">District:</span> {student.district || "—"}</div>
+              </div>
+              <div className="flex flex-wrap gap-3">
+                <div className="min-w-0 break-words"><span className="font-bold text-on-surface">Guardian:</span> {student.guardianName || "—"}{student.guardianRelation ? ` (${student.guardianRelation})` : ""}</div>
+                <span className="w-1 h-1 bg-surface-container-highest rounded-full self-center"></span>
+                <div><span className="font-bold text-on-surface">Guardian Phone:</span> {student.guardianPhone || "—"}</div>
+              </div>
             </div>
           </div>
         </div>
@@ -802,9 +813,9 @@ export default function StudentProfileDetail() {
       </div>
 
       {/* Bento Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column */}
-        <div className="lg:col-span-8 space-y-8">
+        <div className="lg:col-span-8 space-y-6">
 
           {/* Demographics */}
           <div id="demographics" className="scroll-mt-24 bg-surface-container-lowest rounded-xl p-6 shadow-ambient border border-outline-variant/10">
@@ -815,8 +826,9 @@ export default function StudentProfileDetail() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-y-6 gap-x-8 font-sans text-sm">
               {[
                 ["Full Name", name],
+                ["Guardian Name", `${student.guardianName || "—"}${student.guardianRelation ? ` (${student.guardianRelation})` : ""}`],
+                ["Guardian Phone", student.guardianPhone || "—"],
                 ["Age / Gender", `${student.dob ? `${Math.floor((new Date() - new Date(student.dob)) / 31557600000)} Years` : "—"} / ${student.gender || "—"}`],
-                ["Guardian Contact", `${student.guardianName || "—"}${student.guardianRelation ? ` (${student.guardianRelation})` : ""} — ${student.guardianPhone || "—"}`],
                 ["Father's Name", student.fatherName || "—"],
                 ["Father's Mobile", student.fatherMobile || "—"],
                 ["Mother's Name", student.motherName || "—"],
@@ -1167,7 +1179,7 @@ export default function StudentProfileDetail() {
         </div>
 
         {/* Right Column */}
-        <div className="lg:col-span-4 space-y-8">
+        <div className="lg:col-span-4 space-y-6">
 
           {/* Attendance Ledger */}
           <div id="attendance-ledger" className="scroll-mt-24 bg-surface-container-lowest rounded-xl p-6 shadow-ambient border border-outline-variant/10">
@@ -1212,11 +1224,13 @@ export default function StudentProfileDetail() {
                 <div className={`h-full rounded-full transition-all ${dropoutRisk.barColor}`} style={{ width: `${Math.max(dropoutRisk.att, 5)}%` }}></div>
               </div>
               <p className="text-xs text-on-surface-variant">Attendance: {dropoutRisk.att}%</p>
-              <ul className="text-xs text-on-surface-variant space-y-1 list-disc pl-4">
-                {dropoutRisk.reasons.map((r, i) => (
-                  <li key={i}>{r}</li>
-                ))}
-              </ul>
+              {dropoutRisk.reasons.length > 0 && (
+                <ul className="text-xs text-on-surface-variant space-y-1 list-disc pl-4">
+                  {dropoutRisk.reasons.map((r, i) => (
+                    <li key={i}>{r}</li>
+                  ))}
+                </ul>
+              )}
             </div>
           </div>
 
@@ -1323,7 +1337,11 @@ export default function StudentProfileDetail() {
               <InputField label="Full Name" name="name" value={editForm.name} onChange={e => setEditForm(f => ({ ...f, name: e.target.value }))} required transform={toPersonNameInput} maxLength={60} />
               <InputField label="Date of Birth" name="dob" type="date" value={editForm.dob} onChange={e => setEditForm(f => ({ ...f, dob: e.target.value }))} required max={new Date().toISOString().slice(0, 10)} />
               <InputField label="Gender" name="gender" value={editForm.gender} onChange={e => setEditForm(f => ({ ...f, gender: e.target.value }))} required options={["", "Male", "Female", "Other"]} />
-              <InputField label="Grade" name="grade" value={editForm.grade} onChange={e => setEditForm(f => ({ ...f, grade: e.target.value }))} required />
+              <InputField label="Grade" name="grade" value={editForm.grade} onChange={e => setEditForm(f => ({ ...f, grade: e.target.value }))} required options={[
+                { value: "", label: "Select grade..." },
+                ...GRADE_OPTIONS.map((grade) => ({ value: grade, label: grade })),
+                ...(editForm.grade && !GRADE_OPTIONS.includes(editForm.grade) ? [{ value: editForm.grade, label: editForm.grade }] : []),
+              ]} />
               <InputField label="Grade Group" name="gradeGroup" value={editForm.gradeGroup} onChange={e => setEditForm(f => ({ ...f, gradeGroup: e.target.value }))} required options={["", "Primary", "Middle", "Secondary", "Senior Secondary"]} />
               <InputField
                 label="State"
@@ -1452,9 +1470,9 @@ export default function StudentProfileDetail() {
                       {student.grade || "—"}
                     </span>
                   </div>
-                  <div className="flex flex-col gap-1">
+                  <div className="col-span-2 flex flex-col gap-1">
                     <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">School Name</label>
-                    <span className="px-3 py-2 border border-outline-variant rounded-lg bg-surface-container-low text-on-surface text-sm font-semibold">
+                    <span className="px-3 py-2 border border-outline-variant rounded-lg bg-surface-container-low text-on-surface text-sm font-semibold break-words">
                       {student.school?.name || "Unassigned"}
                     </span>
                   </div>

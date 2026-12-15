@@ -9,6 +9,7 @@ import { composeProfileAddress } from "@/lib/profileCompleteness";
 import { formatRoleLabel } from "@/lib/roles";
 import DateInput from "@/components/ui/DateInput";
 import Avatar from "@/components/ui/Avatar";
+import SearchableSelect from "@/components/ui/SearchableSelect";
 import {
   validateMobile,
   validateAadhaar,
@@ -32,11 +33,38 @@ import {
   toPersonNameInput,
 } from "@/lib/validation";
 
+const inputClass =
+  "w-full px-3.5 py-2.5 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface text-sm";
+const selectClass = `${inputClass} pr-10`;
+const labelClass =
+  "text-xs font-semibold text-on-surface-variant uppercase tracking-wide";
+const hintClass = "text-[11px] text-on-surface-variant";
+
 function toDateInput(value) {
   if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
   return date.toISOString().slice(0, 10);
+}
+
+function toPincodeInput(value) {
+  return String(value || "")
+    .replace(/\D/g, "")
+    .slice(0, 6);
+}
+
+/** Pull a trailing 6-digit pincode out of a legacy address string. */
+function pincodeFromAddress(address) {
+  const match = String(address || "").match(/(?:^|[^\d])(\d{6})\s*$/);
+  return match ? match[1] : "";
+}
+
+/** Structured address plus the pincode appended when there is no API field. */
+function composeAddressWithPincode(form) {
+  const base = composeProfileAddress(form);
+  const pincode = String(form.pincode || "").trim();
+  if (!pincode) return base;
+  return base ? `${base}, ${pincode}` : pincode;
 }
 
 function buildInitial(person = {}) {
@@ -50,6 +78,7 @@ function buildInitial(person = {}) {
     block: person.block || "",
     village: person.village || "",
     landmark: person.landmark || "",
+    pincode: toPincodeInput(person.pincode || pincodeFromAddress(person.address)),
     department: person.department || "",
     managerId: person.managerId || "",
     dateOfJoining: toDateInput(person.dateOfJoining),
@@ -85,6 +114,9 @@ export default function PersonalDetailsForm({
   canEditExit = false,
   managerOptions = [],
   readOnlyManagerName = "",
+  formId = "personal-details-form",
+  renderActions = true,
+  onSubmittingChange,
 }) {
   const { token } = useAuth();
   const toast = useToast();
@@ -94,6 +126,11 @@ export default function PersonalDetailsForm({
 
   const setField = (field, value) => {
     setForm((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const updateSubmitting = (value) => {
+    setSubmitting(value);
+    onSubmittingChange?.(value);
   };
 
   const initials = (form.name || "F")
@@ -128,6 +165,15 @@ export default function PersonalDetailsForm({
       role: person?.manager?.role || null,
     });
   }
+  const managerSelectOptions = [
+    { value: "", label: "No manager / top level" },
+    ...managerChoices.map((manager) => ({
+      value: manager.id,
+      label: `${manager.name}${
+        manager.role?.name ? ` (${manager.role.name.replaceAll("_", " ")})` : ""
+      }`,
+    })),
+  ];
 
   const handleAvatarChange = async (event) => {
     const file = event.target.files?.[0];
@@ -172,6 +218,7 @@ export default function PersonalDetailsForm({
       validateRequired(form.district, "District"),
       validateRequired(form.block, "Block"),
       validateRequired(form.village, "City / Village"),
+      /^\d{6}$/.test(form.pincode) ? null : "Pincode must be exactly 6 digits.",
       validateRequired(form.gender, "Gender"),
       validateRequired(form.maritalStatus, "Marital status"),
       validateRequired(form.bloodGroup, "Blood group"),
@@ -218,17 +265,17 @@ export default function PersonalDetailsForm({
       return;
     }
 
-    setSubmitting(true);
+    updateSubmitting(true);
     try {
       await onSubmit({
         ...form,
-        address: composeProfileAddress(form),
+        address: composeAddressWithPincode(form),
       });
     } catch (err) {
       // The parent surfaces the API error through a toast.
       console.error("Personal details save failed:", err);
     } finally {
-      setSubmitting(false);
+      updateSubmitting(false);
     }
   };
 
@@ -242,8 +289,8 @@ export default function PersonalDetailsForm({
     } = options;
 
     return (
-      <div className="flex flex-col gap-1">
-        <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wide">
+      <div className="flex flex-col gap-1.5 min-w-0">
+        <label className={labelClass}>
           {label}
           {required && <span className="text-error ml-0.5">*</span>}
         </label>
@@ -252,7 +299,7 @@ export default function PersonalDetailsForm({
             name={field}
             value={form[field] ?? ""}
             onChange={(event) => setField(field, event.target.value)}
-            className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface text-sm"
+            className={inputClass}
             required={required}
             {...rest}
           />
@@ -261,25 +308,26 @@ export default function PersonalDetailsForm({
             type={type}
             value={form[field] ?? ""}
             onChange={(event) => setField(field, transform ? transform(event.target.value) : event.target.value)}
-            className="px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface text-sm"
+            className={inputClass}
             {...rest}
           />
         )}
-        {hint && <span className="text-[11px] text-on-surface-variant">{hint}</span>}
+        {hint && <span className={hintClass}>{hint}</span>}
       </div>
     );
   };
 
-  const select = (label, field, options, required = false) => (
-    <div className="flex flex-col gap-1">
-      <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wide">
+  const select = (label, field, options, required = false, extra = {}) => (
+    <div className="flex flex-col gap-1.5 min-w-0">
+      <label className={labelClass}>
         {label}
         {required && <span className="text-error ml-0.5">*</span>}
       </label>
       <select
         value={form[field] ?? ""}
         onChange={(event) => setField(field, event.target.value)}
-        className="px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent dark:bg-slate-900 text-on-surface text-sm"
+        className={selectClass}
+        {...extra}
       >
         <option value="">—</option>
         {options.map((option) => (
@@ -292,9 +340,9 @@ export default function PersonalDetailsForm({
   );
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6 font-sans text-sm">
+    <form id={formId} onSubmit={handleSubmit} className="space-y-6 sm:space-y-7 font-sans text-sm">
       <section>
-        <h3 className="font-headline font-bold text-base text-on-surface mb-4">Profile Photo</h3>
+        <h3 className="font-headline text-base font-bold text-on-surface mb-3">Profile Photo</h3>
         <div className="flex items-center gap-4">
           <div className="w-16 h-16 rounded-full overflow-hidden shrink-0 border border-outline-variant bg-surface-container-high flex items-center justify-center">
             <Avatar
@@ -321,54 +369,61 @@ export default function PersonalDetailsForm({
 
       {showEmployment && (
         <section>
-          <h3 className="font-headline font-bold text-base text-on-surface mb-4">Employment</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="flex flex-col gap-1">
-              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wide">Employee ID</span>
-              <div className="px-4 py-2 border rounded-lg border-outline-variant bg-surface-container text-on-surface text-sm">
+          <h3 className="font-headline text-base font-bold text-on-surface mb-3">Employment</h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-4">
+            <div className="flex flex-col gap-1.5 min-w-0">
+              <span className={labelClass}>Employee ID</span>
+              <div className="px-3.5 py-2.5 border rounded-lg border-outline-variant bg-surface-container text-on-surface text-sm">
                 {person?.employeeId || "—"}
               </div>
             </div>
-            <div className="flex flex-col gap-1">
-              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wide">Role</span>
-              <div className="px-4 py-2 border rounded-lg border-outline-variant bg-surface-container text-on-surface text-sm">
+            <div className="flex flex-col gap-1.5 min-w-0">
+              <span className={labelClass}>Role</span>
+              <div className="px-3.5 py-2.5 border rounded-lg border-outline-variant bg-surface-container text-on-surface text-sm">
                 {formatRoleLabel(person?.role)}
               </div>
             </div>
             {canEditDepartment ? (
-              select("Department", "department", departmentChoices, true)
+              <div className="flex flex-col gap-1.5 min-w-0">
+                <label className={labelClass}>
+                  Department<span className="text-error ml-0.5">*</span>
+                </label>
+                <SearchableSelect
+                  value={form.department}
+                  onChange={(value) => setField("department", value)}
+                  options={departmentChoices.map((dept) => ({ value: dept, label: dept }))}
+                  placeholder="Select department"
+                  searchPlaceholder="Search departments..."
+                  emptyText="No matching department"
+                  ariaLabel="Department"
+                />
+              </div>
             ) : (
-              <div className="flex flex-col gap-1">
-                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wide">Department</span>
-                <div className="px-4 py-2 border rounded-lg border-outline-variant bg-surface-container text-on-surface text-sm">
+              <div className="flex flex-col gap-1.5 min-w-0">
+                <span className={labelClass}>Department</span>
+                <div className="px-3.5 py-2.5 border rounded-lg border-outline-variant bg-surface-container text-on-surface text-sm">
                   {form.department || "—"}
                 </div>
               </div>
             )}
 
             {canEditReporting ? (
-              <div className="flex flex-col gap-1">
-                <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wide">
-                  Reports To
-                </label>
-                <select
-                  value={form.managerId ?? ""}
-                  onChange={(event) => setField("managerId", event.target.value)}
-                  className="px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent dark:bg-slate-900 text-on-surface text-sm"
-                >
-                  <option value="">No manager / top level</option>
-                  {managerChoices.map((manager) => (
-                    <option key={manager.id} value={manager.id}>
-                      {manager.name}
-                      {manager.role?.name ? ` (${manager.role.name.replaceAll("_", " ")})` : ""}
-                    </option>
-                  ))}
-                </select>
+              <div className="flex flex-col gap-1.5 min-w-0">
+                <label className={labelClass}>Reports To</label>
+                <SearchableSelect
+                  value={form.managerId}
+                  onChange={(value) => setField("managerId", value)}
+                  options={managerSelectOptions}
+                  placeholder="No manager / top level"
+                  searchPlaceholder="Search people..."
+                  emptyText="No matching manager"
+                  ariaLabel="Reports to"
+                />
               </div>
             ) : (
-              <div className="flex flex-col gap-1">
-                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wide">Reports To</span>
-                <div className="px-4 py-2 border rounded-lg border-outline-variant bg-surface-container text-on-surface text-sm">
+              <div className="flex flex-col gap-1.5 min-w-0">
+                <span className={labelClass}>Reports To</span>
+                <div className="px-3.5 py-2.5 border rounded-lg border-outline-variant bg-surface-container text-on-surface text-sm">
                   {readOnlyManagerName || "No manager / top level"}
                 </div>
               </div>
@@ -386,15 +441,13 @@ export default function PersonalDetailsForm({
                   type: "date",
                   max: new Date().toISOString().slice(0, 10),
                 })}
-                <div className="flex flex-col gap-1 md:col-span-2">
-                  <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wide">
-                    Reason for Leaving
-                  </label>
+                <div className="flex flex-col gap-1.5 md:col-span-2 min-w-0">
+                  <label className={labelClass}>Reason for Leaving</label>
                   <textarea
                     rows={3}
                     value={form.resignationReason}
                     onChange={(event) => setField("resignationReason", event.target.value)}
-                    className="px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface text-sm"
+                    className={inputClass}
                   />
                 </div>
               </>
@@ -404,8 +457,8 @@ export default function PersonalDetailsForm({
       )}
 
       <section>
-        <h3 className="font-headline font-bold text-base text-on-surface mb-4">Personal</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <h3 className="font-headline text-base font-bold text-on-surface mb-3">Personal</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-4">
           {input("Full Name", "name", { required: true, maxLength: 60, transform: toPersonNameInput })}
           {input("Email", "email", { type: "email", required: true, autoComplete: "email" })}
           {input("Mobile / Phone", "mobile", {
@@ -425,47 +478,8 @@ export default function PersonalDetailsForm({
           {select("Gender", "gender", ["Male", "Female", "Other"], true)}
           {select("Marital Status", "maritalStatus", ["Single", "Married", "Divorced", "Widowed"], true)}
           {select("Blood Group", "bloodGroup", ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"], true)}
-          <div className="flex flex-col gap-1">
-            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wide">
-              State<span className="text-error ml-0.5">*</span>
-            </label>
-            <select
-              value={form.state}
-              onChange={(event) => {
-                const value = event.target.value;
-                setForm((prev) => ({ ...prev, state: value, district: "" }));
-              }}
-              className="px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent dark:bg-slate-900 text-on-surface text-sm"
-            >
-              <option value="">Select state</option>
-              {stateOptions.map((state) => (
-                <option key={state} value={state}>{state}</option>
-              ))}
-            </select>
-          </div>
-          <div className="flex flex-col gap-1">
-            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wide">
-              District<span className="text-error ml-0.5">*</span>
-            </label>
-            <select
-              value={form.district}
-              onChange={(event) => setField("district", event.target.value)}
-              disabled={!form.state}
-              className="px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent dark:bg-slate-900 text-on-surface text-sm disabled:opacity-60"
-            >
-              <option value="">{form.state ? "Select district" : "Select state first"}</option>
-              {districtOptions.map((district) => (
-                <option key={district} value={district}>{district}</option>
-              ))}
-            </select>
-          </div>
-          {input("Block", "block", { required: true, maxLength: 80 })}
-          {input("City / Village", "village", { required: true, maxLength: 80 })}
-          <div className="md:col-span-2">
-            {input("Nearby Landmark (optional)", "landmark", { maxLength: 120 })}
-          </div>
-          <div className="flex flex-col gap-1">
-            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wide">Highest Qualification<span className="text-error ml-0.5">*</span></label>
+          <div className="flex flex-col gap-1.5 min-w-0">
+            <label className={labelClass}>Highest Qualification<span className="text-error ml-0.5">*</span></label>
             <select
               value={form.highestQualification}
               onChange={(event) => {
@@ -476,7 +490,7 @@ export default function PersonalDetailsForm({
                   highestQualificationDetail: value === "Other" ? prev.highestQualificationDetail : "",
                 }));
               }}
-              className="px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent dark:bg-slate-900 text-on-surface text-sm"
+              className={selectClass}
             >
               <option value="">—</option>
               {QUALIFICATIONS.map((qualification) => (
@@ -492,8 +506,59 @@ export default function PersonalDetailsForm({
       </section>
 
       <section>
-        <h3 className="font-headline font-bold text-base text-on-surface mb-4">Emergency Contact</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <h3 className="font-headline text-base font-bold text-on-surface mb-3">Address</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-4">
+          <div className="flex flex-col gap-1.5 min-w-0">
+            <label className={labelClass}>State<span className="text-error ml-0.5">*</span></label>
+            <SearchableSelect
+              value={form.state}
+              onChange={(value) =>
+                setForm((prev) => ({ ...prev, state: value, district: "" }))
+              }
+              options={stateOptions.map((state) => ({ value: state, label: state }))}
+              placeholder="Select state"
+              searchPlaceholder="Search states..."
+              emptyText="No matching state"
+              ariaLabel="State"
+            />
+          </div>
+          <div className="flex flex-col gap-1.5 min-w-0">
+            <label className={labelClass}>District<span className="text-error ml-0.5">*</span></label>
+            <SearchableSelect
+              value={form.district}
+              onChange={(value) => setField("district", value)}
+              options={districtOptions.map((district) => ({ value: district, label: district }))}
+              placeholder={form.state ? "Select district" : "Select state first"}
+              searchPlaceholder="Search districts..."
+              emptyText="No matching district"
+              disabled={!form.state}
+              ariaLabel="District"
+            />
+          </div>
+          {input("Block", "block", { required: true, maxLength: 80 })}
+          {input("City / Village", "village", { required: true, maxLength: 80 })}
+          {input("Pincode", "pincode", {
+            required: true,
+            transform: toPincodeInput,
+            inputMode: "numeric",
+            maxLength: 6,
+            pattern: "[0-9]{6}",
+            autoComplete: "postal-code",
+            hint: "6 digits, numbers only.",
+          })}
+          {input("Nearby Landmark (optional)", "landmark", { maxLength: 120 })}
+          <div className="md:col-span-2">
+            <p className="rounded-lg bg-surface-container-low px-3 py-2 text-xs text-on-surface-variant break-words">
+              <span className="font-semibold text-on-surface">Address preview:</span>{" "}
+              {composeAddressWithPincode(form) || "—"}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h3 className="font-headline text-base font-bold text-on-surface mb-3">Emergency Contact</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-4">
           {input("Contact Name", "emergencyContactName", { required: true, maxLength: 60, transform: toPersonNameInput })}
           {input("Contact Phone", "emergencyContactPhone", {
             type: "tel",
@@ -508,8 +573,8 @@ export default function PersonalDetailsForm({
       </section>
 
       <section>
-        <h3 className="font-headline font-bold text-base text-on-surface mb-4">Government IDs</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <h3 className="font-headline text-base font-bold text-on-surface mb-3">Government IDs</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-4">
           {input("Aadhaar Number", "aadharNumber", {
             required: true,
             transform: toAadhaarInput,
@@ -536,8 +601,8 @@ export default function PersonalDetailsForm({
       </section>
 
       <section>
-        <h3 className="font-headline font-bold text-base text-on-surface mb-4">Bank Details</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <h3 className="font-headline text-base font-bold text-on-surface mb-3">Bank Details</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-4">
           {input("Bank Name", "bankName", { required: true })}
           {input("Account Number", "bankAccountNo", {
             required: true,
@@ -557,22 +622,24 @@ export default function PersonalDetailsForm({
         </div>
       </section>
 
-      <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-2">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="w-full sm:w-auto px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer font-semibold"
-        >
-          Cancel
-        </button>
-        <button
-          type="submit"
-          disabled={submitting}
-          className="w-full sm:w-auto px-4 py-2 rounded-full bg-primary text-white font-semibold hover:bg-primary-container transition-colors cursor-pointer disabled:opacity-60"
-        >
-          {submitting ? "Saving..." : "Save Changes"}
-        </button>
-      </div>
+      {renderActions && (
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-2">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="w-full sm:w-auto px-5 py-2.5 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer text-sm font-semibold"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={submitting}
+            className="w-full sm:w-auto px-5 py-2.5 rounded-full bg-primary text-white font-semibold hover:bg-primary-container transition-colors cursor-pointer text-sm disabled:opacity-60"
+          >
+            {submitting ? "Saving..." : "Save Changes"}
+          </button>
+        </div>
+      )}
     </form>
   );
 }

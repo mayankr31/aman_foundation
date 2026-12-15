@@ -3,9 +3,18 @@ import { prisma } from "@/lib/prisma";
 import { authenticateUser } from "@/lib/auth";
 import { checkPermission } from "@/lib/permissions";
 import { getISTDateKey, istDayEnd, istDayStart } from "@/lib/time";
-import { TASK_PRIORITIES, TASK_STATUSES, canAssignTo, dailyTaskWhere, notifyTaskEvent, NOTIFICATION_TYPES } from "@/lib/tasks";
+import {
+  TASK_PRIORITIES,
+  TASK_STATUSES,
+  canAssignTo,
+  dailyTaskWhere,
+  notifyTaskEvent,
+  NOTIFICATION_TYPES,
+  validateTaskTitle,
+} from "@/lib/tasks";
 import { getTaskTeamUserIds, isTaskTeamMember } from "@/lib/taskScope";
 import { normalizeTaskTimeSlot } from "@/lib/taskSlots";
+import { validateTaskDeadline } from "@/lib/taskDeadline";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +50,9 @@ export async function GET(req) {
     }
 
     const { searchParams } = new URL(req.url);
-    const view = searchParams.get("view") || "mine";
+    const requestedView = searchParams.get("view") || "mine";
+    // Fellows only ever see tasks assigned to them, never team views.
+    const view = user.role.name === "FELLOW" ? "mine" : requestedView;
     const status = searchParams.get("status");
     const priority = searchParams.get("priority");
     const assigneeId = searchParams.get("assigneeId");
@@ -138,8 +149,9 @@ export async function POST(req) {
 
     const body = await req.json();
     const title = String(body.title || "").trim();
-    if (!title) {
-      return NextResponse.json({ error: "Task title is required" }, { status: 400 });
+    const titleError = validateTaskTitle(title, { required: true });
+    if (titleError) {
+      return NextResponse.json({ error: titleError }, { status: 400 });
     }
 
     const assigneeId = body.assigneeId || user.id;
@@ -150,8 +162,15 @@ export async function POST(req) {
     const priority = TASK_PRIORITIES.includes(body.priority) ? body.priority : "Medium";
     const status = TASK_STATUSES.includes(body.status) ? body.status : "Pending";
     const timeSlot = normalizeTaskTimeSlot(body.timeSlot);
-    const plannedDate = parseDateOnly(body.plannedDate) || parseDateOnly(body.deadline) || new Date();
-    const deadline = parseDateOnly(body.deadline) || null;
+    const deadlineError = validateTaskDeadline(body.plannedDate, body.deadline);
+    if (deadlineError) {
+      return NextResponse.json({ error: deadlineError }, { status: 400 });
+    }
+    const deadline = parseDateOnly(body.deadline);
+    if (!deadline) {
+      return NextResponse.json({ error: "Invalid deadline" }, { status: 400 });
+    }
+    const plannedDate = parseDateOnly(body.plannedDate) || deadline || new Date();
     const isAssigned = assigneeId !== user.id;
 
     const task = await prisma.task.create({

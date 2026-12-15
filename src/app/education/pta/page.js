@@ -5,6 +5,7 @@ import { useState, useEffect } from "react";
 import { useAuth } from "@/lib/useAuth";
 import { useToast } from "@/context/ToastContext";
 import EmptyState from "@/components/ui/EmptyState";
+import Modal from "@/components/ui/Modal";
 import Pagination from "@/components/ui/Pagination";
 import DateInput from "@/components/ui/DateInput";
 import usePagination from "@/lib/usePagination";
@@ -282,7 +283,7 @@ export default function PtaPrograms() {
           <span className="material-symbols-outlined text-sm group-hover:-translate-x-1 transition-transform tracking-normal font-bold">
             arrow_back
           </span>
-          <span className="text-[10px] font-bold uppercase tracking-widest font-sans">
+          <span className="text-[11px] font-bold uppercase tracking-widest font-sans">
             Back to Education Hub
           </span>
         </Link>
@@ -325,21 +326,21 @@ export default function PtaPrograms() {
       </div>
 
       {/* Main Content Dashboard */}
-      <div className="flex-grow px-4 sm:px-6 md:px-12 pb-24 md:pb-12 mt-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 max-w-7xl mx-auto">
+      <div className="flex-grow px-4 sm:px-6 md:px-12 pb-24 md:pb-12 mt-5">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 max-w-7xl mx-auto">
           
           {/* Active Statistics Card */}
-          <div className="lg:col-span-12 grid grid-cols-1 md:grid-cols-2 gap-6 font-sans mb-4">
-            <div className="bg-surface-container-lowest rounded-xl p-6 pt-8 pl-8 ambient-shadow relative overflow-hidden shadow-[0_8px_24px_rgba(25,28,29,0.04)]">
-              <p className="text-[0.75rem] uppercase tracking-[0.05em] font-semibold text-on-surface-variant mb-2">
+          <div className="lg:col-span-12 grid grid-cols-1 md:grid-cols-2 gap-4 font-sans mb-2">
+            <div className="bg-surface-container-lowest rounded-xl p-5 ambient-shadow relative overflow-hidden shadow-[0_8px_24px_rgba(25,28,29,0.04)]">
+              <p className="text-[11px] uppercase tracking-[0.05em] font-semibold text-on-surface-variant mb-2">
                 Running Programs
               </p>
               <div className="stat-value text-on-surface">{programs.length} Active</div>
               <p className="text-xs text-on-surface-variant mt-2">Continuous impact assessment</p>
             </div>
 
-            <div className="bg-surface-container-lowest rounded-xl p-6 pt-8 pl-8 ambient-shadow relative overflow-hidden shadow-[0_8px_24px_rgba(25,28,29,0.04)]">
-              <p className="text-[0.75rem] uppercase tracking-[0.05em] font-semibold text-on-surface-variant mb-2">
+            <div className="bg-surface-container-lowest rounded-xl p-5 ambient-shadow relative overflow-hidden shadow-[0_8px_24px_rgba(25,28,29,0.04)]">
+              <p className="text-[11px] uppercase tracking-[0.05em] font-semibold text-on-surface-variant mb-2">
                 Meetings Held
               </p>
               <div className="stat-value text-on-surface">{events.filter(e => e.status === "Completed").length}</div>
@@ -375,7 +376,7 @@ export default function PtaPrograms() {
                   >
                     <div className="flex justify-between items-start gap-3 mb-2 font-sans">
                       <h4 className="font-bold text-on-surface text-base group-hover:text-primary transition-colors break-words">{p.title}</h4>
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider shrink-0 ${p.statusClass || (p.status === "Active" ? "bg-primary-fixed text-on-primary-fixed" : "bg-secondary-container text-on-secondary-fixed")}`}>
+                      <span className={`px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider shrink-0 ${p.statusClass || (p.status === "Active" ? "bg-primary-fixed text-on-primary-fixed" : "bg-secondary-container text-on-secondary-fixed")}`}>
                         {p.status}
                       </span>
                     </div>
@@ -523,133 +524,104 @@ export default function PtaPrograms() {
 
       {/* Unified Add Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-xl max-w-md w-full p-4 sm:p-6 shadow-2xl space-y-6 font-sans max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center">
-              <h3 className="text-lg font-bold text-on-surface">Launch New {modalType}</h3>
+        <Modal
+          title={`Launch New ${modalType}`}
+          onClose={() => setShowAddModal(false)}
+          footer={
+            <div className="flex justify-end gap-3">
               <button
+                type="button"
                 onClick={() => setShowAddModal(false)}
-                className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer text-sm"
               >
-                <span className="material-symbols-outlined">close</span>
+                Close
+              </button>
+              <button
+                type="submit"
+                form="pta-add-form"
+                className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:bg-primary-container transition-colors cursor-pointer text-sm"
+              >
+                Launch Now
               </button>
             </div>
-            <form onSubmit={handleAddSubmit} className="space-y-4 text-sm">
-              <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
-                  Title / Name
-                </label>
+          }
+        >
+          <form id="pta-add-form" onSubmit={handleAddSubmit} className="space-y-4 text-sm font-sans">
+            <input
+              type="text"
+              required
+              aria-label="Title or name"
+              placeholder={modalType === "Program" ? "Program title, e.g. Vocational Training Camp" : "Meeting title, e.g. PTA Special Assembly"}
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface"
+            />
+            <textarea
+              required
+              rows="3"
+              aria-label="Description"
+              placeholder={modalType === "Program" ? "Program description, goals and outline" : "Meeting agenda and description"}
+              value={newDesc}
+              onChange={(e) => setNewDesc(e.target.value)}
+              className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface resize-none"
+            />
+            {modalType === "Program" ? (
+              <input
+                type="text"
+                required
+                aria-label="Planned duration"
+                placeholder="Planned duration, e.g. 4 Months"
+                value={newDate}
+                onChange={(e) => setNewDate(e.target.value)}
+                className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface"
+              />
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <DateInput
+                  required
+                  aria-label="Event date"
+                  placeholder="Event date"
+                  value={newEventDate}
+                  onChange={(e) => setNewEventDate(e.target.value)}
+                  className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent dark:bg-slate-900 text-on-surface"
+                />
                 <input
-                  type="text"
+                  type="time"
                   required
-                  placeholder={`e.g. ${modalType === "Program" ? "Vocational Training Camp" : "PTA Special Assembly"}`}
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                  className="px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent"
+                  aria-label="Event time"
+                  value={newEventTime}
+                  onChange={(e) => setNewEventTime(e.target.value)}
+                  className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent dark:bg-slate-900 text-on-surface"
                 />
               </div>
-              <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
-                  Description
-                </label>
-                <textarea
-                  required
-                  rows="3"
-                  placeholder="Explain goals, agendas, or outlines."
-                  value={newDesc}
-                  onChange={(e) => setNewDesc(e.target.value)}
-                  className="px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent resize-none"
-                />
-              </div>
-              {modalType === "Program" ? (
-                <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
-                    Planned Duration (e.g. 6 Months)
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. 4 Months"
-                    value={newDate}
-                    onChange={(e) => setNewDate(e.target.value)}
-                    className="px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface"
-                  />
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="flex flex-col gap-1">
-                    <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
-                      Event Date
-                    </label>
-                    <DateInput
-                      required
-                      value={newEventDate}
-                      onChange={(e) => setNewEventDate(e.target.value)}
-                      className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent dark:bg-slate-900 text-on-surface"
-                    />
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
-                      Event Time
-                    </label>
-                    <input
-                      type="time"
-                      required
-                      value={newEventTime}
-                      onChange={(e) => setNewEventTime(e.target.value)}
-                      className="px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent dark:bg-slate-900 text-on-surface"
-                    />
-                  </div>
-                </div>
-              )}
-              <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
-                  {modalType === "Program" ? "Expected Participants (e.g. 150 Enrolled)" : "Location / Venue"}
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder={`e.g. ${modalType === "Program" ? "80 Enrolled" : "Classroom 4A"}`}
-                  value={newLoc}
-                  onChange={(e) => setNewLoc(e.target.value)}
-                  className="px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent"
-                />
-              </div>
-              {modalType === "Event" && (
-                <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
-                    Linked Program (Optional)
-                  </label>
-                  <select
-                    value={newProgramId}
-                    onChange={(e) => setNewProgramId(e.target.value)}
-                    className="px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent dark:bg-slate-900 text-on-surface"
-                  >
-                    <option value="">None (Independent Event)</option>
-                    {programs.map(p => (
-                      <option key={p.id} value={p.id}>{p.title}</option>
-                    ))}
-                  </select>
-                </div>
-              )}
-              <div className="flex justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowAddModal(false)}
-                  className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-slate-100 transition-colors cursor-pointer"
+            )}
+            <input
+              type="text"
+              required
+              aria-label={modalType === "Program" ? "Expected participants" : "Location or venue"}
+              placeholder={modalType === "Program" ? "Expected participants, e.g. 80 Enrolled" : "Location or venue, e.g. Classroom 4A"}
+              value={newLoc}
+              onChange={(e) => setNewLoc(e.target.value)}
+              className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface"
+            />
+            {modalType === "Event" && (
+              <div className="relative">
+                <select
+                  aria-label="Linked program (optional)"
+                  value={newProgramId}
+                  onChange={(e) => setNewProgramId(e.target.value)}
+                  className="w-full px-4 py-2 pr-10 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent dark:bg-slate-900 text-on-surface appearance-none cursor-pointer"
                 >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:bg-primary-container transition-colors cursor-pointer"
-                >
-                  Launch Now
-                </button>
+                  <option value="">No linked program (independent event)</option>
+                  {programs.map(p => (
+                    <option key={p.id} value={p.id}>{p.title}</option>
+                  ))}
+                </select>
+                <span className="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-[18px] text-on-surface-variant pointer-events-none">expand_more</span>
               </div>
-            </form>
-          </div>
-        </div>
+            )}
+          </form>
+        </Modal>
       )}
     </div>
   );

@@ -94,12 +94,32 @@ export default function HrEmployeeManagement() {
         sensitivity: "base",
       });
     const time = (value) => (value ? new Date(value).getTime() : null);
+    const byText = (getter) => (a, b) =>
+      String(getter(a) || "").localeCompare(String(getter(b) || ""), undefined, {
+        sensitivity: "base",
+      });
 
     switch (directorySort) {
       case "name-asc":
         return list.sort(byName);
       case "name-desc":
         return list.sort((a, b) => byName(b, a));
+      case "email-asc":
+        return list.sort(byText((u) => u.email));
+      case "email-desc":
+        return list.sort((a, b) => byText((u) => u.email)(b, a));
+      case "department-asc":
+        return list.sort(byText((u) => u.department || "Unassigned"));
+      case "department-desc":
+        return list.sort((a, b) => byText((u) => u.department || "Unassigned")(b, a));
+      case "role-asc":
+        return list.sort(byText((u) => formatRoleLabel(u.role)));
+      case "role-desc":
+        return list.sort((a, b) => byText((u) => formatRoleLabel(u.role))(b, a));
+      case "manager-asc":
+        return list.sort(byText((u) => u.manager?.name));
+      case "manager-desc":
+        return list.sort((a, b) => byText((u) => u.manager?.name)(b, a));
       case "joining-desc":
       case "joining-asc":
         return list.sort((a, b) => {
@@ -117,6 +137,34 @@ export default function HrEmployeeManagement() {
         return list.sort((a, b) => (time(b.createdAt) ?? 0) - (time(a.createdAt) ?? 0));
     }
   }, [filteredEmployees, directorySort]);
+
+  const toggleDirectorySort = (key) => {
+    setDirectorySort((prev) => {
+      const [prevKey, prevDir] = prev.split("-");
+      if (prevKey === key) return `${key}-${prevDir === "asc" ? "desc" : "asc"}`;
+      return `${key}-${key === "created" || key === "joining" ? "desc" : "asc"}`;
+    });
+  };
+
+  const renderDirectorySortHeader = (label, key, className = "") => {
+    const [activeKey, activeDir] = directorySort.split("-");
+    const isActive = activeKey === key;
+    return (
+      <th className={`py-3 px-4 ${className}`}>
+        <button
+          type="button"
+          onClick={() => toggleDirectorySort(key)}
+          className="inline-flex items-center gap-1.5 text-inherit font-semibold uppercase tracking-wide transition-colors hover:text-primary cursor-pointer"
+          aria-label={`Sort by ${label}`}
+        >
+          {label}
+          <span className={`text-[11px] ${isActive ? "text-primary" : "text-on-surface-variant/50"}`}>
+            {isActive ? (activeDir === "asc" ? "▲" : "▼") : "↕"}
+          </span>
+        </button>
+      </th>
+    );
+  };
 
   const { pageItems: pagedEmployees, currentPage, setCurrentPage } = usePagination(sortedEmployees, 10, { pageParam: "page" });
 
@@ -153,7 +201,7 @@ export default function HrEmployeeManagement() {
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8 bg-surface rounded-xl p-4 border border-outline-variant/5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4 bg-surface rounded-xl p-4 border border-outline-variant/5">
               <input
                 type="text"
                 placeholder="Search name, role, email, ID..."
@@ -191,6 +239,14 @@ export default function HrEmployeeManagement() {
                 <option value="created-asc">Sort: Oldest account first</option>
                 <option value="name-asc">Sort: Name A–Z</option>
                 <option value="name-desc">Sort: Name Z–A</option>
+                <option value="email-asc">Sort: Email A–Z</option>
+                <option value="email-desc">Sort: Email Z–A</option>
+                <option value="department-asc">Sort: Department A–Z</option>
+                <option value="department-desc">Sort: Department Z–A</option>
+                <option value="role-asc">Sort: Role A–Z</option>
+                <option value="role-desc">Sort: Role Z–A</option>
+                <option value="manager-asc">Sort: Reports To A–Z</option>
+                <option value="manager-desc">Sort: Reports To Z–A</option>
                 <option value="joining-desc">Sort: Joining date (newest)</option>
                 <option value="joining-asc">Sort: Joining date (oldest)</option>
               </select>
@@ -204,11 +260,11 @@ export default function HrEmployeeManagement() {
               <table className="mobile-card-table w-full min-w-[860px] table-fixed text-left border-collapse font-sans text-sm">
                 <thead>
                   <tr className="border-b border-surface-container text-on-surface-variant font-semibold">
-                    <th className="w-[24%] py-3 px-4">Name</th>
-                    <th className="w-[28%] py-3 px-4">Email</th>
-                    <th className="w-[16%] py-3 px-4">Department</th>
-                    <th className="w-[16%] py-3 px-4">Role</th>
-                    <th className="w-[16%] py-3 px-4">Reports To</th>
+                    {renderDirectorySortHeader("Name", "name", "w-[24%]")}
+                    {renderDirectorySortHeader("Email", "email", "w-[28%]")}
+                    {renderDirectorySortHeader("Department", "department", "w-[16%]")}
+                    {renderDirectorySortHeader("Role", "role", "w-[16%]")}
+                    {renderDirectorySortHeader("Reports To", "manager", "w-[16%]")}
                   </tr>
                 </thead>
                 <tbody>

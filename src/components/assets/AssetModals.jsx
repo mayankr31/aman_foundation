@@ -2,6 +2,10 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 
 import { useEffect, useState } from "react";
+import Modal from "@/components/ui/Modal";
+import Field from "@/components/ui/Field";
+import SearchableSelect from "@/components/ui/SearchableSelect";
+import { useConfirm } from "@/context/ConfirmContext";
 import { formatDate } from "@/lib/date";
 import { formatRoleLabel } from "@/lib/roles";
 import {
@@ -11,39 +15,44 @@ import {
   getActiveAssetAssignment,
 } from "@/lib/assetConstants";
 
-const inputClass =
-  "mt-1 w-full min-w-0 px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-transparent text-sm text-on-surface focus:outline-none focus:border-primary";
-const labelClass =
-  "text-[10px] font-bold uppercase tracking-widest text-on-surface-variant";
+const footerActions = "flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end sm:gap-3";
+const secondaryButton =
+  "w-full sm:w-auto px-5 py-2.5 rounded-full border border-outline-variant text-sm font-semibold text-on-surface hover:bg-surface-container transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed";
+const primaryButton =
+  "w-full sm:w-auto px-5 py-2.5 rounded-full bg-primary text-sm font-semibold text-white hover:bg-primary-container transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed";
+const successButton =
+  "w-full sm:w-auto px-5 py-2.5 rounded-full bg-emerald-600 text-sm font-semibold text-white hover:bg-emerald-700 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed";
 
-function ModalShell({ title, subtitle, onClose, children, wide = false }) {
+function FieldBlock({ label, hint, error, children }) {
   return (
-    <div className="fixed inset-0 z-[210] bg-black/60 flex items-center justify-center p-3 sm:p-4">
-      <div className={`bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full ${wide ? "max-w-3xl" : "max-w-xl"} max-h-[92vh] overflow-y-auto overflow-x-hidden p-4 sm:p-7 relative`}>
-        <button
-          onClick={onClose}
-          className="absolute top-3 right-3 sm:top-4 sm:right-4 text-slate-400 hover:text-slate-700 bg-slate-100 dark:bg-slate-800 rounded-full p-2"
-          aria-label="Close"
-        >
-          <span className="material-symbols-outlined text-lg leading-none">close</span>
-        </button>
-        <div className="pr-10 mb-5">
-          <h2 className="text-xl font-bold text-on-surface break-words">{title}</h2>
-          {subtitle && <p className="text-xs text-on-surface-variant mt-1 break-words">{subtitle}</p>}
-        </div>
-        {children}
-      </div>
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <label className="text-xs font-semibold uppercase tracking-wide text-on-surface-variant">
+        {label}
+      </label>
+      {children}
+      {hint && !error ? (
+        <span className="text-[11px] text-on-surface-variant">{hint}</span>
+      ) : null}
+      {error ? <span className="text-[11px] font-medium text-error">{error}</span> : null}
     </div>
   );
 }
 
-function Field({ label, children, error }) {
+function employeeOptions(users = []) {
+  return users.map((person) => ({
+    value: person.id,
+    label: `${person.name} (${formatRoleLabel(person.role)}${
+      person.employeeId ? ` · ${person.employeeId}` : ""
+    })`,
+  }));
+}
+
+function ErrorBanner({ message }) {
+  if (!message) return null;
   return (
-    <div className="min-w-0">
-      <label className={labelClass}>{label}</label>
-      {children}
-      {error && <p className="text-[10px] font-semibold text-rose-600 mt-1">{error}</p>}
-    </div>
+    <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
+      {message}
+    </p>
   );
 }
 
@@ -131,108 +140,129 @@ export function AssetFormModal({ open, asset, assignableUsers = [], onClose, onS
   };
 
   return (
-    <ModalShell
-      title={isEdit ? "Edit Asset" : "Assign Asset"}
-      subtitle={
-        isEdit
-          ? asset.assetCode
-          : "Log a company asset and assign it to an employee."
-      }
+    <Modal
+      title={isEdit ? "Edit Asset" : "Assign New Asset"}
+      subtitle={isEdit ? asset.assetCode : "Log a company asset and assign it to an employee."}
+      icon={<span className="material-symbols-outlined text-[20px]">inventory_2</span>}
       onClose={onClose}
-      wide
-    >
-      <form onSubmit={submit} className="space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 min-w-0">
-          <Field label="Asset ID *">
-            <input value={form.assetCode} onChange={(e) => update("assetCode", e.target.value)} placeholder="e.g. AF-LAP-001" className={inputClass} />
-          </Field>
-          <Field label="Asset Name *">
-            <input value={form.name} onChange={(e) => update("name", e.target.value)} placeholder="e.g. Dell Latitude laptop" className={inputClass} />
-          </Field>
-          <Field label="Category">
-            <select
-              value={form.category}
-              onChange={(e) => update("category", e.target.value)}
-              className={`${inputClass} bg-white dark:bg-slate-900`}
-            >
-              <option value="">Select category</option>
-              {ASSET_CATEGORIES.map((category) => (
-                <option key={category} value={category}>{category}</option>
-              ))}
-            </select>
-            {form.category === "Other" && (
-              <input
-                value={form.customCategory}
-                onChange={(e) => update("customCategory", e.target.value)}
-                placeholder="Enter custom category"
-                className={`${inputClass} mt-2`}
-              />
-            )}
-          </Field>
-          <Field label="Serial Number">
-            <input value={form.serialNumber} onChange={(e) => update("serialNumber", e.target.value)} className={inputClass} />
-          </Field>
-          <Field label="Condition">
-            <input value={form.condition} onChange={(e) => update("condition", e.target.value)} placeholder="e.g. Good, working" className={inputClass} />
-          </Field>
-        </div>
-
-        {!isEdit && (
-          <Field label="Assign To *">
-            <select
-              value={form.assignToUserId}
-              onChange={(e) => update("assignToUserId", e.target.value)}
-              className={`${inputClass} bg-white dark:bg-slate-900`}
-            >
-              <option value="">Select employee</option>
-              {assignableUsers.map((person) => (
-                <option key={person.id} value={person.id}>
-                  {person.name} ({formatRoleLabel(person.role)}{person.employeeId ? ` · ${person.employeeId}` : ""})
-                </option>
-              ))}
-            </select>
-            {assignableUsers.length === 0 && (
-              <p className="text-[10px] font-semibold text-rose-600 mt-1">
-                No employees report to you yet, so an asset cannot be assigned.
-              </p>
-            )}
-            <p className="text-[10px] text-on-surface-variant mt-1">
-              You cannot assign an asset to yourself.
-            </p>
-          </Field>
-        )}
-
-        <Field label="Description">
-          <textarea rows={2} value={form.description} onChange={(e) => update("description", e.target.value)} className={inputClass} />
-        </Field>
-        <Field label="Notes">
-          <textarea rows={2} value={form.notes} onChange={(e) => update("notes", e.target.value)} className={inputClass} />
-        </Field>
-
-        {error && (
-          <p className="text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-100 rounded-lg px-3 py-2">
-            {error}
-          </p>
-        )}
-
-        <div className="flex flex-wrap justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
-          <button type="button" onClick={onClose} className="px-4 py-2 rounded-full border text-xs font-bold text-slate-600 dark:text-slate-300">
+      size="lg"
+      footer={
+        <div className={footerActions}>
+          <button type="button" onClick={onClose} className={secondaryButton}>
             Cancel
           </button>
           <button
             type="submit"
+            form="asset-form"
             disabled={saving || (!isEdit && assignableUsers.length === 0)}
-            className="px-5 py-2 rounded-full bg-primary text-white text-xs font-bold disabled:opacity-60 disabled:cursor-not-allowed"
+            className={primaryButton}
           >
-            {saving ? "Saving..." : isEdit ? "Save Changes" : "Assign Asset"}
+            {saving ? "Saving..." : isEdit ? "Save Changes" : "Add & Assign"}
           </button>
         </div>
+      }
+    >
+      <form id="asset-form" onSubmit={submit} className="space-y-4">
+        <div className="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2">
+          <Field
+            label="Asset ID"
+            name="assetCode"
+            required
+            value={form.assetCode}
+            onChange={(e) => update("assetCode", e.target.value)}
+            placeholder="e.g. AF-LAP-001"
+          />
+          <Field
+            label="Asset Name"
+            name="name"
+            required
+            value={form.name}
+            onChange={(e) => update("name", e.target.value)}
+            placeholder="e.g. Dell Latitude laptop"
+          />
+          <Field
+            label="Category"
+            name="category"
+            value={form.category}
+            onChange={(e) => update("category", e.target.value)}
+            options={ASSET_CATEGORIES}
+            placeholder="Select category"
+          />
+          <Field
+            label="Serial Number"
+            name="serialNumber"
+            value={form.serialNumber}
+            onChange={(e) => update("serialNumber", e.target.value)}
+            placeholder="Optional"
+          />
+          {form.category === "Other" && (
+            <Field
+              label="Custom Category"
+              name="customCategory"
+              value={form.customCategory}
+              onChange={(e) => update("customCategory", e.target.value)}
+              placeholder="Enter custom category"
+            />
+          )}
+          <Field
+            label="Condition"
+            name="condition"
+            value={form.condition}
+            onChange={(e) => update("condition", e.target.value)}
+            placeholder="e.g. Good, working"
+          />
+
+          {!isEdit && (
+            <div className="sm:col-span-2">
+              <FieldBlock
+                label="Assign To *"
+                hint="You cannot assign an asset to yourself."
+                error={
+                  assignableUsers.length === 0
+                    ? "No employees report to you yet, so an asset cannot be assigned."
+                    : ""
+                }
+              >
+                <SearchableSelect
+                  value={form.assignToUserId}
+                  onChange={(value) => update("assignToUserId", value)}
+                  options={employeeOptions(assignableUsers)}
+                  placeholder="Select employee"
+                  searchPlaceholder="Search employees..."
+                  emptyText="No matching employee"
+                  disabled={assignableUsers.length === 0}
+                  ariaLabel="Assign to employee"
+                />
+              </FieldBlock>
+            </div>
+          )}
+        </div>
+
+        <Field
+          label="Description"
+          name="description"
+          rows={3}
+          value={form.description}
+          onChange={(e) => update("description", e.target.value)}
+          placeholder="Model, accessories, or other useful details"
+        />
+        <Field
+          label="Notes"
+          name="notes"
+          rows={2}
+          value={form.notes}
+          onChange={(e) => update("notes", e.target.value)}
+          placeholder="Internal notes about this asset"
+        />
+
+        <ErrorBanner message={error} />
       </form>
-    </ModalShell>
+    </Modal>
   );
 }
 
 export function AssetAssignModal({ open, asset, assignableUsers = [], onClose, onSaved, token }) {
+  const confirm = useConfirm();
   const [userId, setUserId] = useState("");
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
@@ -251,6 +281,19 @@ export function AssetAssignModal({ open, asset, assignableUsers = [], onClose, o
   const submit = async (e) => {
     e.preventDefault();
     if (!userId) return setError("Select an employee.");
+
+    if (current) {
+      const confirmed = await confirm({
+        title: "Reassign asset",
+        message: `Remove ${asset.name} (${asset.assetCode}) from ${
+          current.user?.name || "the current holder"
+        } and assign it to the selected employee?`,
+        confirmText: "Reassign",
+        variant: "danger",
+      });
+      if (!confirmed) return;
+    }
+
     setSaving(true);
     setError("");
     try {
@@ -271,46 +314,69 @@ export function AssetAssignModal({ open, asset, assignableUsers = [], onClose, o
   };
 
   return (
-    <ModalShell
+    <Modal
       title={current ? "Reassign Asset" : "Assign Asset"}
       subtitle={`${asset.name} (${asset.assetCode})`}
+      icon={<span className="material-symbols-outlined text-[20px]">assignment_ind</span>}
       onClose={onClose}
-    >
-      <form onSubmit={submit} className="space-y-4">
-        {current && (
-          <p className="text-xs text-amber-700 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2">
-            Currently held by <span className="font-bold">{current.user?.name || "an employee"}</span>. Reassigning will mark their assignment as returned.
-          </p>
-        )}
-        <Field label="Assign To">
-          <select value={userId} onChange={(e) => setUserId(e.target.value)} className={`${inputClass} bg-white dark:bg-slate-900`}>
-            <option value="">Select employee</option>
-            {assignableUsers.map((person) => (
-              <option key={person.id} value={person.id}>
-                {person.name} ({formatRoleLabel(person.role)}{person.employeeId ? ` · ${person.employeeId}` : ""})
-              </option>
-            ))}
-          </select>
-          {assignableUsers.length === 0 && (
-            <p className="text-[10px] text-rose-600 mt-1">No employees report to you yet.</p>
-          )}
-        </Field>
-        <Field label="Assignment Notes">
-          <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className={inputClass} />
-        </Field>
-        {error && <p className="text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-100 rounded-lg px-3 py-2">{error}</p>}
-        <div className="flex flex-wrap justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
-          <button type="button" onClick={onClose} className="px-4 py-2 rounded-full border text-xs font-bold text-slate-600 dark:text-slate-300">Cancel</button>
-          <button type="submit" disabled={saving || assignableUsers.length === 0} className="px-5 py-2 rounded-full bg-primary text-white text-xs font-bold disabled:opacity-60">
+      footer={
+        <div className={footerActions}>
+          <button type="button" onClick={onClose} className={secondaryButton}>
+            Cancel
+          </button>
+          <button
+            type="submit"
+            form="asset-assign-form"
+            disabled={saving || assignableUsers.length === 0}
+            className={primaryButton}
+          >
             {saving ? "Assigning..." : current ? "Reassign Asset" : "Assign Asset"}
           </button>
         </div>
+      }
+    >
+      <form id="asset-assign-form" onSubmit={submit} className="space-y-4">
+        {current && (
+          <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+            Currently held by{" "}
+            <span className="font-bold">{current.user?.name || "an employee"}</span>. Reassigning will
+            mark their assignment as returned.
+          </p>
+        )}
+        <FieldBlock
+          label="Assign To *"
+          hint="You cannot assign an asset to yourself."
+          error={
+            assignableUsers.length === 0 ? "No employees report to you yet." : ""
+          }
+        >
+          <SearchableSelect
+            value={userId}
+            onChange={setUserId}
+            options={employeeOptions(assignableUsers)}
+            placeholder="Select employee"
+            searchPlaceholder="Search employees..."
+            emptyText="No matching employee"
+            disabled={assignableUsers.length === 0}
+            ariaLabel="Assign to employee"
+          />
+        </FieldBlock>
+        <Field
+          label="Assignment Notes"
+          name="assignNotes"
+          rows={2}
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          placeholder="Optional note for this assignment"
+        />
+        <ErrorBanner message={error} />
       </form>
-    </ModalShell>
+    </Modal>
   );
 }
 
 export function AssetReturnModal({ open, asset, onClose, onSaved, token }) {
+  const confirm = useConfirm();
   const [condition, setCondition] = useState("");
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
@@ -328,6 +394,16 @@ export function AssetReturnModal({ open, asset, onClose, onSaved, token }) {
 
   const submit = async (e) => {
     e.preventDefault();
+    const confirmed = await confirm({
+      title: "Return asset",
+      message: `Mark ${asset.name} (${asset.assetCode}) as returned${
+        current?.user?.name ? ` from ${current.user.name}` : ""
+      }?`,
+      confirmText: "Mark as Returned",
+      variant: "danger",
+    });
+    if (!confirmed) return;
+
     setSaving(true);
     setError("");
     try {
@@ -348,56 +424,94 @@ export function AssetReturnModal({ open, asset, onClose, onSaved, token }) {
   };
 
   return (
-    <ModalShell title="Return Asset" subtitle={`${asset.name} (${asset.assetCode})`} onClose={onClose}>
-      <form onSubmit={submit} className="space-y-4">
-        {current && (
-          <p className="text-xs text-on-surface-variant bg-slate-50 dark:bg-slate-800/60 rounded-lg px-3 py-2">
-            Returning from <span className="font-bold text-on-surface">{current.user?.name || "employee"}</span>.
-          </p>
-        )}
-        <Field label="Return Condition">
-          <input value={condition} onChange={(e) => setCondition(e.target.value)} placeholder="e.g. Good, minor scratches" className={inputClass} />
-        </Field>
-        <Field label="Return Notes">
-          <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className={inputClass} />
-        </Field>
-        {error && <p className="text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-100 rounded-lg px-3 py-2">{error}</p>}
-        <div className="flex flex-wrap justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
-          <button type="button" onClick={onClose} className="px-4 py-2 rounded-full border text-xs font-bold text-slate-600 dark:text-slate-300">Cancel</button>
-          <button type="submit" disabled={saving} className="px-5 py-2 rounded-full bg-emerald-600 text-white text-xs font-bold disabled:opacity-60">
+    <Modal
+      title="Return Asset"
+      subtitle={`${asset.name} (${asset.assetCode})`}
+      icon={<span className="material-symbols-outlined text-[20px]">assignment_return</span>}
+      onClose={onClose}
+      footer={
+        <div className={footerActions}>
+          <button type="button" onClick={onClose} className={secondaryButton}>
+            Cancel
+          </button>
+          <button type="submit" form="asset-return-form" disabled={saving} className={successButton}>
             {saving ? "Returning..." : "Mark as Returned"}
           </button>
         </div>
+      }
+    >
+      <form id="asset-return-form" onSubmit={submit} className="space-y-4">
+        {current && (
+          <p className="rounded-lg bg-surface-container-low px-3 py-2 text-xs text-on-surface-variant">
+            Returning from{" "}
+            <span className="font-bold text-on-surface">{current.user?.name || "employee"}</span>.
+          </p>
+        )}
+        <Field
+          label="Return Condition"
+          name="returnCondition"
+          value={condition}
+          onChange={(e) => setCondition(e.target.value)}
+          placeholder="e.g. Good, minor scratches"
+        />
+        <Field
+          label="Return Notes"
+          name="returnNotes"
+          rows={2}
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          placeholder="Anything to note about the returned asset"
+        />
+        <ErrorBanner message={error} />
       </form>
-    </ModalShell>
+    </Modal>
   );
 }
 
-export function AssetHistoryModal({ open, asset, onClose }) {
+export function AssetHistoryModal({ open, asset, onClose, canDelete = false, onDelete }) {
   if (!open || !asset) return null;
   const current = getActiveAssetAssignment(asset);
   const status = current ? "ASSIGNED" : "RETURNED";
 
   return (
-    <ModalShell
+    <Modal
       title={asset.name}
       subtitle={`${asset.assetCode}${asset.category ? ` · ${asset.category}` : ""}`}
+      icon={<span className="material-symbols-outlined text-[20px]">history</span>}
       onClose={onClose}
-      wide
+      size="lg"
+      footer={
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
+          {canDelete && onDelete ? (
+            <button
+              type="button"
+              onClick={() => onDelete(asset)}
+              className="w-full rounded-full border border-rose-200 px-5 py-2.5 text-sm font-semibold text-rose-600 transition-colors hover:bg-rose-50 cursor-pointer sm:w-auto"
+            >
+              Delete Asset
+            </button>
+          ) : (
+            <span />
+          )}
+          <button type="button" onClick={onClose} className={primaryButton}>
+            Close
+          </button>
+        </div>
+      }
     >
-      <div className="space-y-5">
+      <div className="space-y-4">
         <div className="flex flex-wrap gap-2">
-          <span className={`text-[10px] font-bold uppercase px-2 py-1 rounded-full ${ASSET_STATUS_CLASSES[status] || ""}`}>
+          <span className={`text-[11px] font-bold uppercase px-2.5 py-1 rounded-full ${ASSET_STATUS_CLASSES[status] || ""}`}>
             {formatAssetStatus(status)}
           </span>
           {current && (
-            <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-100">
+            <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-100">
               With {current.user?.name || "employee"}
             </span>
           )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           {[
             ["Category", asset.category || "—"],
             ["Serial Number", asset.serialNumber || "—"],
@@ -405,43 +519,43 @@ export function AssetHistoryModal({ open, asset, onClose }) {
             ["Created By", asset.createdBy?.name || "—"],
             ["Notes", asset.notes || "—"],
           ].map(([label, value]) => (
-            <div key={label} className="rounded-lg bg-slate-50 dark:bg-slate-800/60 px-3 py-2">
-              <p className="text-[9px] font-bold uppercase tracking-widest text-slate-500">{label}</p>
-              <p className="text-xs font-semibold text-on-surface mt-1 break-words">{value}</p>
+            <div key={label} className="rounded-lg bg-surface-container-low px-3 py-2">
+              <p className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">{label}</p>
+              <p className="mt-0.5 text-sm font-semibold text-on-surface break-words">{value}</p>
             </div>
           ))}
         </div>
 
         {asset.description && (
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-1">Description</p>
+            <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Description</p>
             <p className="text-sm text-on-surface-variant whitespace-pre-wrap break-words">{asset.description}</p>
           </div>
         )}
 
         <div>
-          <h3 className="text-sm font-bold text-on-surface mb-2">Assignment History</h3>
+          <h3 className="mb-2 text-sm font-bold text-on-surface">Assignment History</h3>
           {(asset.assignments || []).length === 0 ? (
             <p className="text-xs text-on-surface-variant">This asset has never been assigned.</p>
           ) : (
             <div className="space-y-2">
               {asset.assignments.map((assignment) => (
-                <div key={assignment.id} className="rounded-lg border border-slate-100 dark:border-slate-800 px-3 py-2.5">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                <div key={assignment.id} className="rounded-lg border border-outline-variant/20 px-3 py-2.5">
+                  <div className="flex flex-col justify-between gap-1 sm:flex-row sm:items-center">
                     <p className="text-xs font-bold text-on-surface">
                       {assignment.user?.name || "Employee"}
                       <span className="font-normal text-on-surface-variant"> · {formatRoleLabel(assignment.user?.role)}</span>
                     </p>
-                    <span className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full w-fit ${assignment.returnedAt ? "bg-slate-100 text-slate-600" : "bg-emerald-100 text-emerald-700"}`}>
+                    <span className={`w-fit text-[11px] font-bold uppercase px-2 py-0.5 rounded-full ${assignment.returnedAt ? "bg-surface-container text-on-surface-variant" : "bg-emerald-100 text-emerald-700"}`}>
                       {assignment.returnedAt ? "Returned" : "Current"}
                     </span>
                   </div>
-                  <p className="text-[10px] text-on-surface-variant mt-1">
+                  <p className="mt-1 text-[11px] text-on-surface-variant">
                     Assigned {formatDate(assignment.assignedAt)} by {assignment.assignedBy?.name || "—"}
                     {assignment.returnedAt ? ` · Returned ${formatDate(assignment.returnedAt)}` : ""}
                   </p>
                   {(assignment.notes || assignment.returnCondition || assignment.returnNotes) && (
-                    <p className="text-[10px] text-on-surface-variant mt-1 break-words">
+                    <p className="mt-1 text-[11px] text-on-surface-variant break-words">
                       {[assignment.notes, assignment.returnCondition ? `Condition: ${assignment.returnCondition}` : "", assignment.returnNotes].filter(Boolean).join(" · ")}
                     </p>
                   )}
@@ -450,11 +564,7 @@ export function AssetHistoryModal({ open, asset, onClose }) {
             </div>
           )}
         </div>
-
-        <div className="flex justify-end pt-4 border-t border-slate-100 dark:border-slate-800">
-          <button onClick={onClose} className="px-5 py-2 rounded-full bg-primary text-white text-xs font-bold">Close</button>
-        </div>
       </div>
-    </ModalShell>
+    </Modal>
   );
 }

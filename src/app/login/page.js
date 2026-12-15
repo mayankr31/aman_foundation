@@ -90,7 +90,7 @@ export default function LoginPage() {
 
             <div className="brand-hero">
               <h1 className="brand-headline">Measuring Impact,<br/>Driving Change.</h1>
-              <p className="brand-desc">Access your real-time impact data across Education, Livelihood, and Disaster Relief programs.</p>
+              <p className="brand-desc">Access your real-time impact data across Education and Livelihood programs.</p>
             </div>
 
             <div className="brand-panel__decoration"></div>

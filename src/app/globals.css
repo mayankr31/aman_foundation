@@ -76,6 +76,24 @@ body {
   overflow-x: clip;
 }
 
+/* Consistent dropdown arrow for native selects that don't supply their own
+   custom arrow element. Keeps the arrow pinned inside the right padding and
+   vertically centred across browsers instead of relying on the OS control. */
+select:not(.appearance-none) {
+  appearance: none;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1rem 1rem;
+  padding-right: 2.25rem;
+}
+
+.react-datepicker__month-select,
+.react-datepicker__year-select {
+  background-image: none !important;
+  padding-right: 4px !important;
+}
+
 /* Media should never be able to push the layout wider than its container. */
 img,
 svg,

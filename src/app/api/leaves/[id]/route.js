@@ -15,6 +15,21 @@ import {
 } from "@/lib/leaves";
 import { isProgramStaffRole } from "@/lib/roles";
 
+const REASON_MAX_CHARS = 300;
+const REASON_MAX_WORDS = 50;
+
+function reasonLimitError(reason) {
+  const text = String(reason ?? "").trim();
+  if (text.length > REASON_MAX_CHARS) {
+    return `Leave reason must be ${REASON_MAX_CHARS} characters or fewer`;
+  }
+  const words = text ? text.split(/\s+/).filter(Boolean).length : 0;
+  if (words > REASON_MAX_WORDS) {
+    return `Leave reason must be ${REASON_MAX_WORDS} words or fewer`;
+  }
+  return null;
+}
+
 
 async function isPmTeamMember(managerUser, targetUserId) {
   if (managerUser.id === targetUserId) return true;
@@ -71,6 +86,12 @@ export async function PUT(req, { params }) {
 
     const { id } = await params;
     const body = await req.json();
+    if (body.reason !== undefined) {
+      const reasonError = reasonLimitError(body.reason);
+      if (reasonError) {
+        return NextResponse.json({ error: reasonError }, { status: 400 });
+      }
+    }
 
     const existing = await prisma.leave.findUnique({
       where: { id },

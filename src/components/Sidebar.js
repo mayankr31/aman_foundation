@@ -418,19 +418,6 @@ export default function Sidebar({ isOpen, onClose, collapsed = false, onToggleCo
 
           {/* Fellow Workspace removed, now accessed via Dashboard Modal */}
 
-          {/* Disaster Relief */}
-          {can("disaster-relief") && (
-            <Link
-              href="/disaster-relief"
-              className={navItemClass(pathname === "/disaster-relief")}
-              onClick={onClose}
-              title="Disaster Relief"
-            >
-              <span className="material-symbols-outlined">emergency</span>
-              <span className={labelClass}>Disaster Relief</span>
-            </Link>
-          )}
-
           {/* HR pages: employees, attendance and leave requests are each
               exposed only when the user has that page permission. */}
           {getHrPageLinks(can).map((link) => (

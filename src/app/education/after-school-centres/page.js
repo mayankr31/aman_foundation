@@ -2,25 +2,48 @@
  
 import Link from "next/link";
 import { useState, useEffect, useMemo } from "react";
+import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/useAuth";
 import { useToast } from "@/context/ToastContext";
 import { extractMapEmbedUrl, isValidMapEmbedUrl } from "@/lib/mapUrl";
 import { toMobileInput, toPersonNameInput, digitsOnly } from "@/lib/validation";
-import ConfirmDeleteModal from "@/components/ConfirmDeleteModal";
+import Modal from "@/components/ui/Modal";
+import Pagination from "@/components/ui/Pagination";
+import SearchableSelect from "@/components/ui/SearchableSelect";
 import usePagination from "@/lib/usePagination";
+
+const EMPTY_CENTRE_FORM = {
+  name: "",
+  coordinatorName: "",
+  email: "",
+  phone: "",
+  address: "",
+  location: "",
+  mapUrl: "",
+  totalStudents: "",
+  totalTeachers: "",
+};
+
 function InputField({ label, name, value, onChange, type = "text", required = false, options, error, hint, transform, ...rest }) {
-  const inputClasses = `px-3 py-2 border rounded-lg bg-surface text-on-surface text-sm focus:outline-none focus:border-primary ${error ? "border-error" : "border-outline-variant"}`;
+  const inputClasses = `w-full px-3 py-2 border rounded-lg bg-surface text-on-surface text-sm focus:outline-none focus:border-primary ${error ? "border-error" : "border-outline-variant"}`;
   const handleChange = (event) => {
     if (!transform) return onChange(event);
     onChange({ target: { name, value: transform(event.target.value) } });
   };
   return (
     <div className="flex flex-col gap-1">
-      <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">{label}{required && <span className="text-error ml-0.5">*</span>}</label>
+      <label className="text-[11px] font-semibold text-on-surface-variant uppercase tracking-wide">{label}{required && <span className="text-error ml-0.5">*</span>}</label>
       {options ? (
-        <select name={name} value={value} onChange={handleChange} aria-invalid={Boolean(error)} className={inputClasses} {...rest}>
-          {options.map(o => <option key={o} value={o}>{o}</option>)}
-        </select>
+        <div className="relative">
+          <select name={name} value={value} onChange={handleChange} required={required} aria-invalid={Boolean(error)} className={`${inputClasses} appearance-none pr-9 cursor-pointer`} {...rest}>
+            {options.map((o) => {
+              const optValue = typeof o === "string" ? o : o.value;
+              const optLabel = typeof o === "string" ? o : o.label;
+              return <option key={optValue} value={optValue}>{optLabel}</option>;
+            })}
+          </select>
+          <span className="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-[18px] text-on-surface-variant pointer-events-none">expand_more</span>
+        </div>
       ) : (
         <input type={type} name={name} value={value} onChange={handleChange} required={required} aria-invalid={Boolean(error)} className={inputClasses} {...rest} />
       )}
@@ -30,45 +53,40 @@ function InputField({ label, name, value, onChange, type = "text", required = fa
   );
 }
 
-function Modal({ title, onClose, children }) {
+function SortHeader({ label, column, sort, onSort, className = "" }) {
+  const active = sort.key === column;
   return (
-    <div className="fixed inset-0 bg-black/60 z-[200] flex items-center justify-center p-4 backdrop-blur-sm">
-      <div className="bg-surface-container-lowest rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
-        <div className="flex justify-between items-center p-6 border-b border-outline-variant/20 sticky top-0 bg-surface-container-lowest z-10">
-          <h3 className="text-lg font-bold font-headline text-on-surface">{title}</h3>
-          <button onClick={onClose} className="p-1.5 hover:bg-surface-container rounded-full transition-colors cursor-pointer">
-            <span className="material-symbols-outlined text-on-surface-variant">close</span>
-          </button>
-        </div>
-        <div className="p-6">{children}</div>
-      </div>
-    </div>
+    <th
+      scope="col"
+      aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}
+      className={`px-3 py-3 text-left font-semibold ${className}`}
+    >
+      <button
+        type="button"
+        onClick={() => onSort(column)}
+        className={`inline-flex items-center gap-1 uppercase tracking-wider transition-colors cursor-pointer hover:text-primary ${active ? "text-primary" : ""}`}
+      >
+        <span>{label}</span>
+        <span className="material-symbols-outlined text-[14px]">
+          {active ? (sort.dir === "asc" ? "arrow_upward" : "arrow_downward") : "unfold_more"}
+        </span>
+      </button>
+    </th>
   );
 }
 
 export default function AfterSchoolCentresModule() {
-  const { token, canDeleteRecords, can } = useAuth();
+  const router = useRouter();
+  const { token, can } = useAuth();
   const toast = useToast();
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedLocation, setSelectedLocation] = useState("All");
   const [showAddModal, setShowAddModal] = useState(false);
   const [centres, setCentres] = useState([]);
-  const [deleteTarget, setDeleteTarget] = useState(null);
-  const [deleting, setDeleting] = useState(false);
- 
-  // Form states
-  const initialAddForm = {
-    name: "",
-    coordinatorName: "",
-    email: "",
-    phone: "",
-    address: "",
-    location: "",
-    status: "Active",
-    mapUrl: "",
-    totalStudents: "",
-    totalTeachers: "",
-  };
-  const [addForm, setAddForm] = useState(initialAddForm);
+  const [saving, setSaving] = useState(false);
+  const [sort, setSort] = useState({ key: "name", dir: "asc" });
+
+  const [addForm, setAddForm] = useState(EMPTY_CENTRE_FORM);
 
   useEffect(() => {
     async function loadCentres() {
@@ -89,10 +107,27 @@ export default function AfterSchoolCentresModule() {
  
   const handleAddCentre = async (e) => {
     e.preventDefault();
-    if (!addForm.name || !addForm.location) {
-      toast.error("Centre Name and Location are required.");
+    const requiredFields = [
+      [addForm.name, "Centre Name is required."],
+      [addForm.coordinatorName, "Coordinator Name is required."],
+      [addForm.phone, "Phone is required."],
+      [addForm.location, "Location / City is required."],
+      [addForm.address, "Address is required."],
+      [addForm.mapUrl, "Google Maps embed URL is required."],
+      [addForm.totalStudents, "Total Students is required."],
+      [addForm.totalTeachers, "Total Teachers is required."],
+    ];
+    for (const [value, message] of requiredFields) {
+      if (!String(value || "").trim()) {
+        toast.error(message);
+        return;
+      }
+    }
+    if (!isValidMapEmbedUrl(addForm.mapUrl)) {
+      toast.error("Enter a valid Google Maps embed URL or iframe code.");
       return;
     }
+    setSaving(true);
 
     try {
       const res = await fetch("/api/after-school-centres", {
@@ -101,7 +136,14 @@ export default function AfterSchoolCentresModule() {
           "Content-Type": "application/json",
           ...(token ? { Authorization: `Bearer ${token}` } : {})
         },
-        body: JSON.stringify(addForm)
+        body: JSON.stringify({
+          ...addForm,
+          name: addForm.name.trim(),
+          coordinatorName: addForm.coordinatorName.trim(),
+          location: addForm.location.trim(),
+          address: addForm.address.trim(),
+          mapUrl: extractMapEmbedUrl(addForm.mapUrl),
+        })
       });
       const json = await res.json();
       if (json.success) {
@@ -110,7 +152,7 @@ export default function AfterSchoolCentresModule() {
         });
         const loadJson = await loadRes.json();
         if (loadJson.success) setCentres(loadJson.data);
-        setAddForm(initialAddForm);
+        setAddForm(EMPTY_CENTRE_FORM);
         setShowAddModal(false);
         toast.success("After school centre added successfully");
       } else {
@@ -119,45 +161,24 @@ export default function AfterSchoolCentresModule() {
     } catch (err) {
       console.error("Failed to add centre:", err);
       toast.error("Failed to add centre. Please try again.");
-    }
-  };
-
-  const handleDeleteCentre = async () => {
-    if (!deleteTarget || deleting) return;
-    setDeleting(true);
-    try {
-      const res = await fetch(`/api/after-school-centres/${deleteTarget.id}`, {
-        method: "DELETE",
-        headers: token ? { Authorization: `Bearer ${token}` } : {}
-      });
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        throw new Error(json.error || "Failed to delete centre");
-      }
-      setCentres((prev) => prev.filter((c) => c.id !== deleteTarget.id));
-      setDeleteTarget(null);
-      toast.success("After school centre deleted successfully");
-    } catch (err) {
-      toast.error(err.message || "Failed to delete centre");
     } finally {
-      setDeleting(false);
+      setSaving(false);
     }
   };
 
   const handleExport = async () => {
-    if (centres.length === 0) {
+    if (sortedCentres.length === 0) {
       toast.info("No centre records to export.");
       return;
     }
 
-    const rows = centres.map((c) => ({
+    const rows = sortedCentres.map((c) => ({
       "Centre Name": c.name,
       "Coordinator Name": c.coordinatorName || "",
       "Email": c.email || "",
       "Phone": c.phone || "",
       "Location": c.location || "",
       "Address": c.address || "",
-      "Status": c.status || "",
       "Aman Students": c.enrolled ?? 0,
       "Centre Students": c.totalStudents ?? "",
       "Total Teachers": c.totalTeachers ?? "",
@@ -179,8 +200,6 @@ export default function AfterSchoolCentresModule() {
     }
   };
 
-  const [selectedLocation, setSelectedLocation] = useState("All");
-
   const locationOptions = useMemo(() => {
     const values = centres
       .map((centre) => (centre.location || "").split(",")[0].trim())
@@ -188,343 +207,308 @@ export default function AfterSchoolCentresModule() {
     return [...new Set(values)].sort((a, b) => a.localeCompare(b));
   }, [centres]);
 
-  const filteredCentres = centres.filter((c) => {
-    const matchesSearch =
-      c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      c.location.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesLocation =
-      selectedLocation === "All" ||
-      c.location.toLowerCase().startsWith(selectedLocation.toLowerCase());
-    return matchesSearch && matchesLocation;
-  });
+  const locationSelectOptions = useMemo(
+    () => [{ value: "All", label: "All Locations" }, ...locationOptions.map((loc) => ({ value: loc, label: loc }))],
+    [locationOptions]
+  );
+
+  const filteredCentres = useMemo(() => {
+    const term = searchQuery.trim().toLowerCase();
+    return centres.filter((c) => {
+      const locationValue = (c.location || "").toLowerCase();
+      const matchesSearch =
+        !term ||
+        (c.name || "").toLowerCase().includes(term) ||
+        (c.coordinatorName || "").toLowerCase().includes(term) ||
+        locationValue.includes(term);
+      const matchesLocation =
+        selectedLocation === "All" ||
+        locationValue.startsWith(selectedLocation.toLowerCase());
+      return matchesSearch && matchesLocation;
+    });
+  }, [centres, searchQuery, selectedLocation]);
+
+  const sortedCentres = (() => {
+    const factor = sort.dir === "asc" ? 1 : -1;
+    const valueFor = (centre) => {
+      switch (sort.key) {
+        case "coordinator": return (centre.coordinatorName || "").toLowerCase();
+        case "location": return (centre.location || "").toLowerCase();
+        case "students": return Number(centre.enrolled ?? 0);
+        case "programs": return Number(centre.programs ?? 0);
+        default: return (centre.name || "").toLowerCase();
+      }
+    };
+    return [...filteredCentres].sort((a, b) => {
+      const av = valueFor(a);
+      const bv = valueFor(b);
+      if (typeof av === "number" && typeof bv === "number") {
+        return (av - bv) * factor || (a.name || "").localeCompare(b.name || "");
+      }
+      return String(av).localeCompare(String(bv)) * factor;
+    });
+  })();
 
   const {
     pageItems: paginatedCentres,
     currentPage,
     setCurrentPage,
-    totalPages,
-  } = usePagination(filteredCentres, 9, { pageParam: "page" });
+  } = usePagination(sortedCentres, 10, { pageParam: "page" });
+
+  const toggleSort = (key) => {
+    setSort((prev) => (prev.key === key ? { key, dir: prev.dir === "asc" ? "desc" : "asc" } : { key, dir: "asc" }));
+    setCurrentPage(1);
+  };
 
   return (
-    <div className="p-6 md:p-10 pb-24 max-w-[1600px] mx-auto w-full">
-      {/* Editorial Header */}
+    <div className="p-4 sm:p-6 md:p-8 pb-24 max-w-[1600px] mx-auto w-full">
       <Link
         href="/education"
-        className="flex items-center gap-2 text-slate-500 hover:text-teal-600 transition-colors mb-4 group w-fit"
+        className="flex items-center gap-2 text-slate-500 hover:text-teal-600 transition-colors mb-3 group w-fit"
       >
         <span className="material-symbols-outlined text-sm group-hover:-translate-x-1 transition-transform tracking-normal">
           arrow_back
         </span>
-        <span className="text-[10px] font-bold uppercase tracking-widest">
+        <span className="text-[11px] font-bold uppercase tracking-widest">
           Back to Education Hub
         </span>
       </Link>
-      <div className="flex flex-col gap-10">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-        <div>
-          <h2 className="page-title text-on-surface">
-            After School Centres Directory
-          </h2>
-          <p className="page-description mt-2">
-            Monitoring after school centre profiles, program participation, and geographic impact across targeted regions.
-          </p>
-        </div>
-      </div>
-      {/* Summary Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-surface-container-low rounded-[1rem] p-6 border border-outline-variant/10">
-          <div className="flex items-center gap-2 mb-2">
-            <span className="material-symbols-outlined text-primary text-[20px]">school</span>
-            <p className="font-label text-[0.65rem] uppercase tracking-[0.05em] text-on-surface-variant">Total Centres</p>
-          </div>
-          <p className="stat-value text-on-surface">{centres.length}</p>
-        </div>
-        <div className="bg-surface-container-low rounded-[1rem] p-6 border border-outline-variant/10">
-          <div className="flex items-center gap-2 mb-2">
-            <span className="material-symbols-outlined text-primary text-[20px]">groups</span>
-            <p className="font-label text-[0.65rem] uppercase tracking-[0.05em] text-on-surface-variant">Aman Students</p>
-          </div>
-          <p className="stat-value text-primary">
-            {centres.reduce((acc, c) => acc + (c.enrolled ?? 0), 0).toLocaleString()}
-          </p>
-        </div>
-        <div className="bg-surface-container-low rounded-[1rem] p-6 border border-outline-variant/10">
-          <div className="flex items-center gap-2 mb-2">
-            <span className="material-symbols-outlined text-primary text-[20px]">campaign</span>
-            <p className="font-label text-[0.65rem] uppercase tracking-[0.05em] text-on-surface-variant">Total Programs</p>
-          </div>
-          <p className="stat-value text-on-surface">
-            {centres.reduce((acc, c) => acc + (c.programs ?? 0), 0)}
-          </p>
-        </div>
-        <div className="bg-surface-container-low rounded-[1rem] p-6 border border-outline-variant/10">
-          <div className="flex items-center gap-2 mb-2">
-            <span className="material-symbols-outlined text-primary text-[20px]">check_circle</span>
-            <p className="font-label text-[0.65rem] uppercase tracking-[0.05em] text-on-surface-variant">Active Centres</p>
-          </div>
-          <p className="stat-value text-on-surface">
-            {centres.filter((c) => c.status === "Active").length}
-          </p>
-        </div>
-      </div>
 
-      {/* Toolbar: Search & Action Buttons */}
-      <div className="flex flex-col md:flex-row items-center justify-between gap-6 bg-surface-container-low p-5 rounded-2xl border border-outline-variant/10">
-        <div className="relative w-full md:w-80">
-          <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none">
-            search
-          </span>
-          <input
-            className="w-full pl-11 pr-4 py-2.5 bg-surface-container rounded-full border border-outline-variant/20 focus:outline-none focus:ring-2 focus:ring-primary text-sm placeholder-on-surface-variant/70 transition-shadow"
-            placeholder="Search centres..."
-            type="text"
-            value={searchQuery}
-            onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
+      <div className="flex flex-col gap-5">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div>
+            <h2 className="page-title text-on-surface">After School Centres</h2>
+            <p className="page-description mt-1">
+              Monitoring after school centre profiles, program participation, and geographic impact across targeted regions.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              onClick={handleExport}
+              className="px-4 py-2 rounded-full bg-surface-container hover:bg-surface-container-high transition-colors text-on-surface font-label text-xs uppercase tracking-widest flex items-center justify-center gap-2 cursor-pointer border border-outline-variant/10"
+            >
+              <span className="material-symbols-outlined text-[18px]">download</span>
+              <span className="whitespace-nowrap">Export</span>
+            </button>
+            {can("education-after-school-centres", "WRITE") && (
+              <button
+                onClick={() => setShowAddModal(true)}
+                className="px-4 py-2 rounded-full bg-primary text-on-primary hover:opacity-90 transition-opacity font-label text-xs uppercase tracking-widest flex items-center justify-center gap-2 shadow-[0_8px_24px_-10px_rgba(0,104,87,0.4)] cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[18px]">add</span>
+                <span className="whitespace-nowrap">Add Centre</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Compact summary row */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="bg-surface-container-low rounded-lg px-4 py-3 border border-outline-variant/10">
+            <p className="font-label text-[11px] uppercase tracking-wide text-on-surface-variant flex items-center gap-1.5">
+              <span className="material-symbols-outlined text-primary text-[16px]">meeting_room</span>
+              Total Centres
+            </p>
+            <p className="stat-value text-on-surface mt-1">{centres.length}</p>
+          </div>
+          <div className="bg-surface-container-low rounded-lg px-4 py-3 border border-outline-variant/10">
+            <p className="font-label text-[11px] uppercase tracking-wide text-on-surface-variant flex items-center gap-1.5">
+              <span className="material-symbols-outlined text-primary text-[16px]">groups</span>
+              Aman Students
+            </p>
+            <p className="stat-value text-primary mt-1">
+              {centres.reduce((acc, c) => acc + (c.enrolled ?? 0), 0).toLocaleString()}
+            </p>
+          </div>
+          <div className="bg-surface-container-low rounded-lg px-4 py-3 border border-outline-variant/10">
+            <p className="font-label text-[11px] uppercase tracking-wide text-on-surface-variant flex items-center gap-1.5">
+              <span className="material-symbols-outlined text-primary text-[16px]">campaign</span>
+              Total Programs
+            </p>
+            <p className="stat-value text-on-surface mt-1">
+              {centres.reduce((acc, c) => acc + (c.programs ?? 0), 0)}
+            </p>
+          </div>
+          <div className="bg-surface-container-low rounded-lg px-4 py-3 border border-outline-variant/10">
+            <p className="font-label text-[11px] uppercase tracking-wide text-on-surface-variant flex items-center gap-1.5">
+              <span className="material-symbols-outlined text-primary text-[16px]">badge</span>
+              Total Teachers
+            </p>
+            <p className="stat-value text-on-surface mt-1">
+              {centres.reduce((acc, c) => acc + (Number(c.totalTeachers) || 0), 0).toLocaleString()}
+            </p>
+          </div>
+        </div>
+
+        {/* Table section */}
+        <div className="bg-surface-container-lowest rounded-xl border border-outline-variant/10 shadow-ambient overflow-hidden">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 border-b border-surface-container">
+            <div className="flex flex-1 flex-col sm:flex-row gap-2 sm:items-center">
+              <div className="relative w-full sm:max-w-xs">
+                <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none text-[18px]">
+                  search
+                </span>
+                <input
+                  className="w-full pl-9 pr-4 py-2 bg-surface-container rounded-full border border-outline-variant/20 focus:outline-none focus:ring-2 focus:ring-primary text-sm placeholder-on-surface-variant/70 transition-shadow"
+                  placeholder="Search centres or coordinators..."
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
+                />
+              </div>
+              <SearchableSelect
+                value={selectedLocation}
+                onChange={(value) => { setSelectedLocation(value); setCurrentPage(1); }}
+                options={locationSelectOptions}
+                placeholder="All Locations"
+                searchPlaceholder="Search locations..."
+                emptyText="No locations found"
+                className="w-full sm:w-52"
+                buttonClassName="rounded-full bg-surface-container border-outline-variant/20 px-4 py-2 text-sm"
+                ariaLabel="Filter by location"
+              />
+            </div>
+            <p className="text-[11px] uppercase tracking-wide text-on-surface-variant whitespace-nowrap">
+              {filteredCentres.length} of {centres.length} centres
+            </p>
+          </div>
+
+          <div
+            className="w-full overflow-x-auto"
+            data-list-page-param="page"
+            data-list-detail-prefix="/education/after-school-centres/"
+          >
+            <table className="mobile-card-table w-full min-w-[880px] text-left border-collapse font-sans">
+              <thead>
+                <tr className="bg-surface-container-low/60 text-[11px] uppercase tracking-wider text-on-surface-variant border-b border-surface-container">
+                  <SortHeader label="Centre" column="name" sort={sort} onSort={toggleSort} className="pl-4" />
+                  <SortHeader label="Coordinator" column="coordinator" sort={sort} onSort={toggleSort} />
+                  <SortHeader label="Location / District" column="location" sort={sort} onSort={toggleSort} />
+                  <SortHeader label="Students" column="students" sort={sort} onSort={toggleSort} />
+                  <SortHeader label="Programs" column="programs" sort={sort} onSort={toggleSort} />
+                  <th scope="col" className="px-3 py-3 pr-4 text-right font-semibold">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="text-sm">
+                {paginatedCentres.map((c) => {
+                  const detailHref = `/education/after-school-centres/${c.id}`;
+                  return (
+                  <tr
+                    key={c.id}
+                    data-list-item-key={c.id}
+                    onClick={() => router.push(detailHref)}
+                    className="border-b border-surface-container-low last:border-none hover:bg-surface-container-low/50 transition-colors cursor-pointer"
+                  >
+                    <td data-label="" className="px-3 py-2.5 pl-4">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-9 h-9 rounded-lg bg-surface-container overflow-hidden shrink-0 flex items-center justify-center">
+                          {c.img ? (
+                            <img alt={c.name} className="w-full h-full object-cover" src={c.img} />
+                          ) : (
+                            <span className="material-symbols-outlined text-on-surface-variant text-[18px]">meeting_room</span>
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <Link href={detailHref} onClick={(e) => e.stopPropagation()} className="font-semibold text-on-surface hover:text-primary transition-colors break-words">
+                            {c.name}
+                          </Link>
+                          {c.email && <p className="text-[11px] text-on-surface-variant truncate max-w-[220px]">{c.email}</p>}
+                        </div>
+                      </div>
+                    </td>
+                    <td data-label="Coordinator" className="px-3 py-2.5 text-on-surface break-words">{c.coordinatorName || "—"}</td>
+                    <td data-label="Location" className="px-3 py-2.5 text-on-surface break-words">{c.location || "—"}</td>
+                    <td data-label="Students" className="px-3 py-2.5 whitespace-nowrap">
+                      <span className="font-semibold text-on-surface">{c.enrolled ?? 0}</span>
+                      <span className="text-[11px] text-on-surface-variant"> / {c.totalStudents ?? "—"}</span>
+                    </td>
+                    <td data-label="Programs" className="px-3 py-2.5 text-on-surface">{c.programs ?? 0}</td>
+                    <td data-label="Actions" className="px-3 py-2.5 pr-4">
+                      <div className="flex items-center justify-end gap-1">
+                        <Link
+                          href={detailHref}
+                          onClick={(e) => e.stopPropagation()}
+                          className="inline-flex items-center gap-1 text-primary hover:bg-primary/5 px-2 py-1 rounded-full text-[11px] font-bold transition-colors"
+                        >
+                          View
+                          <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
+                        </Link>
+                      </div>
+                    </td>
+                  </tr>
+                  );
+                })}
+                {filteredCentres.length === 0 && (
+                  <tr>
+                    <td colSpan="6" className="text-center py-10 text-sm text-on-surface-variant">
+                      No partner centres match your search.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          <Pagination
+            currentPage={currentPage}
+            totalItems={sortedCentres.length}
+            itemsPerPage={10}
+            onPageChange={setCurrentPage}
           />
         </div>
-        <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
-          <button
-            onClick={handleExport}
-            className="flex-1 md:flex-none px-4 py-2 rounded-full bg-surface-container hover:bg-surface-container-high transition-colors text-on-surface font-label text-sm uppercase tracking-widest flex items-center justify-center gap-2 cursor-pointer border border-outline-variant/10"
-          >
-            <span className="material-symbols-outlined text-[18px]">download</span>
-            <span className="whitespace-nowrap">Export Data</span>
-          </button>
-          {can("education-after-school-centres", "WRITE") && (
-          <button
-            onClick={() => setShowAddModal(true)}
-            className="flex-1 md:flex-none px-4 py-2 rounded-full bg-primary text-on-primary hover:opacity-90 transition-opacity font-label text-sm uppercase tracking-widest flex items-center justify-center gap-2 shadow-[0_8px_24px_-10px_rgba(0,104,87,0.4)] cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-[18px]">add</span>
-            <span className="whitespace-nowrap">Add Centre</span>
-          </button>
-          )}
-        </div>
-      </div>
-
-      {/* Centre Profile Cards Section */}
-      <div className="mt-4">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 mb-8 border-b border-surface-variant/20 pb-4">
-          <div>
-            <h3 className="section-title text-on-surface">Featured Profiles</h3>
-            <p className="text-xs text-on-surface-variant mt-1 font-body">Showing {filteredCentres.length} partner centres</p>
-          </div>
-          
-          {/* Premium Location Dropdown */}
-          <div className="relative min-w-[220px] w-full sm:w-auto">
-            <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none text-[18px]">
-              location_on
-            </span>
-            <select
-              value={selectedLocation}
-              onChange={(e) => { setSelectedLocation(e.target.value); setCurrentPage(1); }}
-              className="w-full pl-11 pr-10 py-2.5 bg-surface-container rounded-full border border-outline-variant/20 focus:outline-none focus:ring-2 focus:ring-primary text-xs font-label uppercase tracking-widest text-on-surface appearance-none cursor-pointer transition-shadow"
-            >
-              <option value="All">All Locations</option>
-              {locationOptions.map((loc) => (
-                <option key={loc} value={loc}>{loc}</option>
-              ))}
-            </select>
-            <span className="material-symbols-outlined absolute right-4 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none text-[18px]">
-              keyboard_arrow_down
-            </span>
-          </div>
-        </div>
-        <div
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
-          data-list-page-param="page"
-          data-list-detail-prefix="/education/after-school-centres/"
-        >
-          {paginatedCentres.map((c, index) => (
-            <div
-              key={c.id || index}
-              className="bg-surface-container-lowest p-6 rounded-[1rem] hover:shadow-[0_8px_24px_-10px_rgba(0,104,87,0.08)] transition-all duration-300 flex flex-col group"
-            >
-              <Link
-                href={`/education/after-school-centres/${c.id}`}
-                data-list-item-key={c.id}
-                className="flex flex-col flex-1 cursor-pointer"
-              >
-              <div className="flex items-start justify-between mb-6">
-                <div className="flex gap-4">
-                  <div className="w-12 h-12 rounded-xl bg-surface-container overflow-hidden shrink-0 flex items-center justify-center">
-                    {c.img ? (
-                      <img alt={c.name} className="w-full h-full object-cover" src={c.img} />
-                    ) : (
-                      <span className="material-symbols-outlined text-on-surface-variant">meeting_room</span>
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <h4 className="font-headline text-lg text-on-surface leading-tight group-hover:text-primary transition-colors break-words">
-                      {c.name}
-                    </h4>
-                    <p className="font-body text-sm text-on-surface-variant flex items-center gap-1 mt-1 break-words">
-                      <span className="material-symbols-outlined text-[14px] shrink-0">location_on</span>{" "}
-                      {c.location}
-                    </p>
-                  </div>
-                </div>
-                <span
-                  className={`px-2.5 py-1 rounded-full font-label text-[0.65rem] uppercase tracking-widest ${
-                    c.status === "Active"
-                      ? "bg-primary-fixed text-on-primary-fixed"
-                      : "bg-surface-container-high text-on-surface-variant"
-                  }`}
-                >
-                  {c.status}
-                </span>
-              </div>
-              <div className="grid grid-cols-2 gap-4 mb-6 pt-4 border-t border-surface-variant">
-                <div>
-                  <p className="font-label text-[0.65rem] uppercase tracking-[0.05em] text-on-surface-variant mb-1">
-                    Aman Students
-                  </p>
-                  <p className="font-headline text-xl text-on-surface">{c.enrolled ?? 0}</p>
-                </div>
-                <div>
-                  <p className="font-label text-[0.65rem] uppercase tracking-[0.05em] text-on-surface-variant mb-1">
-                    Centre Students
-                  </p>
-                  <p className="font-headline text-xl text-on-surface">{c.totalStudents ?? "—"}</p>
-                </div>
-                <div>
-                  <p className="font-label text-[0.65rem] uppercase tracking-[0.05em] text-on-surface-variant mb-1">
-                    Teachers
-                  </p>
-                  <p className="font-headline text-xl text-on-surface">{c.totalTeachers ?? "—"}</p>
-                </div>
-                <div>
-                  <p className="font-label text-[0.65rem] uppercase tracking-[0.05em] text-on-surface-variant mb-1">
-                    Programs
-                  </p>
-                  <p className="font-headline text-xl text-on-surface">{c.programs}</p>
-                </div>
-              </div>
-              </Link>
-              {canDeleteRecords && (
-                <div className="mt-4 flex justify-end border-t border-surface-variant/60 pt-3">
-                  <button
-                    type="button"
-                    onClick={() => setDeleteTarget(c)}
-                    className="text-error text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1 hover:opacity-80 transition-opacity cursor-pointer"
-                  >
-                    <span className="material-symbols-outlined text-[16px]">delete</span>
-                    Delete
-                  </button>
-                </div>
-              )}
-            </div>
-          ))}
-          {filteredCentres.length === 0 && (
-            <p className="text-center col-span-full py-12 text-sm text-on-surface-variant">
-              No partner centres match your search query.
-            </p>
-          )}
-        </div>
-
-        {/* Pagination */}
-        {totalPages > 1 && (
-          <div className="mt-8 flex flex-wrap justify-center items-center gap-2 font-sans">
-            <button
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              disabled={currentPage === 1}
-              className="px-4 py-2 rounded-lg border border-outline-variant text-sm font-semibold text-on-surface hover:bg-surface-container-low transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-            >
-              Prev
-            </button>
-            <div className="hidden sm:flex items-center gap-1 mx-2">
-              {(() => {
-                const pages = [];
-                if (totalPages <= 5) {
-                  for (let i = 1; i <= totalPages; i++) pages.push(i);
-                } else {
-                  if (currentPage <= 3) {
-                    pages.push(1, 2, 3, '...', totalPages);
-                  } else if (currentPage >= totalPages - 2) {
-                    pages.push(1, '...', totalPages - 2, totalPages - 1, totalPages);
-                  } else {
-                    pages.push(1, '...', currentPage, '...', totalPages);
-                  }
-                }
-                return pages.map((page, index) => (
-                  <button
-                    key={index}
-                    onClick={() => typeof page === 'number' && setCurrentPage(page)}
-                    disabled={page === '...'}
-                    className={`w-8 h-8 flex items-center justify-center rounded-lg text-sm font-semibold transition-colors ${
-                      page === currentPage
-                        ? 'bg-primary text-white shadow-sm'
-                        : page === '...'
-                        ? 'text-on-surface-variant cursor-default'
-                        : 'text-on-surface hover:bg-surface-container-high cursor-pointer'
-                    }`}
-                  >
-                    {page}
-                  </button>
-                ));
-              })()}
-            </div>
-            <span className="sm:hidden text-xs font-semibold text-on-surface-variant px-1">
-              Page {currentPage} of {totalPages}
-            </span>
-            <button
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              disabled={currentPage === totalPages}
-              className="px-4 py-2 rounded-lg border border-outline-variant text-sm font-semibold text-on-surface hover:bg-surface-container-low transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-            >
-              Next
-            </button>
-          </div>
-        )}
       </div>
 
       {/* Add Centre Modal */}
       {showAddModal && (
-        <Modal title="Add New Partner Centre" onClose={() => setShowAddModal(false)}>
-          <form onSubmit={handleAddCentre} className="space-y-4">
+        <Modal
+          title="Add New Partner Centre"
+          subtitle="All fields are required except email."
+          onClose={() => setShowAddModal(false)}
+          footer={
+            <div className="flex justify-end gap-3">
+              <button type="button" onClick={() => setShowAddModal(false)} disabled={saving} className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer text-sm disabled:opacity-50">Close</button>
+              <button type="submit" form="add-centre-form" disabled={saving} className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:opacity-90 transition-opacity cursor-pointer text-sm disabled:opacity-50">
+                {saving ? "Adding..." : "Add Centre"}
+              </button>
+            </div>
+          }
+        >
+          <form id="add-centre-form" onSubmit={handleAddCentre} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <InputField label="Centre Name" name="name" value={addForm.name} onChange={e => setAddForm(f => ({ ...f, name: e.target.value }))} required />
-              <InputField label="Coordinator Name" name="coordinatorName" value={addForm.coordinatorName} onChange={e => setAddForm(f => ({ ...f, coordinatorName: e.target.value }))} transform={toPersonNameInput} maxLength={60} />
+              <InputField label="Coordinator Name" name="coordinatorName" value={addForm.coordinatorName} onChange={e => setAddForm(f => ({ ...f, coordinatorName: e.target.value }))} transform={toPersonNameInput} maxLength={60} required />
               <InputField label="Email" name="email" type="email" value={addForm.email} onChange={e => setAddForm(f => ({ ...f, email: e.target.value }))} autoComplete="email" />
-              <InputField label="Phone" name="phone" value={addForm.phone} onChange={e => setAddForm(f => ({ ...f, phone: e.target.value }))} type="tel" transform={toMobileInput} inputMode="numeric" maxLength={10} pattern="[0-9]{10}" title="Enter exactly 10 digits, without +91 or spaces." hint="10 digits, numbers only (no +91)." />
+              <InputField label="Phone" name="phone" value={addForm.phone} onChange={e => setAddForm(f => ({ ...f, phone: e.target.value }))} type="tel" transform={toMobileInput} inputMode="numeric" maxLength={10} pattern="[0-9]{10}" title="Enter exactly 10 digits, without +91 or spaces." hint="10 digits, numbers only (no +91)." required />
               <InputField label="Location/City" name="location" value={addForm.location} onChange={e => setAddForm(f => ({ ...f, location: e.target.value }))} required />
-              <InputField label="Status" name="status" value={addForm.status} onChange={e => setAddForm(f => ({ ...f, status: e.target.value }))} options={["Active", "Inactive", "Under Review"]} />
-              <InputField label="Total Students (Centre)" name="totalStudents" value={addForm.totalStudents} onChange={e => setAddForm(f => ({ ...f, totalStudents: e.target.value }))} inputMode="numeric" maxLength={6} transform={digitsOnly} hint="Full centre strength, including students outside Aman Foundation." />
-              <InputField label="Total Teachers" name="totalTeachers" value={addForm.totalTeachers} onChange={e => setAddForm(f => ({ ...f, totalTeachers: e.target.value }))} inputMode="numeric" maxLength={5} transform={digitsOnly} />
+              <InputField label="Total Students (Centre)" name="totalStudents" value={addForm.totalStudents} onChange={e => setAddForm(f => ({ ...f, totalStudents: e.target.value }))} inputMode="numeric" maxLength={6} transform={digitsOnly} hint="Full centre strength, including students outside Aman Foundation." required />
+              <InputField label="Total Teachers" name="totalTeachers" value={addForm.totalTeachers} onChange={e => setAddForm(f => ({ ...f, totalTeachers: e.target.value }))} inputMode="numeric" maxLength={5} transform={digitsOnly} required />
             </div>
             <div className="flex flex-col gap-1">
-              <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">Address</label>
-              <textarea value={addForm.address} onChange={e => setAddForm(f => ({ ...f, address: e.target.value }))} rows="2"
+              <label className="text-[11px] font-semibold text-on-surface-variant uppercase tracking-wide">
+                Address
+                <span className="text-error ml-0.5">*</span>
+              </label>
+              <textarea value={addForm.address} onChange={e => setAddForm(f => ({ ...f, address: e.target.value }))} rows="2" required
                 className="px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface text-sm focus:outline-none focus:border-primary resize-none" />
             </div>
             <div className="flex flex-col gap-1">
-              <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">Google Maps Embed URL or iframe code</label>
+              <label className="text-[11px] font-semibold text-on-surface-variant uppercase tracking-wide">
+                Google Maps Embed URL or iframe code
+                <span className="text-error ml-0.5">*</span>
+              </label>
               <input value={addForm.mapUrl} onChange={e => setAddForm(f => ({ ...f, mapUrl: extractMapEmbedUrl(e.target.value) }))}
+                required
                 placeholder='Paste the embed URL, or the full <iframe src="..."> code'
-                className="px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface text-sm focus:outline-none focus:border-primary" />
+                className={`px-3 py-2 border rounded-lg bg-surface text-on-surface text-sm focus:outline-none focus:border-primary ${addForm.mapUrl && !isValidMapEmbedUrl(addForm.mapUrl) ? "border-error" : "border-outline-variant"}`} />
               <p className="text-[11px] text-on-surface-variant">In Google Maps, click Share &rarr; Embed a map, copy the iframe, and paste it here. The URL is extracted automatically.</p>
               {addForm.mapUrl && !isValidMapEmbedUrl(addForm.mapUrl) && (
                 <p className="text-[11px] font-medium text-error">Only valid Google Maps embed URLs will be shown on the centre page.</p>
               )}
             </div>
-            <div className="flex justify-end gap-3 pt-4">
-              <button type="button" onClick={() => setShowAddModal(false)} className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer text-sm">Cancel</button>
-              <button type="submit" className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:opacity-90 transition-opacity cursor-pointer text-sm">
-                Add Centre
-              </button>
-            </div>
           </form>
         </Modal>
       )}
 
-      <ConfirmDeleteModal
-        isOpen={Boolean(deleteTarget)}
-        onClose={() => setDeleteTarget(null)}
-        onConfirm={handleDeleteCentre}
-        title="Delete After School Centre"
-        message={`Are you sure you want to permanently delete ${deleteTarget?.name || "this centre"}? Students and fellows will be unassigned from this centre. This cannot be undone.`}
-      />
-      </div>
     </div>
   );
 }

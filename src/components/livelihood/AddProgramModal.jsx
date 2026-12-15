@@ -4,16 +4,57 @@ import { useMemo, useState } from "react";
 import { useAuth } from "@/lib/useAuth";
 import { useLivelihoodTypes } from "@/lib/useLivelihoodTypes";
 import { useToast } from "@/context/ToastContext";
+import Modal from "@/components/ui/Modal";
 
 const inputCls =
   "px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface font-sans";
-const labelCls = "text-xs font-semibold text-slate-500 uppercase tracking-wide";
+const labelCls = "text-xs font-semibold text-on-surface-variant uppercase tracking-wide";
+
+export const PROGRAM_NAME_MAX_WORDS = 10;
+export const PROGRAM_NAME_MAX_CHARS = 80;
+export const PROGRAM_DESC_MAX_WORDS = 50;
+export const PROGRAM_DESC_MAX_CHARS = 300;
+
+export function countProgramWords(value) {
+  return (value || "").trim().split(/\s+/).filter(Boolean).length;
+}
+
+export function validateProgramText(name, description) {
+  const trimmedName = (name || "").trim();
+  if (!trimmedName) return "Program name is required";
+  if (trimmedName.length > PROGRAM_NAME_MAX_CHARS) {
+    return `Program name must be ${PROGRAM_NAME_MAX_CHARS} characters or fewer`;
+  }
+  if (countProgramWords(trimmedName) > PROGRAM_NAME_MAX_WORDS) {
+    return `Program name must be ${PROGRAM_NAME_MAX_WORDS} words or fewer`;
+  }
+  const trimmedDescription = (description || "").trim();
+  if (trimmedDescription.length > PROGRAM_DESC_MAX_CHARS) {
+    return `Description must be ${PROGRAM_DESC_MAX_CHARS} characters or fewer`;
+  }
+  if (countProgramWords(trimmedDescription) > PROGRAM_DESC_MAX_WORDS) {
+    return `Description must be ${PROGRAM_DESC_MAX_WORDS} words or fewer`;
+  }
+  return "";
+}
+
+function Counter({ current, max, unit, over }) {
+  return (
+    <span
+      className={`text-[11px] font-semibold tabular-nums ${
+        over ? "text-error" : "text-on-surface-variant"
+      }`}
+    >
+      {current}/{max} {unit}
+    </span>
+  );
+}
 
 function TypeGroup({ title, types, selected, targets, onToggle, onTarget }) {
   if (types.length === 0) return null;
   return (
     <div className="space-y-2">
-      <p className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">{title}</p>
+      <p className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">{title}</p>
       <div className="grid gap-2">
         {types.map((type) => {
           const checked = selected.includes(type.key);
@@ -92,6 +133,12 @@ export default function AddProgramModal({ category, onClose, onCreated }) {
     return getTypesByCategory(category);
   }, [category, farmTypes, nonFarmTypes, getTypesByCategory]);
 
+  const nameWords = countProgramWords(name);
+  const descWords = countProgramWords(description);
+  const nameOver = nameWords > PROGRAM_NAME_MAX_WORDS;
+  const descOver =
+    descWords > PROGRAM_DESC_MAX_WORDS || description.length > PROGRAM_DESC_MAX_CHARS;
+
   const toggleType = (key) => {
     setSelected((prev) =>
       prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
@@ -107,8 +154,9 @@ export default function AddProgramModal({ category, onClose, onCreated }) {
     e.preventDefault();
     setError("");
 
-    if (!name.trim()) {
-      setError("Program name is required");
+    const textError = validateProgramText(name, description);
+    if (textError) {
+      setError(textError);
       return;
     }
     if (selected.length === 0) {
@@ -136,7 +184,7 @@ export default function AddProgramModal({ category, onClose, onCreated }) {
         headers,
         body: JSON.stringify({
           name: name.trim(),
-          description: description || null,
+          description: description.trim() || null,
           components: selected.map((typeKey) => ({
             typeKey,
             target: targets[typeKey] === "" ? null : targets[typeKey] ?? null,
@@ -159,112 +207,142 @@ export default function AddProgramModal({ category, onClose, onCreated }) {
     }
   };
 
+  const heading =
+    category === "MIXED"
+      ? "Add Integrated Program"
+      : `Add ${category === "FARM" ? "Farm" : "Non-Farm"} Program`;
+
   return (
-    <div
-      className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4"
-      onClick={onClose}
-    >
-      <div
-        className="bg-white dark:bg-slate-900 rounded-xl max-w-lg w-full p-4 sm:p-6 shadow-2xl space-y-5 font-sans border border-outline-variant/10 text-on-surface max-h-[90vh] overflow-y-auto"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex justify-between items-center">
-          <div>
-            <h3 className="text-lg font-bold text-on-surface">
-              {category === "MIXED"
-                ? "Add Integrated Program"
-                : `Add ${category === "FARM" ? "Farm" : "Non-Farm"} Program`}
-            </h3>
-            <p className="text-xs text-on-surface-variant mt-0.5">
-              Select one or more activity types for this program.
-            </p>
-          </div>
+    <Modal
+      title={heading}
+      subtitle="Select one or more activity types for this program."
+      onClose={onClose}
+      size="md"
+      footer={
+        <div className="flex items-center justify-end gap-3">
           <button
             type="button"
             onClick={onClose}
-            className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors cursor-pointer border-none bg-transparent"
+            className="px-4 py-2 rounded-full border border-outline-variant text-on-surface text-sm font-semibold hover:bg-surface-container transition-colors cursor-pointer bg-transparent"
           >
-            <span className="material-symbols-outlined font-bold">close</span>
+            Cancel
+          </button>
+          <button
+            type="submit"
+            form="add-program-form"
+            disabled={saving || nameOver || descOver}
+            className="px-4 py-2 rounded-full bg-primary text-white text-sm font-semibold hover:bg-primary-container transition-colors cursor-pointer border-none disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {saving ? "Creating..." : "Create Program"}
           </button>
         </div>
-
-        <form onSubmit={handleSubmit} className="space-y-4 text-sm">
-          <div className="flex flex-col gap-1">
-            <label className={labelCls}>Program Name</label>
-            <input
-              type="text"
-              required
-              placeholder="e.g. Kalgachia Integrated Livelihood 2026"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className={inputCls}
+      }
+    >
+      <form id="add-program-form" onSubmit={handleSubmit} className="space-y-4 text-sm">
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center justify-between gap-2">
+            <label className={labelCls}>
+              Program Name <span className="text-error">*</span>
+            </label>
+            <Counter
+              current={nameWords}
+              max={PROGRAM_NAME_MAX_WORDS}
+              unit="words"
+              over={nameOver}
             />
           </div>
+          <input
+            type="text"
+            required
+            maxLength={PROGRAM_NAME_MAX_CHARS}
+            placeholder="e.g. Kalgachia Integrated Livelihood 2026"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className={inputCls}
+          />
+          <div className="flex items-center justify-between gap-2">
+            <span className={`text-[11px] ${nameOver ? "text-error font-semibold" : "text-on-surface-variant"}`}>
+              {nameOver
+                ? `Shorten the name to ${PROGRAM_NAME_MAX_WORDS} words or fewer.`
+                : `Up to ${PROGRAM_NAME_MAX_WORDS} words.`}
+            </span>
+            <Counter
+              current={name.length}
+              max={PROGRAM_NAME_MAX_CHARS}
+              unit="chars"
+              over={name.length > PROGRAM_NAME_MAX_CHARS}
+            />
+          </div>
+        </div>
 
-          <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center justify-between gap-2">
             <label className={labelCls}>Description</label>
-            <textarea
-              placeholder="Describe program details..."
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              className={`${inputCls} resize-none`}
-              rows="2"
+            <Counter
+              current={descWords}
+              max={PROGRAM_DESC_MAX_WORDS}
+              unit="words"
+              over={descWords > PROGRAM_DESC_MAX_WORDS}
             />
           </div>
+          <textarea
+            placeholder="Describe program details..."
+            value={description}
+            maxLength={PROGRAM_DESC_MAX_CHARS}
+            onChange={(e) => setDescription(e.target.value)}
+            className={`${inputCls} resize-none`}
+            rows="3"
+          />
+          <div className="flex items-center justify-between gap-2">
+            <span className={`text-[11px] ${descOver ? "text-error font-semibold" : "text-on-surface-variant"}`}>
+              {descOver
+                ? `Shorten the description to ${PROGRAM_DESC_MAX_WORDS} words or fewer.`
+                : `Up to ${PROGRAM_DESC_MAX_WORDS} words.`}
+            </span>
+            <Counter
+              current={description.length}
+              max={PROGRAM_DESC_MAX_CHARS}
+              unit="chars"
+              over={description.length > PROGRAM_DESC_MAX_CHARS}
+            />
+          </div>
+        </div>
 
-          <div className="flex flex-col gap-3">
-            <label className={labelCls}>Program Types</label>
-            {category === "MIXED" ? (
-              <>
-                <TypeGroup
-                  title="Farm"
-                  types={farmTypes}
-                  selected={selected}
-                  targets={targets}
-                  onToggle={toggleType}
-                  onTarget={setTarget}
-                />
-                <TypeGroup
-                  title="Non-Farm"
-                  types={nonFarmTypes}
-                  selected={selected}
-                  targets={targets}
-                  onToggle={toggleType}
-                  onTarget={setTarget}
-                />
-              </>
-            ) : (
+        <div className="flex flex-col gap-3">
+          <label className={labelCls}>Program Types</label>
+          {category === "MIXED" ? (
+            <>
               <TypeGroup
-                title={`${category === "FARM" ? "Farm" : "Non-Farm"} activities`}
-                types={visibleTypes}
+                title="Farm"
+                types={farmTypes}
                 selected={selected}
                 targets={targets}
                 onToggle={toggleType}
                 onTarget={setTarget}
               />
-            )}
-          </div>
+              <TypeGroup
+                title="Non-Farm"
+                types={nonFarmTypes}
+                selected={selected}
+                targets={targets}
+                onToggle={toggleType}
+                onTarget={setTarget}
+              />
+            </>
+          ) : (
+            <TypeGroup
+              title={`${category === "FARM" ? "Farm" : "Non-Farm"} activities`}
+              types={visibleTypes}
+              selected={selected}
+              targets={targets}
+              onToggle={toggleType}
+              onTarget={setTarget}
+            />
+          )}
+        </div>
 
-          {error && <p className="text-xs font-medium text-error">{error}</p>}
-
-          <div className="flex justify-end gap-3 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-slate-100 transition-colors cursor-pointer bg-transparent"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:bg-primary-container transition-colors cursor-pointer border-none disabled:opacity-50"
-            >
-              {saving ? "Creating..." : "Create Program"}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        {error && <p className="text-xs font-medium text-error">{error}</p>}
+      </form>
+    </Modal>
   );
 }

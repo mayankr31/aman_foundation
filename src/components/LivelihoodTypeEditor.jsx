@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useToast } from "@/context/ToastContext";
+import { useConfirm } from "@/context/ConfirmContext";
 
 const inputCls =
   "w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface text-sm";
@@ -50,6 +51,7 @@ function Labeled({ label, className = "", children }) {
 
 export default function LivelihoodTypeEditor({ category, token, initial, onCancel, onSaved }) {
   const toast = useToast();
+  const confirm = useConfirm();
   const isEdit = !!initial;
 
   const [label, setLabel] = useState(initial?.label || "");
@@ -69,8 +71,16 @@ export default function LivelihoodTypeEditor({ category, token, initial, onCance
 
   const updateRow = (setter, idx, patch) =>
     setter((prev) => prev.map((row, i) => (i === idx ? { ...row, ...patch } : row)));
-  const removeRow = (setter, idx) =>
+  const removeRow = async (setter, idx) => {
+    const confirmed = await confirm({
+      title: "Remove Item",
+      message: "Remove this configuration row?",
+      confirmText: "Remove",
+      variant: "danger",
+    });
+    if (!confirmed) return;
     setter((prev) => prev.filter((_, i) => i !== idx));
+  };
 
   const addEventType = () => {
     const value = eventInput.trim();

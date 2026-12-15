@@ -398,7 +398,7 @@ export default function StudentDataView({
       <div className="space-y-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="font-headline font-bold text-xl text-on-surface">{heading}</h3>
+            <h3 className="font-headline font-bold text-lg text-on-surface">{heading}</h3>
             {report.totalStudents > 0 && (
               <span className="text-[10px] font-bold uppercase tracking-wide text-primary bg-primary/10 px-2 py-0.5 rounded-full">
                 {report.totalStudents} {report.totalStudents === 1 ? "student" : "students"}
@@ -413,7 +413,7 @@ export default function StudentDataView({
         </div>
         <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end">
           <div className="flex flex-col gap-1 min-w-0 sm:w-auto">
-            <label className="text-[10px] font-semibold text-on-surface-variant uppercase tracking-wide">View</label>
+            <label className="text-[11px] font-semibold text-on-surface-variant uppercase tracking-wide">View</label>
             <div className="flex w-full sm:w-auto rounded-lg border border-outline-variant overflow-hidden">
               {[
                 { key: "levels", label: "Levels" },
@@ -435,7 +435,7 @@ export default function StudentDataView({
             </div>
           </div>
           <div className="flex flex-col gap-1 min-w-0 sm:w-44 lg:w-52">
-            <label className="text-[10px] font-semibold text-on-surface-variant uppercase tracking-wide">Academic Session</label>
+            <label className="text-[11px] font-semibold text-on-surface-variant uppercase tracking-wide">Academic Session</label>
             <select
               value={session || report.session || ""}
               onChange={(e) => setSession(e.target.value)}
@@ -451,7 +451,7 @@ export default function StudentDataView({
           </div>
         </div>
         <div className="flex flex-col gap-1">
-          <label className="text-[10px] font-semibold text-on-surface-variant uppercase tracking-wide">Export</label>
+          <label className="text-[11px] font-semibold text-on-surface-variant uppercase tracking-wide">Export</label>
           <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2">
             <button
               type="button"

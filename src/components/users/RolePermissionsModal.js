@@ -2,8 +2,8 @@
 /* eslint-disable react-hooks/immutability, react-hooks/set-state-in-effect */
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { motion } from 'framer-motion';
-import { X, Loader2, Save, ShieldCheck, Search } from 'lucide-react';
+import { Loader2, Save, ShieldCheck, Search } from 'lucide-react';
+import Modal from '@/components/ui/Modal';
 import { useToast } from '@/context/ToastContext';
 import { formatRoleLabel } from '@/lib/roles';
 import { PERMISSION_GROUPS_WITH_PAGES } from '@/lib/permissionCatalog';
@@ -286,27 +286,33 @@ export default function RolePermissionsModal({ isOpen, onClose, role, isDarkMode
   if (!isOpen) return null;
 
   return (
-    <div className={`fixed inset-0 z-[110] flex items-start justify-center p-4 overflow-y-auto bg-black/60 backdrop-blur-md`}>
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className={`${theme.bg} border ${theme.border} p-5 sm:p-8 rounded-[2rem] shadow-2xl w-full max-w-3xl relative my-8`}
-      >
-        <div className="flex justify-between items-center gap-3 mb-6">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className={`w-10 h-10 rounded-xl ${isDarkMode ? 'bg-[#1a7a5e]/20 text-[#1a7a5e]' : 'bg-[#eef9f5] text-[#1a7a5e]'} flex items-center justify-center shrink-0`}>
-              <ShieldCheck size={20} />
-            </div>
-            <div className="min-w-0">
-              <h3 className={`text-xl font-bold tracking-tight truncate ${theme.textWhite}`}>{formatRoleLabel(role)}</h3>
-              <p className={`text-[10px] font-black uppercase tracking-widest ${theme.textMuted}`}>Edit Role Permissions</p>
-            </div>
+    <Modal
+      title={formatRoleLabel(role)}
+      subtitle="Edit Role Permissions"
+      icon={<ShieldCheck size={18} />}
+      onClose={onClose}
+      size="lg"
+      footer={
+        !loading ? (
+          <div className="flex justify-end gap-3">
+            <button
+              onClick={onClose}
+              className={`px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-widest transition-colors ${theme.textLight} cursor-pointer`}
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleSave}
+              disabled={saving}
+              className="px-5 py-2.5 rounded-lg text-white font-bold uppercase tracking-widest text-xs flex items-center gap-2 bg-primary hover:bg-primary-container transition-colors disabled:opacity-60 cursor-pointer"
+            >
+              {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
+              Save Changes
+            </button>
           </div>
-          <button onClick={onClose} className={`p-2 rounded-full transition-colors hover:bg-black/5 dark:hover:bg-white/5 ${theme.textLight}`}>
-            <X size={18} />
-          </button>
-        </div>
-
+        ) : null
+      }
+    >
         {loading ? (
           <div className="flex items-center justify-center py-20">
             <Loader2 size={32} className="animate-spin text-[#1a7a5e]" />
@@ -462,25 +468,8 @@ export default function RolePermissionsModal({ isOpen, onClose, role, isDarkMode
               </table>
             </div>
 
-            <div className={`flex gap-4 justify-end pt-6 mt-6 border-t ${theme.borderLight}`}>
-              <button
-                onClick={onClose}
-                className={`px-4 py-2 rounded-2xl text-xs font-bold uppercase tracking-widest transition-colors ${theme.textLight}`}
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleSave}
-                disabled={saving}
-                className={`px-5 py-2.5 rounded-2xl text-white font-bold uppercase tracking-widest text-xs flex items-center gap-2 bg-[#1a7a5e] hover:scale-105 transition-transform shadow-xl`}
-              >
-                {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-                Save Changes
-              </button>
-            </div>
           </>
         )}
-      </motion.div>
-    </div>
+    </Modal>
   );
 }
