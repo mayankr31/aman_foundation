@@ -1,5 +1,6 @@
 "use client";
 
+import { ModalActionButton } from "@/components/ui/ModalActions";
 import Modal from "@/components/ui/Modal";
 import { formatDate } from "@/lib/date";
 import { formatRoleLabel } from "@/lib/roles";
@@ -41,29 +42,29 @@ export default function LeaveDetailsModal({ leave, onClose, canReview = false, o
       size="md"
       footer={
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <button
+          <ModalActionButton
             type="button"
             onClick={onClose}
             className="w-full rounded-full border border-outline-variant px-4 py-2 text-sm font-semibold text-on-surface-variant transition-colors hover:bg-surface-container sm:w-auto cursor-pointer"
           >
             Close
-          </button>
+          </ModalActionButton>
           {canReview && leave.status === "PENDING" && (
             <>
-              <button
+              <ModalActionButton
                 type="button"
                 onClick={() => onReject?.(leave)}
                 className="w-full rounded-full bg-rose-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-rose-700 sm:w-auto cursor-pointer"
               >
                 Reject
-              </button>
-              <button
+              </ModalActionButton>
+              <ModalActionButton
                 type="button"
                 onClick={() => onApprove?.(leave)}
                 className="w-full rounded-full bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-emerald-700 sm:w-auto cursor-pointer"
               >
                 Approve
-              </button>
+              </ModalActionButton>
             </>
           )}
         </div>

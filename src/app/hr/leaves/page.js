@@ -1,6 +1,8 @@
 "use client";
 /* eslint-disable react-hooks/set-state-in-effect */
 
+import { ModalActionButton } from "@/components/ui/ModalActions";
+import { pageContainerClass } from "@/components/ui/PageContainer";
 import Link from "next/link";
 import { useState, useEffect, useMemo } from "react";
 import { useAuth } from "@/lib/useAuth";
@@ -471,7 +473,7 @@ export default function LeaveWorkflow() {
   );
 
   return (
-    <div className="p-4 sm:p-6 md:p-10 flex-grow flex flex-col overflow-y-auto pb-24 max-w-7xl mx-auto w-full">
+    <div className={pageContainerClass({ className: "flex-grow flex flex-col overflow-y-auto" })}>
       <Link href="/" className="flex items-center gap-2 text-slate-500 hover:text-teal-600 transition-colors mb-4 group w-fit">
         <span className="material-symbols-outlined text-sm group-hover:-translate-x-1 transition-transform tracking-normal font-bold">arrow_back</span>
         <span className="text-[10px] font-bold uppercase tracking-widest font-sans">Back to Dashboard</span>
@@ -501,13 +503,13 @@ export default function LeaveWorkflow() {
               <span className="text-xs font-semibold text-on-surface-variant">
                 {balanceRows.length} employee{balanceRows.length === 1 ? "" : "s"}
               </span>
-              <button
+              <ModalActionButton
                 type="button"
                 onClick={() => setShowBalances(false)}
                 className="px-4 py-2 rounded-full bg-primary text-white text-sm font-semibold hover:bg-primary-container transition-colors cursor-pointer"
               >
                 Close
-              </button>
+              </ModalActionButton>
             </div>
           }
         >
@@ -883,20 +885,20 @@ export default function LeaveWorkflow() {
       </div>
 
       {showPolicy && (
-        <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-surface-container-lowest rounded-t-2xl sm:rounded-2xl shadow-2xl w-full max-w-5xl p-4 sm:p-6 relative max-h-[94vh] overflow-y-auto">
-            <div className="flex justify-between items-start gap-3 mb-5 border-b border-outline-variant/10 pb-4">
-              <div>
-                <h3 className="text-lg sm:text-xl font-headline font-bold text-on-surface">Leave Policy</h3>
-                <p className="text-[11px] text-on-surface-variant mt-1">
-                  Configure entitlements and limits. Built-in types keep their core behaviour; custom types can be added for future needs.
-                </p>
-              </div>
-              <button onClick={() => setShowPolicy(false)} className="p-2 rounded-full hover:bg-surface-container transition-colors cursor-pointer text-on-surface-variant hover:text-on-surface shrink-0">
-                <span className="material-symbols-outlined">close</span>
-              </button>
+        <Modal
+          title="Leave Policy"
+          subtitle="Configure entitlements and limits. Built-in types keep their core behaviour; custom types can be added for future needs."
+          onClose={() => setShowPolicy(false)}
+          size="lg"
+          footer={
+            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <ModalActionButton onClick={() => setShowPolicy(false)} className="px-4 py-2 rounded-full text-sm font-semibold text-on-surface-variant hover:bg-surface-container transition-colors cursor-pointer">Cancel</ModalActionButton>
+              <ModalActionButton onClick={savePolicy} disabled={savingPolicy || policyHasErrors} className="px-4 py-2 rounded-full bg-primary text-white text-sm font-semibold hover:bg-primary-container transition-colors disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer">
+                {savingPolicy ? "Saving..." : "Save Policy"}
+              </ModalActionButton>
             </div>
-
+          }
+        >
             <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
               <p className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">
                 {policyConfigs.length} leave type(s)
@@ -1143,14 +1145,7 @@ export default function LeaveWorkflow() {
                 Check leave type names and numeric policy values before saving.
               </p>
             )}
-            <div className="flex flex-col-reverse sm:flex-row gap-3 sm:justify-end pt-4 border-t border-outline-variant/10">
-              <button onClick={() => setShowPolicy(false)} className="px-4 py-2 rounded-full text-sm font-semibold text-on-surface-variant hover:bg-surface-container transition-colors cursor-pointer">Cancel</button>
-              <button onClick={savePolicy} disabled={savingPolicy || policyHasErrors} className="px-4 py-2 rounded-full bg-primary text-white text-sm font-semibold hover:bg-primary-container transition-colors disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer">
-                {savingPolicy ? "Saving..." : "Save Policy"}
-              </button>
-            </div>
-          </div>
-        </div>
+        </Modal>
       )}
 
       {viewingLeave && (

@@ -1,5 +1,6 @@
 "use client";
 
+import { ModalActionButton } from "@/components/ui/ModalActions";
 import { useState } from "react";
 import { useToast } from "@/context/ToastContext";
 import { useConfirm } from "@/context/ConfirmContext";
@@ -356,12 +357,12 @@ export default function LivelihoodTypeEditor({ category, token, initial, onCance
       </Section>
 
       <div className="sticky bottom-0 -mx-6 px-6 py-4 bg-white dark:bg-slate-900 border-t border-outline-variant/20 flex justify-end gap-3">
-        <button type="button" onClick={onCancel} className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-slate-100 transition-colors cursor-pointer bg-transparent text-sm">
+        <ModalActionButton type="button" onClick={onCancel} className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-slate-100 transition-colors cursor-pointer bg-transparent text-sm">
           Cancel
-        </button>
-        <button type="submit" disabled={saving} className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:bg-primary-container transition-colors cursor-pointer border-none text-sm disabled:opacity-50 disabled:cursor-not-allowed">
+        </ModalActionButton>
+        <ModalActionButton type="submit" disabled={saving} className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:bg-primary-container transition-colors cursor-pointer border-none text-sm disabled:opacity-50 disabled:cursor-not-allowed">
           {saving ? "Saving..." : isEdit ? "Save Changes" : "Create Type"}
-        </button>
+        </ModalActionButton>
       </div>
     </form>
   );

@@ -474,3 +474,29 @@ body.modal-open {
     overscroll-behavior-y: none;
   }
 }
+
+/* Print only the Village Assessment summary, not the app shell. */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  .village-assessment-print,
+  .village-assessment-print * {
+    visibility: visible;
+  }
+
+  .village-assessment-print {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+}

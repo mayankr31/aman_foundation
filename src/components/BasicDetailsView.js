@@ -90,15 +90,17 @@ function ReportingSection({ manager, directReports, hideDirectReports = false })
 export default function BasicDetailsView({ person }) {
   if (!person) return null;
 
+  const roleName = person.role?.name || person.role;
+  const isFellow = roleName === "FELLOW";
   const hasEmployment =
-    person.employeeId || person.department || person.dateOfJoining || person.username;
+    person.employeeId || person.department || person.dateOfJoining || (!isFellow && person.username);
   const hasExit = person.dateOfLeaving || person.resignationReason || person.inactiveSince;
 
   return (
     <div className="space-y-4 font-sans">
       {hasEmployment && (
         <Section title="Employment">
-          <Row label="Username" value={person.username} />
+          {!isFellow && <Row label="Username" value={person.username} />}
           <Row label="Employee ID" value={person.employeeId} />
           <Row label="Department" value={person.department} />
           <Row label="Role" value={formatRoleLabel(person.role)} />
@@ -110,13 +112,10 @@ export default function BasicDetailsView({ person }) {
         </Section>
       )}
 
-      {(person.manager !== undefined || person.directReports !== undefined) && (
+      {!isFellow && (person.manager !== undefined || person.directReports !== undefined) && (
         <ReportingSection
           manager={person.manager}
           directReports={person.directReports}
-          hideDirectReports={
-            person.role?.name === "FELLOW" || person.role === "FELLOW"
-          }
         />
       )}
 
@@ -154,10 +153,12 @@ export default function BasicDetailsView({ person }) {
         </div>
       </Section>
 
-      <Section title="Emergency Contact">
-        <Row label="Contact Name" value={person.emergencyContactName} />
-        <Row label="Contact Phone" value={person.emergencyContactPhone} />
-      </Section>
+      {!isFellow && (
+        <Section title="Emergency Contact">
+          <Row label="Contact Name" value={person.emergencyContactName} />
+          <Row label="Contact Phone" value={person.emergencyContactPhone} />
+        </Section>
+      )}
 
       <Section title="Government IDs">
         <Row label="Aadhaar Number" value={person.aadharNumber} />

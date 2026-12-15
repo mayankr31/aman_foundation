@@ -404,7 +404,9 @@ export default function Sidebar({ isOpen, onClose, collapsed = false, onToggleCo
                   )}
                   {can("participants") && (
                     <Link
-                      className={sublinkClass(pathname === "/participants")}
+                      className={sublinkClass(
+                        pathname === "/participants" || pathname.startsWith("/participants/")
+                      )}
                       href="/participants"
                       onClick={onClose}
                     >

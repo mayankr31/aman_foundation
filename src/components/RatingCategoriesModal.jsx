@@ -1,8 +1,10 @@
 "use client";
 
+import { ModalActionButton } from "@/components/ui/ModalActions";
 import { useState } from "react";
 import { useToast } from "@/context/ToastContext";
 import { useConfirm } from "@/context/ConfirmContext";
+import Modal from "@/components/ui/Modal";
 
 const inputClass =
   "w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface text-sm";
@@ -72,31 +74,44 @@ export default function RatingCategoriesModal({ categories = [], token, onClose,
   };
 
   return (
-    <div
-      className="fixed inset-0 bg-black/50 z-[200] flex items-start justify-center p-4 pt-12 overflow-y-auto"
-      onClick={onClose}
-    >
-      <div
-        className="bg-white dark:bg-slate-900 rounded-xl max-w-lg w-full shadow-2xl font-sans max-h-[88vh] overflow-y-auto"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="sticky top-0 z-10 bg-white dark:bg-slate-900 border-b border-outline-variant/20 px-6 py-4 flex items-center justify-between">
-          <div>
-            <h2 className="font-headline font-bold text-xl text-on-surface">Manage Ratings</h2>
-            <p className="text-sm text-on-surface-variant mt-0.5">
-              Add or remove the rating categories shown for every fellow performance.
-            </p>
+    <Modal
+      title="Manage Ratings"
+      subtitle="Add or remove the rating categories shown for every fellow performance."
+      onClose={onClose}
+      size="sm"
+      footer={
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+          <div className="flex-1">
+            <label className="block text-xs font-semibold text-on-surface-variant uppercase tracking-wide mb-2">
+              Add Rating Category
+            </label>
+            <input
+              type="text"
+              value={label}
+              onChange={(e) => setLabel(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  handleAdd();
+                }
+              }}
+              placeholder="e.g. Classroom Management"
+              className={inputClass}
+            />
           </div>
-          <button
+          <ModalActionButton
             type="button"
-            onClick={onClose}
-            className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors cursor-pointer"
+            onClick={handleAdd}
+            disabled={saving || !label.trim()}
+            className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:bg-primary-container transition-colors cursor-pointer text-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5 justify-center"
           >
-            <span className="material-symbols-outlined text-2xl">close</span>
-          </button>
+            <span className="material-symbols-outlined text-[16px]">add</span>
+            {saving ? "Adding..." : "Add"}
+          </ModalActionButton>
         </div>
-
-        <div className="px-6 py-6 space-y-5">
+      }
+    >
+        <div className="space-y-5">
           <div className="space-y-2">
             {items.length === 0 ? (
               <p className="text-sm text-on-surface-variant">
@@ -122,42 +137,11 @@ export default function RatingCategoriesModal({ categories = [], token, onClose,
             )}
           </div>
 
-          <div className="pt-4 border-t border-outline-variant/10 flex flex-col sm:flex-row gap-3 sm:items-end">
-            <div className="flex-1">
-              <label className="block text-xs font-semibold text-on-surface-variant uppercase tracking-wide mb-2">
-                Add Rating Category
-              </label>
-              <input
-                type="text"
-                value={label}
-                onChange={(e) => setLabel(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    handleAdd();
-                  }
-                }}
-                placeholder="e.g. Classroom Management"
-                className={inputClass}
-              />
-            </div>
-            <button
-              type="button"
-              onClick={handleAdd}
-              disabled={saving || !label.trim()}
-              className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:bg-primary-container transition-colors cursor-pointer text-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5 justify-center"
-            >
-              <span className="material-symbols-outlined text-[16px]">add</span>
-              {saving ? "Adding..." : "Add"}
-            </button>
-          </div>
-
           <p className="text-xs text-on-surface-variant">
             Removing a category hides it from new and existing records, but previously submitted
             scores are retained.
           </p>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

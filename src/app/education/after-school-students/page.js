@@ -1,5 +1,7 @@
 "use client";
 
+import { ModalActionButton } from "@/components/ui/ModalActions";
+import { pageContainerClass } from "@/components/ui/PageContainer";
 import Link from "next/link";
 import { useState, useEffect, useRef, useMemo, Fragment } from "react";
 import { useRouter } from "next/navigation";
@@ -14,6 +16,7 @@ import DateInput from "@/components/ui/DateInput";
 import Avatar from "@/components/ui/Avatar";
 import SearchableSelect from "@/components/ui/SearchableSelect";
 import Pagination from "@/components/ui/Pagination";
+import Modal from "@/components/ui/Modal";
 import usePagination from "@/lib/usePagination";
 import { currentSession, recentSessions } from "@/data/assessmentOptions";
 import StudentGrowthChart from "@/components/StudentGrowthChart";
@@ -47,12 +50,10 @@ const EMPTY_STUDENT_FORM = {
   enrolmentDate: "",
 };
 
-const GRADE_GROUP_ORDER = ["Primary", "Middle", "Secondary", "Senior Secondary"];
-
-function normalizeGradeGroup(value) {
-  const base = (value || "").split(" (")[0].trim();
-  return base === "High" ? "Secondary" : base;
-}
+const GRADE_FILTER_OPTIONS = [
+  "All Grades",
+  ...Array.from({ length: 10 }, (_, index) => `Grade ${index + 1}`),
+];
 
 function FormField({ label, name, value, onChange, type = "text", required = false, placeholder, options, disabled = false, error, hint, transform, ...rest }) {
   const inputClasses =
@@ -323,13 +324,6 @@ export default function AfterSchoolStudentsModule() {
     }
   };
 
-  const gradeOptions = useMemo(() => {
-    const found = students
-      .map((student) => normalizeGradeGroup(student.gradeGroup))
-      .filter(Boolean);
-    return ["All Grades", ...new Set([...GRADE_GROUP_ORDER, ...found])];
-  }, [students]);
-
   const fellowOptions = useMemo(() => {
     const map = new Map();
     for (const student of students) {
@@ -380,7 +374,7 @@ export default function AfterSchoolStudentsModule() {
 
     const matchesGrade =
       gradeFilter === "All Grades" ||
-      normalizeGradeGroup(s.gradeGroup) === gradeFilter;
+      String(s.grade || "").trim() === gradeFilter;
 
     const matchesPerformance =
       performanceFilter === "All Performance" ||
@@ -438,7 +432,7 @@ export default function AfterSchoolStudentsModule() {
   };
 
   return (
-    <div className="p-4 sm:p-6 md:p-10 pb-24 overflow-x-hidden max-w-7xl mx-auto w-full">
+    <div className={pageContainerClass({ className: "overflow-x-hidden" })}>
       {/* Header Section */}
       <Link
         href="/education"
@@ -532,7 +526,7 @@ export default function AfterSchoolStudentsModule() {
               onChange={(e) => { setGradeFilter(e.target.value); setCurrentPage(1); }}
               className="w-full min-w-0 bg-surface-container border-none rounded-full text-sm py-2 pl-4 pr-8 text-on-surface focus:ring-2 focus:ring-primary cursor-pointer"
             >
-              {gradeOptions.map((grade) => (
+              {GRADE_FILTER_OPTIONS.map((grade) => (
                 <option key={grade}>{grade}</option>
               ))}
             </select>
@@ -743,19 +737,31 @@ export default function AfterSchoolStudentsModule() {
       
       {/* Add Student Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4">
-          <div className="bg-surface-container-lowest rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl font-sans">
-            <div className="flex justify-between items-center p-6 border-b border-outline-variant/20 sticky top-0 bg-surface-container-lowest z-10">
-              <h3 className="text-lg font-bold font-headline text-on-surface">Add New After School Student</h3>
-              <button
+        <Modal
+          title="Add New After School Student"
+          onClose={() => setShowAddModal(false)}
+          footer={
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
+              <ModalActionButton
+                type="button"
                 onClick={() => setShowAddModal(false)}
-                className="p-1.5 hover:bg-surface-container rounded-full transition-colors cursor-pointer"
+                disabled={isSubmitting}
+                className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer disabled:opacity-50"
               >
-                <span className="material-symbols-outlined text-on-surface-variant">close</span>
-              </button>
+                Cancel
+              </ModalActionButton>
+              <ModalActionButton
+                type="submit"
+                form="add-after-school-student-form"
+                disabled={isSubmitting}
+                className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-50"
+              >
+                {isSubmitting ? "Adding..." : "Add Student"}
+              </ModalActionButton>
             </div>
-            <div className="p-6">
-              <form onSubmit={handleAddStudent} className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+          }
+        >
+              <form id="add-after-school-student-form" onSubmit={handleAddStudent} className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                 <div className="md:col-span-2 flex items-center gap-4">
                   <div className="w-16 h-16 rounded-full overflow-hidden bg-surface-container-high flex items-center justify-center shrink-0">
                     {newStudentPhoto ? (
@@ -863,27 +869,8 @@ export default function AfterSchoolStudentsModule() {
                 <FormField label="Mother's Name" name="motherName" value={newStudentForm.motherName} onChange={handleNewStudentChange} required transform={toPersonNameInput} maxLength={60} />
                 <FormField label="Mother's Mobile" name="motherMobile" value={newStudentForm.motherMobile} onChange={handleNewStudentChange} type="tel" transform={toMobileInput} inputMode="numeric" maxLength={10} pattern="[0-9]{10}" title="Enter exactly 10 digits, without +91 or spaces." hint="10 digits, numbers only (no +91)." />
                 <FormField label="Enrolment Date" name="enrolmentDate" type="date" value={newStudentForm.enrolmentDate} onChange={handleNewStudentChange} required max={new Date().toISOString().slice(0, 10)} />
-                <div className="md:col-span-2 flex justify-end gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowAddModal(false)}
-                    disabled={isSubmitting}
-                    className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer disabled:opacity-50"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-50"
-                  >
-                    {isSubmitting ? "Adding..." : "Add Student"}
-                  </button>
-                </div>
               </form>
-            </div>
-          </div>
-        </div>
+        </Modal>
       )}
 
       {growthTarget && (

@@ -1,5 +1,6 @@
 "use client";
 
+import { ModalActionButton } from "@/components/ui/ModalActions";
 import { Fragment, useState, useEffect, useCallback } from "react";
 import {
   LDJC_QUESTIONS,
@@ -630,36 +631,36 @@ export default function LDJCForm({
         </div>
 
         {/* Action buttons */}
-        <div className="flex flex-wrap justify-end gap-3 pb-8">
+        <div className="sticky bottom-0 z-20 -mx-3 -mb-6 flex flex-wrap justify-end gap-3 border-t border-outline-variant/20 bg-white/95 px-3 py-4 backdrop-blur sm:-mx-6 sm:-mb-8 sm:px-6 dark:bg-slate-950/95">
           {fullyLocked || isManager || !canContribute ? (
-            <button
+            <ModalActionButton
               onClick={onClose}
               className="w-full rounded-full border border-outline-variant px-4 py-2 text-sm font-semibold text-on-surface transition-colors hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer sm:w-auto"
             >
               Close
-            </button>
+            </ModalActionButton>
           ) : (
             <>
-              <button
+              <ModalActionButton
                 onClick={onClose}
                 className="w-full rounded-full border border-outline-variant px-4 py-2 text-sm font-semibold text-on-surface transition-colors hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer sm:w-auto"
               >
                 Close
-              </button>
-              <button
+              </ModalActionButton>
+              <ModalActionButton
                 onClick={() => handleSave(LDJC_STATUS.DRAFT)}
                 disabled={saving}
                 className="w-full rounded-full border border-primary px-4 py-2 text-sm font-semibold text-primary transition-colors hover:bg-primary/5 disabled:opacity-50 cursor-pointer sm:w-auto"
               >
                 {saving ? "Saving..." : "Save Draft"}
-              </button>
-              <button
+              </ModalActionButton>
+              <ModalActionButton
                 onClick={() => handleSave(LDJC_STATUS.SUBMITTED)}
                 disabled={saving}
                 className="w-full rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-container disabled:opacity-50 cursor-pointer sm:w-auto"
               >
                 {saving ? "Saving..." : "Submit to Manager"}
-              </button>
+              </ModalActionButton>
             </>
           )}
         </div>
@@ -679,13 +680,13 @@ export default function LDJCForm({
                 : "Q8–Q13 and the entire LDJC record will become read-only and can no longer be edited by anyone."}
             </p>
             <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
-              <button
+              <ModalActionButton
                 onClick={() => setConfirmPhase(null)}
                 className="w-full rounded-full border border-outline-variant px-4 py-2 text-sm font-semibold text-on-surface transition-colors hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer sm:w-auto"
               >
                 Cancel
-              </button>
-              <button
+              </ModalActionButton>
+              <ModalActionButton
                 onClick={() => handleFinalSubmit(confirmPhase)}
                 disabled={saving}
                 className="w-full rounded-full bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-emerald-800 disabled:opacity-50 cursor-pointer sm:w-auto"
@@ -693,7 +694,7 @@ export default function LDJCForm({
                 {saving
                   ? "Locking..."
                   : `Final Submit & Lock ${LDJC_PHASE_LABELS[confirmPhase]}`}
-              </button>
+              </ModalActionButton>
             </div>
           </div>
         </div>

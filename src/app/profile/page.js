@@ -1,5 +1,7 @@
 "use client";
 
+import { ModalActionButton } from "@/components/ui/ModalActions";
+import { pageContainerClass } from "@/components/ui/PageContainer";
 import Link from "next/link";
 import { Suspense, useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -494,7 +496,7 @@ function ProfilePageContent() {
   };
 
   return (
-    <div className="p-4 sm:p-6 md:p-10 pb-24 overflow-x-hidden max-w-7xl mx-auto w-full">
+    <div className={pageContainerClass({ className: "overflow-x-hidden" })}>
       {/* Page title */}
       <div className="mb-4 sm:mb-5">
         <h1 className="page-title text-on-surface">My Profile</h1>
@@ -653,6 +655,13 @@ function ProfilePageContent() {
             <span>
               <span className="font-semibold text-on-surface">Students:</span>{" "}
               {profile.fellow?.students ? profile.fellow.students.length : 0}
+            </span>
+            <span className="hidden h-1 w-1 rounded-full bg-surface-container-highest sm:inline-block" />
+            <span className="min-w-0 break-words">
+              <span className="font-semibold text-on-surface">Reports To:</span>{" "}
+              {profile.manager?.name
+                ? `${profile.manager.name}${profile.manager.role ? ` (${formatRoleLabel(profile.manager.role)})` : ""}`
+                : "No manager / top level"}
             </span>
           </div>
         ) : (
@@ -1169,22 +1178,22 @@ function ProfilePageContent() {
           size="lg"
           footer={
             <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end sm:gap-3">
-              <button
+              <ModalActionButton
                 type="button"
                 onClick={() => setShowPersonalDetailsForm(false)}
                 disabled={savingPersonalDetails}
                 className="w-full rounded-full border border-outline-variant px-5 py-2.5 text-sm font-semibold text-on-surface transition-colors hover:bg-surface-container disabled:opacity-60 sm:w-auto cursor-pointer"
               >
                 Close
-              </button>
-              <button
+              </ModalActionButton>
+              <ModalActionButton
                 type="submit"
                 form="personal-details-form"
                 disabled={savingPersonalDetails}
                 className="w-full rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-container disabled:opacity-60 sm:w-auto cursor-pointer"
               >
                 {savingPersonalDetails ? "Saving..." : "Save Changes"}
-              </button>
+              </ModalActionButton>
             </div>
           }
         >
@@ -1221,22 +1230,22 @@ function ProfilePageContent() {
           size="sm"
           footer={
             <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end sm:gap-3">
-              <button
+              <ModalActionButton
                 type="button"
                 onClick={closePasswordForm}
                 disabled={passwordSaving}
                 className="w-full rounded-full border border-outline-variant px-5 py-2.5 text-sm font-semibold text-on-surface transition-colors hover:bg-surface-container disabled:opacity-60 sm:w-auto cursor-pointer"
               >
                 Cancel
-              </button>
-              <button
+              </ModalActionButton>
+              <ModalActionButton
                 type="submit"
                 form="change-password-form"
                 disabled={passwordSaving}
                 className="w-full rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-container disabled:opacity-60 sm:w-auto cursor-pointer"
               >
                 {passwordSaving ? "Saving..." : "Change Password"}
-              </button>
+              </ModalActionButton>
             </div>
           }
         >

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/lib/useAuth";
 import NotificationBell from "@/components/NotificationBell";
+import PushNotificationsToggle from "@/components/PushNotificationsToggle";
 import GlobalSearch from "@/components/GlobalSearch";
 import Avatar from "@/components/ui/Avatar";
 import { formatRoleLabel } from "@/lib/roles";
@@ -126,6 +127,7 @@ export default function Header({ onMenuToggle }) {
                     Install app
                   </button>
                 )}
+                <PushNotificationsToggle />
                 <button
                   type="button"
                   role="menuitem"

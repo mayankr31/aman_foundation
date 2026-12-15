@@ -1,5 +1,6 @@
 "use client";
 
+import { ModalActionButton } from "@/components/ui/ModalActions";
 import { useState } from "react";
 import { useAuth } from "@/lib/useAuth";
 import { useToast } from "@/context/ToastContext";
@@ -433,14 +434,14 @@ export default function TeamCheckInFormModal({
           )}
 
           <div className="sticky bottom-0 z-10 -mx-4 sm:-mx-6 -mb-5 px-4 sm:px-6 py-3 rounded-b-2xl bg-surface-container-lowest border-t border-outline-variant/60 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-            <button
+            <ModalActionButton
               type="button"
               onClick={onClose}
               className="w-full sm:w-auto px-4 py-2 rounded-full border border-outline-variant text-sm font-semibold text-on-surface hover:bg-surface-container transition-colors cursor-pointer"
             >
               Cancel
-            </button>
-            <button
+            </ModalActionButton>
+            <ModalActionButton
               type="submit"
               disabled={saving}
               className="w-full sm:w-auto px-4 py-2 rounded-full bg-primary text-white text-sm font-semibold hover:bg-primary-container transition-colors cursor-pointer disabled:opacity-60"
@@ -450,7 +451,7 @@ export default function TeamCheckInFormModal({
                 : isNew
                 ? "Submit Check-In"
                 : "Save Changes"}
-            </button>
+            </ModalActionButton>
           </div>
         </form>
       </div>

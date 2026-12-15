@@ -1,5 +1,6 @@
 "use client";
 
+import { pageContainerClass } from "@/components/ui/PageContainer";
 import Link from "next/link";
 import { useAuth } from "@/lib/useAuth";
 import HubKpiStrip from "@/components/dashboard/HubKpiStrip";
@@ -8,7 +9,7 @@ export default function EducationHub() {
   const { user } = useAuth();
 
   return (
-    <div className="flex-1 p-4 pb-24 sm:p-6 md:p-10">
+    <div className={pageContainerClass({ className: "flex-1" })}>
       {/* Back link */}
       <Link
         href="/"
@@ -40,7 +41,7 @@ export default function EducationHub() {
       <HubKpiStrip group="education" />
 
       {/* Bento Grid Layout for Sub-modules */}
-      <div className="grid max-w-6xl grid-cols-1 gap-4 md:grid-cols-2 sm:gap-5">
+      <div className="mx-auto grid max-w-6xl grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
         {/* Fellows Module / My Profile Card */}
         {user?.roleName === "FELLOW" ? (
           <Link

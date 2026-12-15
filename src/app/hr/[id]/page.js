@@ -1,5 +1,6 @@
 "use client";
 
+import { pageContainerClass } from "@/components/ui/PageContainer";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState, useEffect } from "react";
@@ -434,7 +435,7 @@ function HrEmployeeProfileContent() {
   const canEditAssignments = isAdmin && isProgramStaffRole(employee?.role?.name);
 
   return (
-    <div className="p-4 sm:p-6 md:p-10 flex-grow flex flex-col overflow-y-auto max-w-5xl mx-auto w-full">
+    <div className={pageContainerClass({ className: "flex-grow flex flex-col overflow-y-auto" })}>
       <Link
         href="/hr"
         className="flex items-center gap-2 text-slate-500 hover:text-teal-600 transition-colors mb-4 group w-fit"

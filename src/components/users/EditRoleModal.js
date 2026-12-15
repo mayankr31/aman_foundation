@@ -1,5 +1,6 @@
 'use client';
 
+import { ModalActionButton } from "@/components/ui/ModalActions";
 import React, { useMemo, useState } from 'react';
 import { UserCog, Loader2, Save } from 'lucide-react';
 import Modal from '@/components/ui/Modal';
@@ -78,14 +79,14 @@ export default function EditRoleModal({
       size="sm"
       footer={
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <button
+          <ModalActionButton
             type="button"
             onClick={onClose}
             className="w-full sm:w-auto px-4 py-2.5 rounded-lg text-xs font-bold uppercase tracking-widest text-on-surface-variant hover:bg-surface-container transition-colors cursor-pointer"
           >
             Cancel
-          </button>
-          <button
+          </ModalActionButton>
+          <ModalActionButton
             type="submit"
             form="edit-role-form"
             disabled={loading}
@@ -93,7 +94,7 @@ export default function EditRoleModal({
           >
             {loading ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
             Save Role
-          </button>
+          </ModalActionButton>
         </div>
       }
     >

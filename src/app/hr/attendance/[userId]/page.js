@@ -2,6 +2,7 @@
 "use client";
 /* eslint-disable react-hooks/set-state-in-effect */
 
+import { pageContainerClass } from "@/components/ui/PageContainer";
 import Link from "next/link";
 import { useState, useEffect, useMemo, use } from "react";
 import { useAuth } from "@/lib/useAuth";
@@ -424,7 +425,7 @@ export default function UserAttendanceDetails({ params }) {
   const isPm = isProgramStaffRole(userData?.role?.name);
 
   return (
-    <div className="p-4 sm:p-6 md:p-10 flex-grow flex flex-col overflow-y-auto max-w-7xl mx-auto w-full font-sans bg-gray-50/50">
+    <div className={pageContainerClass({ className: "flex-grow flex flex-col overflow-y-auto font-sans bg-gray-50/50" })}>
       <Link href="/hr/attendance" className="flex items-center gap-2 text-slate-500 hover:text-teal-600 transition-colors mb-4 group w-fit">
         <span className="material-symbols-outlined text-sm group-hover:-translate-x-1 transition-transform tracking-normal font-bold">arrow_back</span>
         <span className="text-xs font-bold uppercase tracking-widest">Back to Attendance Logs</span>

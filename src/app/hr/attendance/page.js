@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable react-hooks/set-state-in-effect */
 
+import { pageContainerClass } from "@/components/ui/PageContainer";
 import Link from "next/link";
 import { useState, useEffect, useMemo } from "react";
 import { useAuth } from "@/lib/useAuth";
@@ -185,7 +186,7 @@ export default function HrAttendanceLogs() {
   };
 
   return (
-    <div className="p-4 sm:p-6 md:p-10 flex-grow flex flex-col overflow-y-auto pb-24 max-w-7xl mx-auto w-full">
+    <div className={pageContainerClass({ className: "flex-grow flex flex-col overflow-y-auto" })}>
       <Link href="/" className="flex items-center gap-2 text-slate-500 hover:text-teal-600 transition-colors mb-4 group w-fit">
         <span className="material-symbols-outlined text-sm group-hover:-translate-x-1 transition-transform tracking-normal font-bold">arrow_back</span>
         <span className="text-xs font-bold uppercase tracking-widest font-sans">Back to Dashboard</span>
@@ -209,77 +210,76 @@ export default function HrAttendanceLogs() {
           <div className="p-10 text-center text-slate-500">Loading attendance data...</div>
         ) : (
           <div>
-            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-4">
+            <div className="flex flex-col xl:flex-row xl:items-end xl:justify-between gap-3 mb-2">
               <div>
                 <h3 className="font-headline font-bold text-xl text-on-surface">
                   {canReview ? "Daily Attendance Ledger" : "My Attendance"}
                 </h3>
                 <p className="text-xs text-on-surface-variant mt-1">Office hours: {SHIFT_LABEL}</p>
               </div>
-              {canReview && (
-                <input
-                  type="search"
-                  placeholder="Search employee..."
-                  value={attendanceSearch}
-                  onChange={(e) => setAttendanceSearch(e.target.value)}
-                  className="w-full sm:w-auto px-4 py-2 border rounded-lg focus:outline-none focus:border-primary bg-transparent text-sm text-on-surface"
-                  aria-label="Search employees"
-                />
-              )}
+              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end">
+                {canReview && (
+                  <input
+                    type="search"
+                    placeholder="Search employee..."
+                    value={attendanceSearch}
+                    onChange={(e) => setAttendanceSearch(e.target.value)}
+                    className="w-full sm:w-auto px-4 py-2 border rounded-lg focus:outline-none focus:border-primary bg-transparent text-sm text-on-surface"
+                    aria-label="Search employees"
+                  />
+                )}
+                <label className="flex flex-col gap-1 text-[11px] font-bold uppercase tracking-widest text-on-surface-variant">
+                  From date
+                  <input
+                    type="date"
+                    value={attendanceFrom}
+                    max={attendanceTo || undefined}
+                    onChange={(e) => setAttendanceFrom(e.target.value)}
+                    className="px-3 py-2 rounded-lg border border-outline-variant bg-transparent text-sm font-medium normal-case tracking-normal text-on-surface focus:outline-none focus:border-primary"
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-[11px] font-bold uppercase tracking-widest text-on-surface-variant">
+                  To date
+                  <input
+                    type="date"
+                    value={attendanceTo}
+                    min={attendanceFrom || undefined}
+                    onChange={(e) => setAttendanceTo(e.target.value)}
+                    className="px-3 py-2 rounded-lg border border-outline-variant bg-transparent text-sm font-medium normal-case tracking-normal text-on-surface focus:outline-none focus:border-primary"
+                  />
+                </label>
+                {(attendanceFrom || attendanceTo) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAttendanceFrom("");
+                      setAttendanceTo("");
+                    }}
+                    className="px-3 py-2 rounded-lg border border-outline-variant text-xs font-bold text-on-surface-variant hover:bg-surface-container transition-colors cursor-pointer"
+                  >
+                    Clear dates
+                  </button>
+                )}
+              </div>
             </div>
-
-            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end mb-4 bg-surface rounded-xl p-3 border border-outline-variant/10">
-              <label className="flex flex-col gap-1 text-[11px] font-bold uppercase tracking-widest text-on-surface-variant">
-                From date
-                <input
-                  type="date"
-                  value={attendanceFrom}
-                  max={attendanceTo || undefined}
-                  onChange={(e) => setAttendanceFrom(e.target.value)}
-                  className="px-3 py-2 rounded-lg border border-outline-variant bg-transparent text-sm font-medium normal-case tracking-normal text-on-surface focus:outline-none focus:border-primary"
-                />
-              </label>
-              <label className="flex flex-col gap-1 text-[11px] font-bold uppercase tracking-widest text-on-surface-variant">
-                To date
-                <input
-                  type="date"
-                  value={attendanceTo}
-                  min={attendanceFrom || undefined}
-                  onChange={(e) => setAttendanceTo(e.target.value)}
-                  className="px-3 py-2 rounded-lg border border-outline-variant bg-transparent text-sm font-medium normal-case tracking-normal text-on-surface focus:outline-none focus:border-primary"
-                />
-              </label>
-              {(attendanceFrom || attendanceTo) && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAttendanceFrom("");
-                    setAttendanceTo("");
-                  }}
-                  className="px-3 py-2 rounded-lg border border-outline-variant text-xs font-bold text-on-surface-variant hover:bg-surface-container transition-colors cursor-pointer"
-                >
-                  Clear dates
-                </button>
-              )}
-              <span className="text-xs text-on-surface-variant sm:ml-auto">
-                Showing latest record per employee within the selected dates.
-              </span>
-            </div>
+            <p className="mb-4 text-xs text-on-surface-variant">
+              Showing latest record per employee within the selected dates.
+            </p>
             
             <div
               className="w-full overflow-x-auto"
               data-list-page-param="page"
               data-list-detail-prefix="/hr/attendance/"
             >
-              <table className="mobile-card-table w-full min-w-[760px] table-fixed text-left border-collapse font-sans text-sm">
+              <table className="mobile-card-table w-full min-w-[820px] table-fixed text-left border-collapse font-sans text-sm">
                 <thead>
                   <tr className="border-b border-surface-container text-on-surface-variant font-semibold text-xs uppercase tracking-wider">
-                    {renderSortHeader("Employee", "employee", "w-[26%]")}
-                    {renderSortHeader("Status", "status", "w-[14%]")}
-                    {renderSortHeader("Work Hours", "hours", "w-[14%]")}
-                    {renderSortHeader("Login Time", "login", "w-[14%]")}
-                    <th className="w-[20%] py-3 px-4">Daily Tasks</th>
-                    <th className="w-[12%] py-3 px-4 text-right">Actions</th>
+                    {renderSortHeader("Employee", "employee", "w-[22%]")}
+                    {renderSortHeader("Status", "status", "w-[24%]")}
+                    {renderSortHeader("Work Hours", "hours", "w-[13%]")}
+                    {renderSortHeader("Login Time", "login", "w-[13%]")}
+                    <th className="w-[15%] py-3 px-4">Daily Tasks</th>
+                    <th className="w-[13%] py-3 px-4 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -301,30 +301,10 @@ export default function HrAttendanceLogs() {
                             </div>
                           </div>
                         </td>
-                        <td data-label="Status" className="py-4 px-4">{renderStatusPill(log.workstatus)}</td>
+                        <td data-label="Status" className="py-4 px-3">{renderStatusPill(log.workstatus)}</td>
                         <td data-label="Work Hours" className="py-4 px-4 text-on-surface font-medium text-xs">
                           <div className="flex flex-col gap-0.5">
                             <span>{metrics?.autoClosed ? "—" : log.workhours || metrics?.workHours || "N/A"}</span>
-                            {metrics?.earlySeconds > 0 && (
-                              <span className="text-[11px] font-semibold text-amber-600">
-                                Early in {metrics.earlyHours}
-                              </span>
-                            )}
-                            {metrics?.lateInSeconds > 0 && (
-                              <span className="text-[11px] font-semibold text-rose-600">
-                                Late in {metrics.lateInHours}
-                              </span>
-                            )}
-                            {metrics?.earlyOutSeconds > 0 && (
-                              <span className="text-[11px] font-semibold text-orange-600">
-                                Early out {metrics.earlyOutHours}
-                              </span>
-                            )}
-                            {metrics?.lateSeconds > 0 && (
-                              <span className="text-[11px] font-semibold text-indigo-600">
-                                Late out {metrics.lateHours}
-                              </span>
-                            )}
                             {metrics?.extraSeconds > 0 && (
                               <span className="text-[11px] font-bold text-emerald-600">
                                 +{metrics.extraHours} extra
@@ -342,21 +322,12 @@ export default function HrAttendanceLogs() {
                         </td>
                         <td data-label="Daily Tasks" className="py-4 px-4">
                           <div className="flex items-center gap-1.5 text-xs font-medium">
-                            {log.taskDetails && log.taskDetails.length > 0 ? (() => {
-                              const completed = log.taskDetails.filter(t => t.completed).length;
-                              const pending = log.taskDetails.length - completed;
-                              return (
-                                <button onClick={(e) => { e.stopPropagation(); handleTaskClick(log); }} className="flex flex-col items-start gap-0.5 cursor-pointer">
-                                  <span className="flex items-center gap-1 text-blue-600 hover:underline">
-                                    <span className="material-symbols-outlined text-[18px]">check_box</span>
-                                    <span>{log.taskDetails.length} {log.taskDetails.length === 1 ? 'task' : 'tasks'}</span>
-                                  </span>
-                                  <span className="text-[11px] font-semibold text-slate-500">
-                                    ({pending} pending, {completed} completed)
-                                  </span>
-                                </button>
-                              );
-                            })() : (
+                            {log.taskDetails && log.taskDetails.length > 0 ? (
+                              <button onClick={(e) => { e.stopPropagation(); handleTaskClick(log); }} className="flex items-center gap-1 text-blue-600 hover:underline cursor-pointer">
+                                <span className="material-symbols-outlined text-[18px]">check_box</span>
+                                <span>{log.taskDetails.length} {log.taskDetails.length === 1 ? 'task' : 'tasks'}</span>
+                              </button>
+                            ) : (
                               <div className="flex items-center gap-1 text-slate-400">
                                 <span className="material-symbols-outlined text-[18px]">close</span>
                                 <span>No tasks</span>

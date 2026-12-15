@@ -8,6 +8,7 @@ import LivelihoodTypesModal from "@/components/LivelihoodTypesModal";
 import EditProgramModal from "@/components/EditProgramModal";
 import AddProgramModal from "@/components/livelihood/AddProgramModal";
 import Pagination from "@/components/ui/Pagination";
+import { pageContainerClass } from "@/components/ui/PageContainer";
 import SearchableSelect from "@/components/ui/SearchableSelect";
 import usePagination from "@/lib/usePagination";
 
@@ -140,7 +141,7 @@ export default function ProgramsIndex({ category, title, description, addLabel, 
   });
 
   return (
-    <div className="p-4 sm:p-6 md:p-8 flex-1 max-w-7xl mx-auto w-full pb-24">
+    <div className={pageContainerClass({ className: "flex-1" })}>
       <Link
         href="/livelihood"
         className="flex items-center gap-2 text-on-surface-variant hover:text-primary transition-colors mb-3 group w-fit"

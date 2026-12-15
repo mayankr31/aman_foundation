@@ -1,5 +1,6 @@
 "use client";
 
+import { pageContainerClass } from "@/components/ui/PageContainer";
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/useAuth";
@@ -235,7 +236,7 @@ export default function FellowPerformancePage() {
   }
 
   return (
-    <div className="p-4 sm:p-6 md:p-8 pb-24 max-w-7xl mx-auto w-full min-w-0 overflow-x-hidden">
+    <div className={pageContainerClass({ className: "overflow-x-hidden" })}>
       <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
         <div>
           <h2 className="page-title text-on-surface">

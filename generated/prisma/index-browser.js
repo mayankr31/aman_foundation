@@ -213,6 +213,17 @@ exports.Prisma.NotificationScalarFieldEnum = {
   updatedAt: 'updatedAt'
 };
 
+exports.Prisma.PushSubscriptionScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  endpoint: 'endpoint',
+  p256dh: 'p256dh',
+  auth: 'auth',
+  userAgent: 'userAgent',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
 exports.Prisma.PermissionScalarFieldEnum = {
   id: 'id',
   app: 'app',
@@ -1568,6 +1579,21 @@ exports.Prisma.InstitutionStudentDataNoteScalarFieldEnum = {
   updatedAt: 'updatedAt'
 };
 
+exports.Prisma.VillageAssessmentScalarFieldEnum = {
+  id: 'id',
+  villageName: 'villageName',
+  villageKey: 'villageKey',
+  locationDetails: 'locationDetails',
+  visitDate: 'visitDate',
+  surveyDate: 'surveyDate',
+  surveyorName: 'surveyorName',
+  partnerOrg: 'partnerOrg',
+  responses: 'responses',
+  createdById: 'createdById',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
 exports.Prisma.SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -1649,6 +1675,7 @@ exports.Prisma.ModelName = {
   VerificationToken: 'VerificationToken',
   DashboardConfig: 'DashboardConfig',
   Notification: 'Notification',
+  PushSubscription: 'PushSubscription',
   Permission: 'Permission',
   RolePermission: 'RolePermission',
   UserPermission: 'UserPermission',
@@ -1754,7 +1781,8 @@ exports.Prisma.ModelName = {
   TeamCheckIn: 'TeamCheckIn',
   TeamCheckInPromise: 'TeamCheckInPromise',
   SurveyTemplate: 'SurveyTemplate',
-  InstitutionStudentDataNote: 'InstitutionStudentDataNote'
+  InstitutionStudentDataNote: 'InstitutionStudentDataNote',
+  VillageAssessment: 'VillageAssessment'
 };
 
 /**

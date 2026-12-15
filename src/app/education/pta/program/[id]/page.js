@@ -1,5 +1,7 @@
 "use client";
 
+import { ModalActionButton } from "@/components/ui/ModalActions";
+import { pageContainerClass } from "@/components/ui/PageContainer";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState, useEffect, useCallback } from "react";
@@ -189,7 +191,7 @@ export default function PtaProgramDetail() {
   const totalStudents = (program.schools || []).reduce((acc, sp) => acc + (sp.school?._count?.students || 0), 0);
 
   return (
-    <div className="p-4 sm:p-6 md:p-10 pb-24 overflow-x-hidden max-w-7xl mx-auto w-full">
+    <div className={pageContainerClass({ className: "overflow-x-hidden" })}>
       {/* Back */}
       <Link href="/education/pta" className="flex items-center gap-2 text-slate-500 hover:text-teal-600 transition-colors mb-4 group w-fit">
         <span className="material-symbols-outlined text-sm group-hover:-translate-x-1 transition-transform tracking-normal font-bold">arrow_back</span>
@@ -388,10 +390,10 @@ export default function PtaProgramDetail() {
           onClose={() => setModal(null)}
           footer={
             <div className="flex justify-end gap-3">
-              <button type="button" onClick={() => setModal(null)} className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer text-sm">Close</button>
-              <button type="submit" form="edit-program-form" disabled={saving} className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:opacity-90 transition-opacity cursor-pointer text-sm disabled:opacity-50">
+              <ModalActionButton type="button" onClick={() => setModal(null)} className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer text-sm">Close</ModalActionButton>
+              <ModalActionButton type="submit" form="edit-program-form" disabled={saving} className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:opacity-90 transition-opacity cursor-pointer text-sm disabled:opacity-50">
                 {saving ? "Saving..." : "Save Changes"}
-              </button>
+              </ModalActionButton>
             </div>
           }
         >
@@ -507,10 +509,10 @@ export default function PtaProgramDetail() {
           onClose={() => setModal(null)}
           footer={
             <div className="flex justify-end gap-3">
-              <button type="button" onClick={() => setModal(null)} className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer text-sm">Close</button>
-              <button type="submit" form="add-program-event-form" disabled={saving} className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:opacity-90 transition-opacity cursor-pointer text-sm disabled:opacity-50">
+              <ModalActionButton type="button" onClick={() => setModal(null)} className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer text-sm">Close</ModalActionButton>
+              <ModalActionButton type="submit" form="add-program-event-form" disabled={saving} className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:opacity-90 transition-opacity cursor-pointer text-sm disabled:opacity-50">
                 {saving ? "Scheduling..." : "Schedule Event"}
-              </button>
+              </ModalActionButton>
             </div>
           }
         >

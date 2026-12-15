@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 
+import { ModalActionButton } from "@/components/ui/ModalActions";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 const MAX_OUTPUT_SIZE = 720;
@@ -306,7 +307,7 @@ export default function SelfieCaptureModal({
 
           <div className="mt-4 space-y-2">
             {status === "ready" && (
-              <button
+              <ModalActionButton
                 type="button"
                 onClick={handleCapture}
                 disabled={busy}
@@ -314,20 +315,20 @@ export default function SelfieCaptureModal({
               >
                 <span className="material-symbols-outlined text-lg">photo_camera</span>
                 {captureLabel}
-              </button>
+              </ModalActionButton>
             )}
 
             {status === "review" && (
               <div className="grid grid-cols-2 gap-2">
-                <button
+                <ModalActionButton
                   type="button"
                   onClick={handleRetake}
                   disabled={busy}
                   className="rounded-lg border border-slate-200 px-4 py-3 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   Retake
-                </button>
-                <button
+                </ModalActionButton>
+                <ModalActionButton
                   type="button"
                   onClick={() => capturedBlob && onUse(capturedBlob)}
                   disabled={busy || !capturedBlob}
@@ -341,19 +342,19 @@ export default function SelfieCaptureModal({
                     <span className="material-symbols-outlined text-lg">check</span>
                   )}
                   {busy ? busyLabel : useLabel}
-                </button>
+                </ModalActionButton>
               </div>
             )}
 
             {showSkip && (
-              <button
+              <ModalActionButton
                 type="button"
                 onClick={onSkip || onClose}
                 disabled={busy}
                 className="w-full rounded-lg px-4 py-2 text-xs font-bold uppercase tracking-wider text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {skipLabel}
-              </button>
+              </ModalActionButton>
             )}
           </div>
         </div>

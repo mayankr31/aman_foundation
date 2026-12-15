@@ -30,6 +30,7 @@ import {
   documentsToCreateData,
   getLegacyDocumentValue,
 } from "@/lib/beneficiaryDocuments";
+import { resolveParticipantVillage } from "@/lib/villageAssessmentServer";
 
 async function resolveBeneficiaryId(id) {
   if (!id || id === "undefined" || id === "null") return null;
@@ -209,6 +210,21 @@ export async function PATCH(req, { params }) {
       return NextResponse.json({ error: validationMessage }, { status: 400 });
     }
 
+    let resolvedVillage;
+    if (body.village !== undefined) {
+      const currentVillage = await prisma.beneficiary.findUnique({
+        where: { id: beneficiaryId },
+        select: { village: true },
+      });
+      const villageResult = await resolveParticipantVillage(body.village, {
+        legacyVillage: currentVillage?.village,
+      });
+      if (villageResult.error) {
+        return NextResponse.json({ error: villageResult.error }, { status: 400 });
+      }
+      resolvedVillage = villageResult.value;
+    }
+
     const documentResult = buildDocumentRows(body.documents);
     if (documentResult.error) {
       return NextResponse.json({ error: documentResult.error }, { status: 400 });
@@ -262,7 +278,7 @@ export async function PATCH(req, { params }) {
           district: body.district,
           block: body.block,
           ward: body.ward,
-          village: body.village,
+          village: resolvedVillage !== undefined ? resolvedVillage : undefined,
           householdSize: body.householdSize !== undefined ? parseInt(body.householdSize) : undefined,
           primaryIncomeType: body.primaryIncomeType,
           tier: body.tier,

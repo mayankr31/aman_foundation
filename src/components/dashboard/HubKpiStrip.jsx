@@ -57,11 +57,11 @@ export default function HubKpiStrip({ group }) {
   return (
     <section className="mb-5 sm:mb-6">
       {isLoading ? (
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:flex">
           {Array.from({ length: 4 }).map((_, index) => (
             <div
               key={index}
-              className="h-[112px] animate-pulse rounded-xl border border-outline-variant/10 bg-surface-container-lowest"
+              className="h-[112px] min-w-0 animate-pulse rounded-xl border border-outline-variant/10 bg-surface-container-lowest lg:flex-1"
             />
           ))}
         </div>
@@ -71,15 +71,16 @@ export default function HubKpiStrip({ group }) {
           {error}
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:flex lg:items-stretch">
           {visible.map((kpi) => (
-            <KpiCard
-              key={kpi.key}
-              label={kpi.label}
-              value={kpis?.[kpi.key]}
-              icon={kpi.icon}
-              tone={kpi.tone}
-            />
+            <div key={kpi.key} className="min-w-0 lg:flex-1">
+              <KpiCard
+                label={kpi.label}
+                value={kpis?.[kpi.key]}
+                icon={kpi.icon}
+                tone={kpi.tone}
+              />
+            </div>
           ))}
         </div>
       )}

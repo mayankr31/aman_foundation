@@ -17,8 +17,14 @@ const OPEN_PATHS = ["/", "/profile"];
 export function isParticipantProfilePath(pathname) {
   if (!pathname) return false;
   const profileRoots = ["/participants", "/beneficiaries"];
-  return profileRoots.some(
-    (root) => pathname !== root && pathname !== `${root}/` && pathname.startsWith(`${root}/`)
+  const isVillageAssessments =
+    pathname === "/participants/village-assessments" ||
+    pathname.startsWith("/participants/village-assessments/");
+  return (
+    !isVillageAssessments &&
+    profileRoots.some(
+      (root) => pathname !== root && pathname !== `${root}/` && pathname.startsWith(`${root}/`)
+    )
   );
 }
 

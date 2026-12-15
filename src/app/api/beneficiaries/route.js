@@ -32,6 +32,7 @@ import {
   getLegacyDocumentValue,
 } from "@/lib/beneficiaryDocuments";
 import { isProgramStaffRole } from "@/lib/roles";
+import { resolveParticipantVillage } from "@/lib/villageAssessmentServer";
 
 
 // Resilience Index = average of the latest Adaptive, Absorptive and
@@ -254,6 +255,11 @@ export async function POST(req) {
       return NextResponse.json({ error: validationMessage }, { status: 400 });
     }
 
+    const villageResult = await resolveParticipantVillage(village);
+    if (villageResult.error) {
+      return NextResponse.json({ error: villageResult.error }, { status: 400 });
+    }
+
     const documentResult = buildDocumentRows(documents);
     if (documentResult.error) {
       return NextResponse.json({ error: documentResult.error }, { status: 400 });
@@ -308,7 +314,7 @@ export async function POST(req) {
         district,
         block,
         ward,
-        village,
+        village: villageResult.value,
         householdSize: householdSize ? parseInt(householdSize) : 4,
         primaryIncomeType,
         tier: tier || "Tier 2",

@@ -1,5 +1,7 @@
 "use client";
 
+import { ModalActionButton } from "@/components/ui/ModalActions";
+import { pageContainerClass } from "@/components/ui/PageContainer";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/useAuth";
@@ -376,7 +378,7 @@ export default function ReimbursementManagementPage() {
   }
 
   return (
-    <div className="p-4 sm:p-6 md:p-8 pb-24 max-w-7xl mx-auto w-full font-sans">
+    <div className={pageContainerClass({ className: "font-sans" })}>
       <div className="mb-5">
         <h1 className="page-title text-on-surface">Reimbursement Management</h1>
         <p className="text-sm text-on-surface-variant mt-1">
@@ -548,24 +550,24 @@ export default function ReimbursementManagementPage() {
           footer={
             <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2">
               {isAdmin ? (
-                <button
+                <ModalActionButton
                   type="button"
                   onClick={() => handleDelete(selected)}
                   className="px-4 py-2 rounded-full border border-rose-200 text-rose-700 text-xs font-bold uppercase tracking-wider hover:bg-rose-50 transition-colors cursor-pointer flex items-center justify-center gap-1.5"
                 >
                   <span className="material-symbols-outlined text-[16px]">delete</span>
                   Delete Claim
-                </button>
+                </ModalActionButton>
               ) : (
                 <span className="hidden sm:block" />
               )}
-              <button
+              <ModalActionButton
                 type="button"
                 onClick={closeClaim}
                 className="px-4 py-2 rounded-full border border-outline-variant text-on-surface text-xs font-bold uppercase tracking-wider hover:bg-surface-container-low transition-colors cursor-pointer"
               >
                 Close
-              </button>
+              </ModalActionButton>
             </div>
           }
         >

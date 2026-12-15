@@ -1,5 +1,6 @@
 "use client";
 
+import { ModalActionButton } from "@/components/ui/ModalActions";
 import { useEffect, useMemo, useState } from "react";
 import { Loader2, LayoutDashboard, RotateCcw, Check } from "lucide-react";
 import { formatRoleLabel } from "@/lib/roles";
@@ -346,30 +347,30 @@ function DashboardConfigModalContent({ onClose, scope, entity, token }) {
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 border-t border-slate-100 dark:border-white/5">
-          <button
+          <ModalActionButton
             type="button"
             onClick={handleReset}
             disabled={saving || loading}
             className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-white/10 disabled:opacity-60"
           >
             <RotateCcw size={13} /> Reset to default
-          </button>
+          </ModalActionButton>
           <div className="flex gap-2">
-            <button
+            <ModalActionButton
               type="button"
               onClick={() => onClose(false)}
               className="flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-bold border border-slate-200 dark:border-white/10 text-slate-600 dark:text-gray-300"
             >
               Cancel
-            </button>
-            <button
+            </ModalActionButton>
+            <ModalActionButton
               type="button"
               onClick={handleSave}
               disabled={saving || loading || !hasItems}
               className="flex-1 sm:flex-none px-5 py-2 rounded-xl bg-primary text-white text-xs font-bold disabled:opacity-60 inline-flex items-center justify-center gap-2"
             >
               {saving && <Loader2 size={13} className="animate-spin" />} Save
-            </button>
+            </ModalActionButton>
           </div>
         </div>
       </div>

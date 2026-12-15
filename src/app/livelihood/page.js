@@ -1,5 +1,6 @@
 "use client";
 
+import { pageContainerClass } from "@/components/ui/PageContainer";
 import Link from "next/link";
 import HubKpiStrip from "@/components/dashboard/HubKpiStrip";
 
@@ -60,7 +61,7 @@ function HubCard({ href, icon, title, description, actionLabel, tone = "primary"
 
 export default function LivelihoodHub() {
   return (
-    <div className="flex-1 p-4 pb-24 sm:p-6 md:p-10">
+    <div className={pageContainerClass({ className: "flex-1" })}>
       <Link
         href="/"
         className="mb-3 flex w-fit items-center gap-2 text-slate-500 transition-colors hover:text-teal-600 group"

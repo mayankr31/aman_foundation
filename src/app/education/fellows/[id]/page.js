@@ -1,5 +1,7 @@
 "use client";
 
+import { ModalActionButton } from "@/components/ui/ModalActions";
+import { pageContainerClass } from "@/components/ui/PageContainer";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState, useEffect } from "react";
@@ -30,7 +32,7 @@ import useAutoScrollActiveTab from "@/lib/useAutoScrollActiveTab";
 import { exportEngagementSurveyPdf, exportPostFellowshipSurveyPdf } from "@/lib/surveyExport";
 import { useSurveyTemplate } from "@/lib/useSurveyTemplate";
 import { getManagerCandidates } from "@/lib/roleHierarchy";
-import { ASSIGNMENT_ROLES, isProgramStaffRole } from "@/lib/roles";
+import { ASSIGNMENT_ROLES, formatRoleLabel, isProgramStaffRole } from "@/lib/roles";
 import dynamic from "next/dynamic";
 
 
@@ -384,7 +386,11 @@ function FellowProfileDetailContent() {
   const fellowLocation = fellow.address || (assignedSchool ? assignedSchool.location : "Kalgachia");
   const assignedStudents = fellow.students || [];
   const studentCount = assignedStudents.length;
+  const classGrades = [
+    ...new Set(assignedStudents.map((student) => student.grade).filter(Boolean)),
+  ];
   const fellowUser = fellow.user || {};
+  const manager = fellowUser.manager || null;
   const personDetails = {
     ...fellowUser,
     name: fellow.name || fellowUser.name,
@@ -424,7 +430,7 @@ function FellowProfileDetailContent() {
       : fallbackLdjcAccess);
 
   return (
-    <div className="p-4 sm:p-6 md:p-10 pb-24 overflow-x-hidden max-w-7xl mx-auto w-full">
+    <div className={pageContainerClass({ className: "overflow-x-hidden" })}>
       {/* Back Link */}
       {user?.roleName !== "FELLOW" ? (
         <Link
@@ -455,7 +461,7 @@ function FellowProfileDetailContent() {
       {/* Hero Section */}
       <header className="bg-surface-container-lowest rounded-xl p-5 sm:p-8 shadow-ambient flex flex-col lg:flex-row gap-8 items-start justify-between relative overflow-hidden group mb-8 border border-surface-container-low">
         <div className="absolute top-0 right-0 w-80 h-80 bg-primary/5 rounded-bl-full blur-3xl -mr-10 -mt-10 transition-transform group-hover:scale-110 duration-700"></div>
-        <div className="flex flex-col md:flex-row gap-6 items-start relative z-10">
+        <div className="flex min-w-0 flex-1 flex-col md:flex-row gap-6 items-start relative z-10">
           <div className="w-24 h-24 md:w-32 md:h-32 rounded-full overflow-hidden shrink-0 border-4 border-surface shadow-md bg-surface-container-high flex items-center justify-center">
             <Avatar
               src={fellow.avatar}
@@ -466,7 +472,7 @@ function FellowProfileDetailContent() {
               onClick={() => setLightboxPhoto(fellow.avatar)}
             />
           </div>
-          <div className="pt-2 min-w-0">
+          <div className="pt-2 min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-3 mb-2">
               <h2 className="page-title text-on-surface capitalize break-words">
                 {fellow.name}
@@ -486,22 +492,57 @@ function FellowProfileDetailContent() {
                 <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
               </button>
             </p>
-            <div className="flex flex-wrap gap-4 text-xs font-medium text-slate-500 font-sans">
-              <div className="min-w-0 break-all">
-                <span className="font-bold text-on-surface">Email:</span> {fellow.email || "fellow@aman.org"}
+            <div className="grid grid-cols-1 gap-x-6 gap-y-2 text-xs font-medium text-slate-500 font-sans sm:grid-cols-2 xl:grid-cols-3">
+              <div className="min-w-0 break-words">
+                <span className="font-bold text-on-surface">Email:</span>{" "}
+                {fellow.email ? (
+                  <a
+                    href={`mailto:${fellow.email}`}
+                    className="font-semibold text-primary hover:underline break-all"
+                  >
+                    {fellow.email}
+                  </a>
+                ) : (
+                  <span>—</span>
+                )}
               </div>
-              <span className="w-1 h-1 bg-surface-container-highest rounded-full self-center"></span>
-              <div>
-                <span className="font-bold text-on-surface">Assigned School:</span> {assignedSchool ? assignedSchool.name : "Unassigned"}
+              <div className="min-w-0 break-words">
+                <span className="font-bold text-on-surface">Username:</span>{" "}
+                {personDetails.username ? `@${personDetails.username}` : "—"}
+              </div>
+              <div className="min-w-0 break-words">
+                <span className="font-bold text-on-surface">Emergency Contact:</span>{" "}
+                {personDetails.emergencyContactName || "—"}
+                {personDetails.emergencyContactPhone ? (
+                  <>
+                    <span> · </span>
+                    <a
+                      href={`tel:${personDetails.emergencyContactPhone}`}
+                      className="hover:text-primary"
+                    >
+                      {personDetails.emergencyContactPhone}
+                    </a>
+                  </>
+                ) : null}
+              </div>
+              <div className="min-w-0 break-words">
+                <span className="font-bold text-on-surface">Assigned School:</span>{" "}
+                {assignedSchool ? assignedSchool.name : "Unassigned"}
+              </div>
+              <div className="min-w-0 break-words">
+                <span className="font-bold text-on-surface">Class Grades:</span>{" "}
+                {classGrades.length > 0 ? classGrades.join(", ") : "—"}
+              </div>
+              <div className="min-w-0 break-words">
+                <span className="font-bold text-on-surface">Reports To:</span>{" "}
+                {manager
+                  ? `${manager.name}${manager.role ? ` (${formatRoleLabel(manager.role)})` : ""}`
+                  : "No manager / top level"}
               </div>
             </div>
           </div>
         </div>
         <div className="flex flex-wrap gap-3 relative z-10 shrink-0 self-end lg:self-start">
-          <button className="bg-surface-container text-on-surface px-4 py-2 rounded-full text-sm font-medium hover:bg-surface-container-high transition-colors flex items-center gap-2 cursor-pointer border border-outline-variant/20">
-            <span className="material-symbols-outlined text-[18px]">mail</span>
-            Contact Fellow
-          </button>
           <button
             onClick={() => setShowPDFModal(true)}
             className="bg-surface-container text-on-surface px-4 py-2 rounded-full text-sm font-medium hover:bg-surface-container-high transition-colors flex items-center gap-2 cursor-pointer border border-outline-variant/20"
@@ -511,33 +552,6 @@ function FellowProfileDetailContent() {
           </button>
         </div>
       </header>
-
-      {/* Placement Summary */}
-      <div className="bg-surface-container-lowest rounded-xl p-5 shadow-ambient border border-outline-variant/10 mb-8">
-        <h3 className="section-title text-on-surface mb-4">Placement Summary</h3>
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-4 font-sans text-sm">
-          <div className="flex flex-col gap-1">
-            <span className="text-xs text-on-surface-variant uppercase tracking-wide">Active Placement</span>
-            <span className="font-semibold text-on-surface">{assignedSchool ? assignedSchool.name : "Unassigned"}</span>
-          </div>
-          <div className="flex flex-col gap-1">
-            <span className="text-xs text-on-surface-variant uppercase tracking-wide">Class Grades</span>
-            <span className="font-semibold text-on-surface">Grade 3, Grade 4</span>
-          </div>
-          <div className="flex flex-col gap-1">
-            <span className="text-xs text-on-surface-variant uppercase tracking-wide">Assigned Students</span>
-            <button
-              type="button"
-              onClick={() => setShowStudentsModal(true)}
-              className="font-semibold text-primary hover:underline cursor-pointer text-left inline-flex items-center gap-1 w-fit"
-              title="View assigned students"
-            >
-              {studentCount} {studentCount === 1 ? "Student" : "Students"}
-              <span className="material-symbols-outlined text-[14px]">chevron_right</span>
-            </button>
-          </div>
-        </div>
-      </div>
 
       {/* Mobile tab selector */}
       <div className="md:hidden mb-6 font-sans">
@@ -989,18 +1003,30 @@ function FellowProfileDetailContent() {
 
       {/* Add Observational Debrief Conversation Record Modal */}
       {showAddDebriefModal && (
-        <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-xl max-w-md w-full p-4 sm:p-6 shadow-2xl space-y-6 font-sans max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center">
-              <h3 className="text-lg font-bold text-on-surface">Add Observational Debrief Conversation Record</h3>
-              <button
+        <Modal
+          title="Add Observational Debrief Conversation Record"
+          onClose={() => setShowAddDebriefModal(false)}
+          size="sm"
+          footer={
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
+              <ModalActionButton
+                type="button"
                 onClick={() => setShowAddDebriefModal(false)}
-                className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[18px]">close</span>
-              </button>
+                Cancel
+              </ModalActionButton>
+              <ModalActionButton
+                type="submit"
+                form="debrief-record-form"
+                className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:bg-primary-container transition-colors cursor-pointer"
+              >
+                Save Record
+              </ModalActionButton>
             </div>
-            <form onSubmit={handleAddDebriefRecord} className="space-y-4 text-sm">
+          }
+        >
+            <form id="debrief-record-form" onSubmit={handleAddDebriefRecord} className="space-y-4 text-sm">
               <div className="flex flex-col gap-1">
                 <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Heading / Title</label>
                 <input
@@ -1049,24 +1075,8 @@ function FellowProfileDetailContent() {
                   className="px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface text-xs"
                 />
               </div>
-              <div className="flex justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowAddDebriefModal(false)}
-                  className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:bg-primary-container transition-colors cursor-pointer"
-                >
-                  Save Record
-                </button>
-              </div>
             </form>
-          </div>
-        </div>
+        </Modal>
       )}
 
       {/* Assigned Students Modal */}
@@ -1136,12 +1146,12 @@ function FellowProfileDetailContent() {
           onClose={() => setShowPersonalDetailsForm(false)}
           footer={
             <div className="flex justify-end gap-3">
-              <button type="button" onClick={() => setShowPersonalDetailsForm(false)} className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer text-sm">
+              <ModalActionButton type="button" onClick={() => setShowPersonalDetailsForm(false)} className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer text-sm">
                 Close
-              </button>
-              <button type="submit" form="fellow-profile-info-form" className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:opacity-90 transition-opacity cursor-pointer text-sm">
+              </ModalActionButton>
+              <ModalActionButton type="submit" form="fellow-profile-info-form" className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:opacity-90 transition-opacity cursor-pointer text-sm">
                 Save Changes
-              </button>
+              </ModalActionButton>
             </div>
           }
         >

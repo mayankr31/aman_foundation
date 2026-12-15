@@ -1,6 +1,8 @@
 'use client';
 /* eslint-disable react-hooks/immutability */
 
+import { ModalActionButton } from "@/components/ui/ModalActions";
+import { pageContainerClass } from "@/components/ui/PageContainer";
 import React, { Suspense, useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
@@ -643,7 +645,7 @@ function AdminPageContent() {
   ];
 
   return (
-    <div className="p-6 md:p-10 pb-24 max-w-7xl mx-auto w-full space-y-8 font-sans">
+    <div className={pageContainerClass({ className: "space-y-8 font-sans" })}>
       
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -1330,13 +1332,13 @@ function AdminPageContent() {
           size="sm"
           footer={
             <div className="flex justify-end gap-2">
-              <button
+              <ModalActionButton
                 onClick={() => setManagerUser(null)}
                 className="px-4 py-2 rounded-xl text-xs font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer"
               >
                 Cancel
-              </button>
-              <button
+              </ModalActionButton>
+              <ModalActionButton
                 onClick={async () => {
                   const ok = await handleManagerChange(managerUser.id, managerValue);
                   if (ok) setManagerUser(null);
@@ -1346,7 +1348,7 @@ function AdminPageContent() {
               >
                 {actionLoading === managerUser.id && <Loader2 size={14} className="animate-spin" />}
                 Save
-              </button>
+              </ModalActionButton>
             </div>
           }
         >

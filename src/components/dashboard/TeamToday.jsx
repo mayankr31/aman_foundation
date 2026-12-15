@@ -118,7 +118,6 @@ export default function TeamToday() {
     });
   }, [data, leaveSearch]);
 
-  const birthdaysPager = usePagination(filteredBirthdays, 4, { pageParam: "team-birthdays-today" });
   const upcomingPager = usePagination(filteredUpcoming, 5, { pageParam: "team-upcoming-birthdays" });
   const leavePager = usePagination(filteredLeave, 5, { pageParam: "team-leave" });
 
@@ -174,7 +173,6 @@ export default function TeamToday() {
                 value={birthdaySearch}
                 onChange={(value) => {
                   setBirthdaySearch(value);
-                  birthdaysPager.setCurrentPage(1);
                   upcomingPager.setCurrentPage(1);
                 }}
                 placeholder="Search birthdays by name"
@@ -184,7 +182,6 @@ export default function TeamToday() {
                   type="button"
                   onClick={() => {
                     setBirthdaySearch("");
-                    birthdaysPager.setCurrentPage(1);
                     upcomingPager.setCurrentPage(1);
                   }}
                   className="cursor-pointer text-[11px] font-bold text-primary hover:underline"
@@ -206,7 +203,7 @@ export default function TeamToday() {
                   </p>
                 ) : (
                   <div className="space-y-2">
-                    {birthdaysPager.pageItems.map((person) => (
+                    {filteredBirthdays.map((person) => (
                       <div key={person.id} className="flex items-center gap-3 rounded-lg border border-amber-100/70 bg-amber-50/60 px-3 py-2.5 dark:border-amber-900/20 dark:bg-amber-900/10">
                         <Initial name={person.name} avatar={person.avatar} tone="amber" />
                         <div className="min-w-0 flex-1">
@@ -221,13 +218,6 @@ export default function TeamToday() {
                     ))}
                   </div>
                 )}
-                <Pagination
-                  currentPage={birthdaysPager.currentPage}
-                  totalItems={filteredBirthdays.length}
-                  itemsPerPage={4}
-                  onPageChange={birthdaysPager.setCurrentPage}
-                  className="-mx-4 sm:-mx-5"
-                />
               </div>
             )}
 
@@ -270,6 +260,7 @@ export default function TeamToday() {
                   </div>
                 )}
                 <Pagination
+                  compact
                   currentPage={upcomingPager.currentPage}
                   totalItems={filteredUpcoming.length}
                   itemsPerPage={5}
@@ -339,6 +330,7 @@ export default function TeamToday() {
               </div>
             )}
             <Pagination
+              compact
               currentPage={leavePager.currentPage}
               totalItems={filteredLeave.length}
               itemsPerPage={5}

@@ -1,5 +1,6 @@
 "use client";
 
+import { ModalActionButton } from "@/components/ui/ModalActions";
 import { useState } from "react";
 import DateInput from "@/components/ui/DateInput";
 import { KYR_SECTIONS, KYR_SCORECARD } from "@/lib/kyrFormSchema";
@@ -586,7 +587,7 @@ export default function ResilienceSurveyForm({
       className={
         mode === "page"
           ? "bg-surface-container-lowest rounded-xl shadow-ambient border border-outline-variant/10 overflow-hidden"
-          : "border border-outline-variant/20 rounded-xl overflow-hidden"
+          : "border border-outline-variant/20 rounded-xl"
       }
     >
       {/* Progress Header */}
@@ -622,8 +623,8 @@ export default function ResilienceSurveyForm({
       </div>
 
       {/* Footer Actions */}
-      <div className="bg-surface-container-low p-4 sm:p-6 border-t border-outline-variant/10 flex flex-wrap items-center justify-between gap-3 font-sans">
-        <button
+      <div className="sticky bottom-0 z-10 bg-surface-container-low p-4 sm:p-6 border-t border-outline-variant/10 flex flex-wrap items-center justify-between gap-3 font-sans">
+        <ModalActionButton
           type="button"
           onClick={handlePrev}
           disabled={
@@ -637,9 +638,9 @@ export default function ResilienceSurveyForm({
         >
           <span className="material-symbols-outlined text-[18px]">chevron_left</span>
           {currentStep === 0 && mode === "embedded" ? "Back to Details" : "Previous"}
-        </button>
+        </ModalActionButton>
 
-        <button
+        <ModalActionButton
           type="button"
           onClick={handleNext}
           disabled={isSubmitting}
@@ -655,7 +656,7 @@ export default function ResilienceSurveyForm({
           ) : (
             submitLabel
           )}
-        </button>
+        </ModalActionButton>
       </div>
     </div>
   );

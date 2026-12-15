@@ -1,5 +1,6 @@
 "use client";
 
+import { ModalActionButton } from "@/components/ui/ModalActions";
 import { useState } from "react";
 import DateInput from "@/components/ui/DateInput";
 import {
@@ -229,21 +230,21 @@ export default function PMReflectionForm({
             />
           </div>
 
-          <div className="flex justify-end gap-3 pb-8">
-            <button
+          <div className="sticky bottom-0 z-20 -mx-6 -mb-8 flex flex-col-reverse gap-2 border-t border-outline-variant/20 bg-white/95 px-6 py-4 backdrop-blur sm:flex-row sm:justify-end sm:gap-3 dark:bg-slate-950/95">
+            <ModalActionButton
               type="button"
               onClick={onClose}
               className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer text-sm font-semibold"
             >
               Close
-            </button>
-            <button
+            </ModalActionButton>
+            <ModalActionButton
               type="submit"
               disabled={saving}
               className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:bg-primary-container transition-colors cursor-pointer text-sm disabled:opacity-50"
             >
               {saving ? "Saving..." : isNew ? "Save Reflection" : "Update Reflection"}
-            </button>
+            </ModalActionButton>
           </div>
         </div>
       </form>

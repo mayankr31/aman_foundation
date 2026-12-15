@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable react-hooks/set-state-in-effect */
 
+import { ModalActionButton } from "@/components/ui/ModalActions";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import DateInput from "@/components/ui/DateInput";
 import Modal from "@/components/ui/Modal";
@@ -738,22 +739,22 @@ export default function MonthlyActivityPlan({
           size="sm"
           footer={
             <div className="flex justify-end gap-2">
-              <button
+              <ModalActionButton
                 type="button"
                 onClick={() => setShowModal(false)}
                 disabled={saving}
                 className="px-4 py-2 rounded-full border border-outline-variant text-on-surface text-xs font-semibold cursor-pointer bg-transparent"
               >
                 Close
-              </button>
-              <button
+              </ModalActionButton>
+              <ModalActionButton
                 type="submit"
                 form="activity-form"
                 disabled={saving}
                 className="px-4 py-2 rounded-full bg-primary text-white text-xs font-semibold hover:bg-primary-container transition-colors cursor-pointer border-none disabled:opacity-60"
               >
                 {saving ? "Saving..." : editing ? "Save Changes" : "Add Activity"}
-              </button>
+              </ModalActionButton>
             </div>
           }
         >

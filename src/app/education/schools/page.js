@@ -1,5 +1,7 @@
 "use client";
 
+import { ModalActionButton } from "@/components/ui/ModalActions";
+import { pageContainerClass } from "@/components/ui/PageContainer";
 import Link from "next/link";
 import { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
@@ -7,6 +9,7 @@ import { useAuth } from "@/lib/useAuth";
 import { useToast } from "@/context/ToastContext";
 import { extractMapEmbedUrl, isValidMapEmbedUrl } from "@/lib/mapUrl";
 import { toMobileInput, toPersonNameInput, digitsOnly } from "@/lib/validation";
+import { INDIA_STATES, getDistrictsForState, withCurrentOption } from "@/lib/indiaLocations";
 import Modal from "@/components/ui/Modal";
 import Pagination from "@/components/ui/Pagination";
 import SearchableSelect from "@/components/ui/SearchableSelect";
@@ -104,6 +107,14 @@ export default function SchoolsModule() {
   const [sort, setSort] = useState({ key: "name", dir: "asc" });
 
   const [addForm, setAddForm] = useState(EMPTY_SCHOOL_FORM);
+  const stateOptions = withCurrentOption(
+    INDIA_STATES.map((state) => state.name),
+    addForm.state
+  );
+  const districtOptions = withCurrentOption(
+    getDistrictsForState(addForm.state),
+    addForm.district
+  );
 
   useEffect(() => {
     async function loadSchools() {
@@ -302,7 +313,7 @@ export default function SchoolsModule() {
   );
 
   return (
-    <div className="p-4 sm:p-6 md:p-8 pb-24 max-w-[1600px] mx-auto w-full">
+    <div className={pageContainerClass()}>
       <Link
         href="/education"
         className="flex items-center gap-2 text-slate-500 hover:text-teal-600 transition-colors mb-3 group w-fit"
@@ -512,12 +523,12 @@ export default function SchoolsModule() {
           onClose={() => setShowAddModal(false)}
           footer={
             <div className="flex justify-end gap-3">
-              <button type="button" onClick={() => setShowAddModal(false)} disabled={saving} className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer text-sm disabled:opacity-50">
+              <ModalActionButton type="button" onClick={() => setShowAddModal(false)} disabled={saving} className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer text-sm disabled:opacity-50">
                 Close
-              </button>
-              <button type="submit" form="add-school-form" disabled={saving} className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:opacity-90 transition-opacity cursor-pointer text-sm disabled:opacity-50">
+              </ModalActionButton>
+              <ModalActionButton type="submit" form="add-school-form" disabled={saving} className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:opacity-90 transition-opacity cursor-pointer text-sm disabled:opacity-50">
                 {saving ? "Adding..." : "Add School"}
-              </button>
+              </ModalActionButton>
             </div>
           }
         >
@@ -537,8 +548,22 @@ export default function SchoolsModule() {
                   <InputField label="Address Line" name="addressLine" value={addForm.addressLine} onChange={e => setAddForm(f => ({ ...f, addressLine: e.target.value }))} placeholder="House / street / village" maxLength={160} required />
                 </div>
                 <InputField label="City / Location" name="location" value={addForm.location} onChange={e => setAddForm(f => ({ ...f, location: e.target.value }))} required />
-                <InputField label="District" name="district" value={addForm.district} onChange={e => setAddForm(f => ({ ...f, district: e.target.value }))} maxLength={80} required />
-                <InputField label="State" name="state" value={addForm.state} onChange={e => setAddForm(f => ({ ...f, state: e.target.value }))} maxLength={80} required />
+                <InputField
+                  label="State"
+                  name="state"
+                  value={addForm.state}
+                  onChange={e => setAddForm(f => ({ ...f, state: e.target.value, district: "" }))}
+                  options={[{ value: "", label: "Select state" }, ...stateOptions]}
+                  required
+                />
+                <InputField
+                  label="District"
+                  name="district"
+                  value={addForm.district}
+                  onChange={e => setAddForm(f => ({ ...f, district: e.target.value }))}
+                  options={[{ value: "", label: addForm.state ? "Select district" : "Select state first" }, ...districtOptions]}
+                  required
+                />
                 <InputField label="Pincode" name="pincode" value={addForm.pincode} onChange={e => setAddForm(f => ({ ...f, pincode: e.target.value }))} inputMode="numeric" maxLength={6} transform={digitsOnly} pattern="[0-9]{6}" title="Enter exactly 6 digits." hint="6 digits." required />
               </div>
             </div>

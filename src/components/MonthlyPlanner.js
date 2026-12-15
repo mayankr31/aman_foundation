@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable react-hooks/set-state-in-effect */
 
+import { ModalActionButton } from "@/components/ui/ModalActions";
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/lib/useAuth";
 import { useToast } from "@/context/ToastContext";
@@ -461,7 +462,7 @@ export default function MonthlyPlanner({
               </p>
             ) : (
               <div className="flex justify-end">
-                <button
+                <ModalActionButton
                   type="button"
                   onClick={() => {
                     setShowDayModal(false);
@@ -470,7 +471,7 @@ export default function MonthlyPlanner({
                   className={PRIMARY_BTN}
                 >
                   <span className="material-symbols-outlined text-[18px]">add</span> Add Task
-                </button>
+                </ModalActionButton>
               </div>
             )
           }
@@ -554,7 +555,7 @@ export default function MonthlyPlanner({
           }}
           footer={
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <button
+              <ModalActionButton
                 type="button"
                 onClick={() => {
                   setShowAddModal(false);
@@ -564,15 +565,15 @@ export default function MonthlyPlanner({
                 className={SECONDARY_BTN}
               >
                 Cancel
-              </button>
-              <button
+              </ModalActionButton>
+              <ModalActionButton
                 type="submit"
                 form="planner-task-form"
                 disabled={saving || titleOverLimit || Boolean(titleError)}
                 className={PRIMARY_BTN}
               >
                 {saving ? "Saving..." : "Save Task"}
-              </button>
+              </ModalActionButton>
             </div>
           }
         >

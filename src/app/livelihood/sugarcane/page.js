@@ -1,10 +1,13 @@
 "use client";
 
+import { ModalActionButton } from "@/components/ui/ModalActions";
+import { pageContainerClass } from "@/components/ui/PageContainer";
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/lib/useAuth";
 import { useToast } from "@/context/ToastContext";
 import Pagination from "@/components/ui/Pagination";
+import Modal from "@/components/ui/Modal";
 import usePagination from "@/lib/usePagination";
 import {
   PROGRAM_DESC_MAX_CHARS,
@@ -367,7 +370,7 @@ export default function SugarcaneCultivation() {
   const { pageItems: pagedProgramStats, currentPage, setCurrentPage } = usePagination(programStats, 9, { pageParam: "page" });
 
   return (
-    <div className="p-6 md:p-10 max-w-7xl mx-auto w-full pb-24">
+    <div className={pageContainerClass()}>
       {/* Header Section */}
       <div>
         <Link
@@ -592,18 +595,30 @@ export default function SugarcaneCultivation() {
 
       {/* Add Program Modal */}
       {showAddProgramModal && (
-        <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-xl max-w-md w-full p-4 sm:p-6 shadow-2xl space-y-6 font-sans border border-outline-variant/10 text-on-surface max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center">
-              <h3 className="text-lg font-bold text-on-surface">Add Sugarcane Program</h3>
-              <button
+        <Modal
+          title="Add Sugarcane Program"
+          onClose={() => setShowAddProgramModal(false)}
+          size="sm"
+          footer={
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
+              <ModalActionButton
+                type="button"
                 onClick={() => setShowAddProgramModal(false)}
-                className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors cursor-pointer border-none bg-transparent"
+                className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer"
               >
-                <span className="material-symbols-outlined">close</span>
-              </button>
+                Cancel
+              </ModalActionButton>
+              <ModalActionButton
+                type="submit"
+                form="add-sugarcane-program-form"
+                className="px-4 py-2 rounded-full bg-secondary text-white font-semibold hover:bg-secondary-container transition-colors cursor-pointer"
+              >
+                Create Program
+              </ModalActionButton>
             </div>
-            <form onSubmit={handleAddProgram} className="space-y-4 text-sm">
+          }
+        >
+            <form id="add-sugarcane-program-form" onSubmit={handleAddProgram} className="space-y-4 text-sm">
               <div className="flex flex-col gap-1">
                 <div className="flex items-center justify-between gap-2">
                   <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">
@@ -660,24 +675,8 @@ export default function SugarcaneCultivation() {
                   className="px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface font-sans"
                 />
               </div>
-              <div className="flex justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowAddProgramModal(false)}
-                  className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-slate-100 transition-colors cursor-pointer bg-transparent"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-full bg-secondary text-white font-semibold hover:bg-secondary-container transition-colors cursor-pointer border-none"
-                >
-                  Create Program
-                </button>
-              </div>
             </form>
-          </div>
-        </div>
+        </Modal>
       )}
 
 

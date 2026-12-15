@@ -22,42 +22,42 @@ export default function LeaveBalanceOverview({ summary, className = "" }) {
     .sort((a, b) => new Date(a.expiresAt) - new Date(b.expiresAt))[0];
 
   return (
-    <div className={`space-y-6 ${className}`}>
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 md:gap-6">
-        <div className="bg-surface-container-lowest border border-outline-variant/10 p-5 md:p-6 rounded-2xl shadow-ambient flex items-center justify-between gap-3">
-          <div>
+    <div className={`space-y-5 ${className}`}>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-outline-variant/10 bg-surface-container-lowest p-3.5 shadow-ambient sm:p-4">
+          <div className="min-w-0">
             <p className="text-[11px] font-black uppercase tracking-widest text-on-surface-variant">Annual Leave Taken</p>
-            <h4 className="stat-value mt-2 text-on-surface">{leavesTaken}</h4>
+            <h4 className="mt-1.5 text-xl font-bold leading-none tracking-tight text-on-surface sm:text-2xl">{leavesTaken}</h4>
             {pendingLeaves > 0 && (
-              <p className="text-[11px] text-amber-700 mt-1">{pendingLeaves} day(s) pending approval</p>
+              <p className="mt-1 text-[11px] text-amber-700">{pendingLeaves} day(s) pending approval</p>
             )}
           </div>
-          <div className="p-3 md:p-4 rounded-2xl bg-teal-50 text-teal-600 dark:bg-teal-900/30 dark:text-teal-400 shrink-0">
-            <span className="material-symbols-outlined text-2xl md:text-3xl">event_available</span>
+          <div className="shrink-0 rounded-xl bg-teal-50 p-2 text-teal-600 dark:bg-teal-900/30 dark:text-teal-400 sm:p-2.5">
+            <span className="material-symbols-outlined text-[20px] sm:text-[22px]">event_available</span>
           </div>
         </div>
-        <div className="bg-surface-container-lowest border border-outline-variant/10 p-5 md:p-6 rounded-2xl shadow-ambient flex items-center justify-between gap-3">
-          <div>
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-outline-variant/10 bg-surface-container-lowest p-3.5 shadow-ambient sm:p-4">
+          <div className="min-w-0">
             <p className="text-[11px] font-black uppercase tracking-widest text-on-surface-variant">Annual Leave Available</p>
-            <h4 className="stat-value mt-2 text-on-surface">{leavesRemaining}</h4>
-            <p className="text-[11px] text-on-surface-variant mt-1">Balances reset on 1 January</p>
+            <h4 className="mt-1.5 text-xl font-bold leading-none tracking-tight text-on-surface sm:text-2xl">{leavesRemaining}</h4>
+            <p className="mt-1 text-[11px] text-on-surface-variant">Balances reset on 1 January</p>
           </div>
-          <div className="p-3 md:p-4 rounded-2xl bg-indigo-50 text-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-400 shrink-0">
-            <span className="material-symbols-outlined text-2xl md:text-3xl">event_busy</span>
+          <div className="shrink-0 rounded-xl bg-indigo-50 p-2 text-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-400 sm:p-2.5">
+            <span className="material-symbols-outlined text-[20px] sm:text-[22px]">event_busy</span>
           </div>
         </div>
-        <div className="bg-surface-container-lowest border border-outline-variant/10 p-5 md:p-6 rounded-2xl shadow-ambient flex items-center justify-between gap-3 sm:col-span-2 xl:col-span-1">
-          <div>
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-outline-variant/10 bg-surface-container-lowest p-3.5 shadow-ambient sm:col-span-2 sm:p-4 xl:col-span-1">
+          <div className="min-w-0">
             <p className="text-[11px] font-black uppercase tracking-widest text-on-surface-variant">Comp Off Available</p>
-            <h4 className="stat-value mt-2 text-on-surface">{summary?.compOff?.available ?? 0}</h4>
+            <h4 className="mt-1.5 text-xl font-bold leading-none tracking-tight text-on-surface sm:text-2xl">{summary?.compOff?.available ?? 0}</h4>
             {nextCompOffExpiry && (
-              <p className="text-[11px] text-on-surface-variant mt-1">
+              <p className="mt-1 text-[11px] text-on-surface-variant">
                 Expires {formatDate(nextCompOffExpiry.expiresAt)}
               </p>
             )}
           </div>
-          <div className="p-3 md:p-4 rounded-2xl bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400 shrink-0">
-            <span className="material-symbols-outlined text-2xl md:text-3xl">sync_alt</span>
+          <div className="shrink-0 rounded-xl bg-amber-50 p-2 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400 sm:p-2.5">
+            <span className="material-symbols-outlined text-[20px] sm:text-[22px]">sync_alt</span>
           </div>
         </div>
       </div>

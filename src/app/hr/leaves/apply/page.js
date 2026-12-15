@@ -1,6 +1,8 @@
 "use client";
 /* eslint-disable react-hooks/set-state-in-effect */
 
+import { ModalActionButton } from "@/components/ui/ModalActions";
+import { pageContainerClass } from "@/components/ui/PageContainer";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/lib/useAuth";
 import Pagination from "@/components/ui/Pagination";
@@ -399,7 +401,7 @@ export default function LeaveApplication() {
   if (!currentUser) return null;
 
   return (
-    <div className="p-4 sm:p-6 md:p-10 pb-24 flex-grow flex flex-col overflow-y-auto max-w-7xl mx-auto w-full relative">
+    <div className={pageContainerClass({ className: "relative flex-grow flex flex-col overflow-y-auto" })}>
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
         <div>
           <p className="text-primary text-xs uppercase tracking-[0.05em] font-bold mb-2 block font-sans">Self Service</p>
@@ -507,13 +509,13 @@ export default function LeaveApplication() {
           size="md"
           footer={
             <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-              <button
+              <ModalActionButton
                 onClick={closeApplyForm}
                 className="px-4 py-2 rounded-full text-sm font-semibold text-on-surface-variant hover:bg-surface-container transition-colors cursor-pointer"
               >
                 Cancel
-              </button>
-              <button
+              </ModalActionButton>
+              <ModalActionButton
                 onClick={handleApplyLeave}
                 disabled={isSubmitting || (isCompOffSelected && availableCompOffCredits.length === 0)}
                 className="px-4 py-2 rounded-full bg-primary text-white text-sm font-semibold hover:bg-primary-container transition-transform flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
@@ -525,7 +527,7 @@ export default function LeaveApplication() {
                   : editingLeave
                     ? "Save Changes"
                     : "Submit Request"}
-              </button>
+              </ModalActionButton>
             </div>
           }
         >

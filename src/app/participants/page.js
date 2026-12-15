@@ -1,5 +1,6 @@
 "use client";
 
+import { pageContainerClass } from "@/components/ui/PageContainer";
 import Link from "next/link";
 import { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
@@ -272,7 +273,7 @@ export default function BeneficiaryMasterDirectory() {
   ].filter(Boolean).length;
 
   return (
-    <div className="p-4 sm:p-6 md:p-8 pb-24 overflow-x-hidden max-w-7xl mx-auto w-full">
+    <div className={pageContainerClass({ className: "overflow-x-hidden" })}>
       {/* Back Link */}
       <Link
         href="/livelihood"
@@ -312,6 +313,14 @@ export default function BeneficiaryMasterDirectory() {
               type="search"
             />
           </div>
+
+          <Link
+            href="/participants/village-assessments"
+            className="flex items-center justify-center gap-2 px-4 py-2 rounded-full border border-primary/30 bg-surface-container-lowest text-primary hover:bg-primary/5 transition-colors font-semibold text-sm"
+          >
+            <span className="material-symbols-outlined text-sm">assignment</span>
+            Village Assessments
+          </Link>
 
           {canAddParticipant && (
             <button

@@ -131,6 +131,7 @@ model User {
   verifiedTransactions InventoryLedger[]
   reliefDistributions ReliefDistribution[]
   attendanceLogs     AttendanceLog[]
+  pushSubscriptions  PushSubscription[]
   taskComments       FellowTaskComment[]
   assignedTasks      Task[]                @relation("TaskAssignee")
   createdTasks       Task[]                @relation("TaskAssigner")
@@ -219,6 +220,21 @@ model Notification {
 
   @@index([userId, read])
   @@index([userId, createdAt])
+}
+
+model PushSubscription {
+  id        String   @id @default(uuid())
+  userId    String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  userAgent String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model Permission {
@@ -2085,4 +2101,24 @@ model InstitutionStudentDataNote {
 
   @@unique([scopeType, scopeId, session, phase, sectionKey, source])
   @@index([scopeType, scopeId])
+}
+
+// Village-level needs assessment. The village name/key feed the searchable
+// Village dropdown on participant create/edit forms; all other answers live in
+// `responses` so new questions can be added without another table migration.
+model VillageAssessment {
+  id              String   @id @default(uuid())
+  villageName     String
+  villageKey      String   @unique
+  locationDetails String
+  visitDate       DateTime
+  surveyDate      DateTime
+  surveyorName    String
+  partnerOrg      String   @default("Aman Foundation")
+  responses       Json     @default("{}")
+  createdById     String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([villageName])
 }

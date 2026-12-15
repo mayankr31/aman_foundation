@@ -1,5 +1,7 @@
 "use client";
 
+import { ModalActionButton } from "@/components/ui/ModalActions";
+import { pageContainerClass } from "@/components/ui/PageContainer";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useAuth } from "@/lib/useAuth";
 import { useToast } from "@/context/ToastContext";
@@ -239,7 +241,7 @@ export default function TravelManagePage() {
   const pendingCount = requests.filter(r => r.status === "PENDING").length;
 
   return (
-    <div className="p-4 sm:p-6 md:p-8 pb-24 max-w-7xl mx-auto w-full font-sans">
+    <div className={pageContainerClass({ className: "font-sans" })}>
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-5">
         <div>
           <h2 className="page-title text-on-surface">Travel Management</h2>
@@ -474,14 +476,14 @@ export default function TravelManagePage() {
           size="sm"
           footer={
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setShowRejectModal(null)}
+              <ModalActionButton type="button" onClick={() => setShowRejectModal(null)}
                 className="px-4 py-2 rounded-full border border-outline-variant text-on-surface text-xs font-bold uppercase tracking-wider hover:bg-surface-container-low transition-colors cursor-pointer">
                 Cancel
-              </button>
-              <button type="submit" form="travel-reject-form"
+              </ModalActionButton>
+              <ModalActionButton type="submit" form="travel-reject-form"
                 className="px-4 py-2 rounded-full bg-rose-600 text-white text-xs font-bold uppercase tracking-wider hover:bg-rose-700 transition-colors cursor-pointer">
                 Confirm Rejection
-              </button>
+              </ModalActionButton>
             </div>
           }
         >
@@ -511,14 +513,14 @@ export default function TravelManagePage() {
           size="sm"
           footer={
             <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-              <button type="button" onClick={() => setShowRevertModal(null)}
+              <ModalActionButton type="button" onClick={() => setShowRevertModal(null)}
                 className="px-4 py-2 rounded-full border border-outline-variant text-on-surface text-xs font-bold uppercase tracking-wider hover:bg-surface-container-low transition-colors cursor-pointer">
                 Cancel
-              </button>
-              <button type="submit" form="travel-revert-form"
+              </ModalActionButton>
+              <ModalActionButton type="submit" form="travel-revert-form"
                 className="px-4 py-2 rounded-full bg-amber-600 text-white text-xs font-bold uppercase tracking-wider hover:bg-amber-700 transition-colors cursor-pointer">
                 Send Back
-              </button>
+              </ModalActionButton>
             </div>
           }
         >

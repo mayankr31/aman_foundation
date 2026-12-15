@@ -166,7 +166,7 @@ export const PERMISSION_PAGES = [
     label: "Participants",
     group: "livelihood",
     order: 40,
-    routes: ["/participants", "/beneficiaries"],
+    routes: ["/participants", "/participants/village-assessments", "/beneficiaries"],
   },
 ];
 

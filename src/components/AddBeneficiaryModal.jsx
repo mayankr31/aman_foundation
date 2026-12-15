@@ -1,5 +1,6 @@
 "use client";
 
+import { ModalActionButton } from "@/components/ui/ModalActions";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/lib/useAuth";
 import { useToast } from "@/context/ToastContext";
@@ -13,6 +14,7 @@ import BeneficiaryDocumentsFields from "@/components/documents/BeneficiaryDocume
 import Modal from "@/components/ui/Modal";
 import SearchableSelect from "@/components/ui/SearchableSelect";
 import useBodyScrollLock from "@/lib/useBodyScrollLock";
+import useVillageOptions from "@/lib/useVillageOptions";
 import { INDIA_STATES, getDistrictsForState, withCurrentOption } from "@/lib/indiaLocations";
 import { PRIMARY_INCOME_CATEGORIES, DEFAULT_PRIMARY_INCOME } from "@/lib/incomeCategories";
 import {
@@ -85,6 +87,12 @@ export default function AddBeneficiaryModal({
   const toast = useToast();
   const confirm = useConfirm();
   const canUploadPhoto = can("participants", "WRITE");
+  const {
+    villages,
+    loading: villagesLoading,
+    loadError: villagesLoadError,
+  } = useVillageOptions(token, true);
+  const villageSelectOptions = villages.map((name) => ({ value: name, label: name }));
 
   // Keep the page behind the modal from scrolling while it is open.
   useBodyScrollLock(true);
@@ -486,28 +494,28 @@ export default function AddBeneficiaryModal({
         footer={
           step === "details" ? (
             <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 sm:gap-3">
-              <button
+              <ModalActionButton
                 type="button"
                 onClick={onClose}
                 className="w-full sm:w-auto px-4 py-2 rounded-full border border-outline-variant hover:bg-surface-container transition-colors font-medium cursor-pointer bg-transparent"
               >
                 Cancel
-              </button>
-              <button
+              </ModalActionButton>
+              <ModalActionButton
                 type="button"
                 onClick={handleCreateWithoutKyr}
                 className="w-full sm:w-auto px-4 py-2 rounded-full border border-primary/30 text-primary hover:bg-primary/10 transition-colors font-semibold cursor-pointer flex items-center justify-center gap-2 bg-transparent"
               >
                 Save &amp; Fill KYR Later
-              </button>
-              <button
+              </ModalActionButton>
+              <ModalActionButton
                 type="submit"
                 form="add-beneficiary-form"
                 className="w-full sm:w-auto px-4 py-2 rounded-full bg-primary text-white hover:bg-primary/95 shadow-glow transition-all font-semibold cursor-pointer flex items-center justify-center gap-2"
               >
                 Next: KYR Form
                 <span className="material-symbols-outlined text-sm">arrow_forward</span>
-              </button>
+              </ModalActionButton>
             </div>
           ) : null
         }
@@ -797,16 +805,44 @@ export default function AddBeneficiaryModal({
 
               <div className="flex flex-col gap-1.5 sm:col-span-2">
                 <label className={labelClass}><RequiredLabel>Village</RequiredLabel></label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Bartari"
-                  maxLength={80}
-                  className={fieldClass("village")}
+                <SearchableSelect
                   value={form.village}
-                  onChange={(e) => updateField("village", e.target.value)}
+                  onChange={(village) => updateField("village", village)}
+                  options={villageSelectOptions}
+                  placeholder={
+                    villagesLoading
+                      ? "Loading villages..."
+                      : villages.length === 0
+                        ? "No assessed villages available"
+                        : "— Select Village —"
+                  }
+                  searchPlaceholder="Search villages..."
+                  emptyText="No assessed village found"
+                  disabled={villagesLoading || villages.length === 0}
+                  className="w-full"
+                  buttonClassName={`rounded-full py-2 ${errors.village ? "border-error" : ""}`}
                 />
                 {fieldError("village")}
+                <span className="text-[11px] text-on-surface-variant">
+                  {villagesLoadError ? (
+                    <span className="text-error">{villagesLoadError}</span>
+                  ) : villages.length === 0 && !villagesLoading ? (
+                    <>
+                      Villages come from saved Village Assessments.{" "}
+                      <a
+                        href="/participants/village-assessments"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-semibold text-primary hover:underline"
+                      >
+                        Add a village assessment
+                      </a>{" "}
+                      first.
+                    </>
+                  ) : (
+                    "Choose from villages saved in Village Assessments."
+                  )}
+                </span>
               </div>
 
               <div className="flex flex-col gap-1.5 sm:col-span-2">

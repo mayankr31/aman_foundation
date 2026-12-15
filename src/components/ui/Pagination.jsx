@@ -1,8 +1,15 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
-export default function Pagination({ currentPage, totalItems, itemsPerPage = 10, onPageChange, className = "" }) {
+export default function Pagination({
+  currentPage,
+  totalItems,
+  itemsPerPage = 10,
+  onPageChange,
+  className = "",
+  compact = false,
+}) {
   const jumpId = `pagination-jump-${useId()}`;
   const [jumpTo, setJumpTo] = useState("");
   const safeTotal = Math.max(0, Number(totalItems) || 0);
@@ -10,6 +17,16 @@ export default function Pagination({ currentPage, totalItems, itemsPerPage = 10,
   const safePage = Math.min(Math.max(1, Number(currentPage) || 1), totalPages);
   const startEntry = safeTotal === 0 ? 0 : (safePage - 1) * itemsPerPage + 1;
   const endEntry = Math.min(safePage * itemsPerPage, safeTotal);
+  const hasPagination = totalPages > 1;
+
+  // If filters reduce the result set, move back to the last valid page so the
+  // user is not left on an empty page once the pagination controls are hidden.
+  useEffect(() => {
+    const rawPage = Math.max(1, Number(currentPage) || 1);
+    if (onPageChange && rawPage > totalPages) {
+      onPageChange(totalPages);
+    }
+  }, [currentPage, totalPages, onPageChange]);
 
   const goToPage = () => {
     const page = Number(jumpTo);
@@ -31,20 +48,43 @@ export default function Pagination({ currentPage, totalItems, itemsPerPage = 10,
   }
 
   return (
-    <div className={`px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-surface-container-low font-sans ${className}`}>
-      <span className="text-xs text-on-surface-variant text-center sm:text-left">
+    <div
+      className={`px-4 sm:px-6 py-4 flex border-t border-surface-container-low font-sans ${
+        compact
+          ? "flex-col items-stretch gap-2"
+          : "flex-col sm:flex-row items-center justify-between gap-3"
+      } ${className}`}
+    >
+      <span
+        className={`text-xs text-on-surface-variant ${
+          compact ? "text-center" : "text-center sm:text-left"
+        }`}
+      >
         Showing {startEntry} to {endEntry} of {safeTotal} entries
       </span>
-      <div className="flex flex-wrap gap-2 items-center justify-center">
+      {hasPagination ? (
+      <div
+        className={`flex items-center justify-center ${
+          compact ? "flex-nowrap gap-1 sm:gap-1.5 xl:gap-2" : "flex-wrap gap-2"
+        }`}
+      >
         <button
           type="button"
           onClick={() => onPageChange(Math.max(1, safePage - 1))}
           disabled={safePage === 1}
-          className="px-3 py-1.5 rounded border border-outline-variant text-sm font-semibold text-on-surface hover:bg-surface-container-low transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+          className={`h-7 rounded border border-outline-variant text-xs font-semibold text-on-surface hover:bg-surface-container-low transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${
+            compact ? "px-2" : "px-2.5"
+          }`}
         >
           Prev
         </button>
-        <div className="hidden sm:flex items-center gap-1 mx-2">
+        <div
+          className={
+            compact
+              ? "hidden xl:mx-0.5 xl:flex items-center gap-1"
+              : "hidden sm:flex items-center gap-1 mx-2"
+          }
+        >
           {pages.map((page, index) => (
             <button
               type="button"
@@ -52,7 +92,7 @@ export default function Pagination({ currentPage, totalItems, itemsPerPage = 10,
               onClick={() => typeof page === "number" && onPageChange(page)}
               disabled={page === "..."}
               aria-current={page === safePage ? "page" : undefined}
-              className={`w-8 h-8 flex items-center justify-center rounded-lg text-sm font-semibold transition-colors ${
+              className={`${compact ? "w-7 h-7 text-xs" : "w-8 h-8 text-sm"} flex items-center justify-center rounded-lg font-semibold transition-colors ${
                 page === safePage
                   ? "bg-primary text-white shadow-sm"
                   : page === "..."
@@ -64,19 +104,36 @@ export default function Pagination({ currentPage, totalItems, itemsPerPage = 10,
             </button>
           ))}
         </div>
-        <span className="sm:hidden text-xs font-semibold text-on-surface-variant px-1">
+        <span
+          className={`whitespace-nowrap text-xs font-semibold text-on-surface-variant ${
+            compact ? "xl:hidden px-0.5 sm:px-1" : "sm:hidden px-1"
+          }`}
+        >
           Page {safePage} of {totalPages}
         </span>
         <button
           type="button"
           onClick={() => onPageChange(Math.min(totalPages, safePage + 1))}
           disabled={safePage === totalPages}
-          className="px-3 py-1.5 rounded border border-outline-variant text-sm font-semibold text-on-surface hover:bg-surface-container-low transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+          className={`h-7 rounded border border-outline-variant text-xs font-semibold text-on-surface hover:bg-surface-container-low transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${
+            compact ? "px-2" : "px-2.5"
+          }`}
         >
           Next
         </button>
-        <div className="flex items-center gap-1.5 sm:ml-2 sm:border-l sm:border-outline-variant/40 sm:pl-3">
-          <label htmlFor={jumpId} className="text-[11px] font-semibold text-on-surface-variant whitespace-nowrap">
+        <div
+          className={
+            compact
+              ? "flex shrink-0 items-center gap-1 sm:gap-1.5 xl:ml-2 xl:border-l xl:border-outline-variant/40 xl:pl-3"
+              : "flex shrink-0 items-center gap-1.5 sm:ml-2 sm:border-l sm:border-outline-variant/40 sm:pl-3"
+          }
+        >
+          <label
+            htmlFor={jumpId}
+            className={`text-[11px] font-semibold text-on-surface-variant whitespace-nowrap ${
+              compact ? "hidden" : ""
+            }`}
+          >
             Go to
           </label>
           <input
@@ -98,7 +155,7 @@ export default function Pagination({ currentPage, totalItems, itemsPerPage = 10,
             }}
             placeholder="Page"
             aria-label={`Go to page (1 to ${totalPages})`}
-            className="h-8 w-24 rounded border border-outline-variant bg-transparent px-2 py-0 text-center text-xs font-semibold leading-8 text-on-surface placeholder:text-xs placeholder:font-medium placeholder:leading-8 placeholder:text-on-surface-variant/60 focus:border-primary focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+            className={`h-8 ${compact ? "w-14 sm:w-16" : "w-24"} rounded border border-outline-variant bg-transparent px-2 py-0 text-center text-xs font-semibold leading-8 text-on-surface placeholder:text-xs placeholder:font-medium placeholder:leading-8 placeholder:text-on-surface-variant/60 focus:border-primary focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`}
           />
           <button
             type="button"
@@ -109,6 +166,7 @@ export default function Pagination({ currentPage, totalItems, itemsPerPage = 10,
           </button>
         </div>
       </div>
+      ) : null}
     </div>
   );
 }

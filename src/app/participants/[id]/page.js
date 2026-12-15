@@ -1,5 +1,7 @@
 "use client";
 
+import { ModalActionButton } from "@/components/ui/ModalActions";
+import { pageContainerClass } from "@/components/ui/PageContainer";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Fragment, Suspense, useState, useEffect, useRef } from "react";
@@ -25,6 +27,7 @@ import { formatPriorityBreakdown, summarizeSolutionPlans } from "@/lib/solutionP
 import { INDIA_STATES, getDistrictsForState, withCurrentOption, normalizeStateName } from "@/lib/indiaLocations";
 import { PRIMARY_INCOME_CATEGORIES, isKnownIncomeCategory, MONTH_OPTIONS, getIncomePeriod, formatIncomePeriod } from "@/lib/incomeCategories";
 import { useLivelihoodTypes } from "@/lib/useLivelihoodTypes";
+import useVillageOptions from "@/lib/useVillageOptions";
 import { computeBeneficiaryImpact, formatNumber, groupLivelihoodDetails } from "@/lib/beneficiaryImpact";
 import {
   BENEFICIARY_DOCUMENTS,
@@ -48,6 +51,7 @@ import {
   validateDateNotFuture,
   validateAmount,
   validateInteger,
+  validateRequired,
   firstError,
   toMobileInput,
   toBankAccountInput,
@@ -231,6 +235,11 @@ function BeneficiaryProfileDetailContent() {
   const [ward, setWard] = useState("");
   const [village, setVillage] = useState("");
   const [pincode, setPincode] = useState("");
+  const {
+    villages: villageOptions,
+    loading: villagesLoading,
+    loadError: villagesLoadError,
+  } = useVillageOptions(token, showEditModal);
   const [householdSize, setHouseholdSize] = useState(4);
   const [primaryIncomeType, setPrimaryIncomeType] = useState("");
   const [primaryIncomeOther, setPrimaryIncomeOther] = useState("");
@@ -596,6 +605,7 @@ function BeneficiaryProfileDetailContent() {
       validateIfsc(bankIfsc),
       validateAmount(monthlyIncome, { min: 0 }),
       validateInteger(householdSize, { min: 1, max: 20 }),
+      validateRequired(village, "Village"),
       pincode && !/^\d{6}$/.test(pincode)
         ? "Pincode must be exactly 6 digits"
         : null,
@@ -1197,6 +1207,13 @@ function BeneficiaryProfileDetailContent() {
 
   const editStateOptions = withCurrentOption(INDIA_STATES.map((state) => state.name), stateName);
   const editDistrictOptions = withCurrentOption(getDistrictsForState(stateName), district);
+  const editVillageOptions = villageOptions.map((name) => ({ value: name, label: name }));
+  if (village && !villageOptions.includes(village)) {
+    editVillageOptions.unshift({
+      value: village,
+      label: `${village} (current value — not in Village Assessments)`,
+    });
+  }
   const parsedMonthlyIncome = parseFloat(monthlyIncome);
   const editAnnualIncome = Number.isFinite(parsedMonthlyIncome) ? parsedMonthlyIncome * 12 : "";
 
@@ -1278,7 +1295,7 @@ function BeneficiaryProfileDetailContent() {
       : null;
 
   return (
-    <div className="p-4 sm:p-6 md:p-10 pb-24 overflow-x-hidden max-w-7xl mx-auto w-full">
+    <div className={pageContainerClass({ className: "overflow-x-hidden" })}>
       {/* Back link */}
       <Link
         href={canBrowseDirectory ? "/participants" : "/education/students"}
@@ -3129,20 +3146,20 @@ function BeneficiaryProfileDetailContent() {
           size="lg"
           footer={
             <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 sm:gap-3 text-xs font-sans">
-              <button
+              <ModalActionButton
                 type="button"
                 onClick={() => setShowEditModal(false)}
                 className="w-full sm:w-auto px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer font-bold uppercase tracking-wider bg-transparent"
               >
                 Close
-              </button>
-              <button
+              </ModalActionButton>
+              <ModalActionButton
                 type="submit"
                 form="edit-participant-form"
                 className="w-full sm:w-auto px-4 py-2 rounded-full bg-primary text-white hover:bg-primary/95 transition-colors cursor-pointer border-none font-bold uppercase tracking-wider shadow-glow"
               >
                 Save Profile Updates
-              </button>
+              </ModalActionButton>
             </div>
           }
         >
@@ -3269,7 +3286,42 @@ function BeneficiaryProfileDetailContent() {
                       />
                       <input type="text" placeholder="Block" value={block} onChange={e => setBlock(e.target.value)} className="px-3 py-2 border rounded bg-transparent border-outline-variant text-on-surface" />
                       <input type="text" placeholder="Ward / GP" value={ward} onChange={e => setWard(e.target.value)} className="px-3 py-2 border rounded bg-transparent border-outline-variant text-on-surface" />
-                      <input type="text" placeholder="Village" value={village} onChange={e => setVillage(e.target.value)} className="px-3 py-2 border rounded bg-transparent border-outline-variant text-on-surface" />
+                      <div className="flex flex-col gap-1">
+                        <SearchableSelect
+                          value={village}
+                          onChange={(value) => setVillage(value)}
+                          options={editVillageOptions}
+                          placeholder={
+                            villagesLoading
+                              ? "Loading villages..."
+                              : villageOptions.length === 0
+                                ? "No assessed villages available"
+                                : "— Select Village —"
+                          }
+                          searchPlaceholder="Search villages..."
+                          emptyText="No assessed village found"
+                          disabled={villagesLoading || editVillageOptions.length === 0}
+                          className="w-full"
+                          buttonClassName="text-xs px-3 py-2"
+                          ariaLabel="Village"
+                        />
+                        {villagesLoadError ? (
+                          <span className="text-[10px] text-error">{villagesLoadError}</span>
+                        ) : villageOptions.length === 0 && !villagesLoading ? (
+                          <span className="text-[10px] text-on-surface-variant">
+                            Villages come from Village Assessments.{" "}
+                            <a
+                              href="/participants/village-assessments"
+                              target="_blank"
+                              rel="noreferrer"
+                              className="font-semibold text-primary hover:underline"
+                            >
+                              Add an assessment
+                            </a>
+                            .
+                          </span>
+                        ) : null}
+                      </div>
                       <input type="text" placeholder="Nearby Landmark" value={landmark} onChange={e => setLandmark(e.target.value)} className="px-3 py-2 border rounded bg-transparent border-outline-variant text-on-surface" />
                       <div className="flex flex-col gap-1">
                         <input
@@ -3547,20 +3599,20 @@ function BeneficiaryProfileDetailContent() {
           size="sm"
           footer={
             <div className="flex justify-end gap-3 text-xs font-sans">
-              <button
+              <ModalActionButton
                 type="button"
                 onClick={handleCloseIncomeForm}
                 className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer font-bold uppercase tracking-wider bg-transparent"
               >
                 Cancel
-              </button>
-              <button
+              </ModalActionButton>
+              <ModalActionButton
                 type="submit"
                 form="income-form"
                 className="px-4 py-2 rounded-full bg-primary text-white hover:bg-primary/95 transition-colors cursor-pointer border-none font-bold uppercase tracking-wider shadow-glow"
               >
                 {editIncomeId ? "Update Record" : duplicateIncomeRecord ? "Update Existing Entry" : "Save Record"}
-              </button>
+              </ModalActionButton>
             </div>
           }
         >
@@ -3685,20 +3737,20 @@ function BeneficiaryProfileDetailContent() {
           size="sm"
           footer={
             <div className="flex justify-end gap-3 text-xs font-sans">
-              <button
+              <ModalActionButton
                 type="button"
                 onClick={handleCloseMigrationForm}
                 className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer font-bold uppercase tracking-wider bg-transparent"
               >
                 Cancel
-              </button>
-              <button
+              </ModalActionButton>
+              <ModalActionButton
                 type="submit"
                 form="migration-form"
                 className="px-4 py-2 rounded-full bg-primary text-white hover:bg-primary/95 transition-colors cursor-pointer border-none font-bold uppercase tracking-wider shadow-glow"
               >
                 {editMigrationId ? "Update Record" : "Save Record"}
-              </button>
+              </ModalActionButton>
             </div>
           }
         >
@@ -3782,13 +3834,13 @@ function BeneficiaryProfileDetailContent() {
           size="sm"
           footer={
             <div className="flex justify-end text-xs font-sans">
-              <button
+              <ModalActionButton
                 type="button"
                 onClick={() => setShowLinkStudentModal(false)}
                 className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer font-bold uppercase tracking-wider bg-transparent"
               >
                 Close
-              </button>
+              </ModalActionButton>
             </div>
           }
         >

@@ -1,5 +1,6 @@
 "use client";
 
+import { ModalActionButton } from "@/components/ui/ModalActions";
 import { formatDate, formatDateTime, toISODateOnly } from "@/lib/date";
 import { formatRoleLabel } from "@/lib/roles";
 import { checkInTypeLabel } from "@/lib/teamCheckIn";
@@ -203,22 +204,22 @@ export default function TeamCheckInViewModal({
         </div>
 
         <div className="sticky bottom-0 z-10 rounded-b-2xl bg-surface-container-lowest flex flex-col-reverse sm:flex-row sm:justify-end gap-2 px-4 sm:px-6 py-4 border-t border-outline-variant/60">
-          <button
+          <ModalActionButton
             type="button"
             onClick={onClose}
             className="w-full sm:w-auto px-4 py-2 rounded-full border border-outline-variant text-sm font-semibold text-on-surface hover:bg-surface-container transition-colors cursor-pointer"
           >
             Close
-          </button>
+          </ModalActionButton>
           {canEdit && (
-            <button
+            <ModalActionButton
               type="button"
               onClick={onEdit}
               className="w-full sm:w-auto px-4 py-2 rounded-full bg-primary text-white text-sm font-semibold hover:bg-primary-container transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5"
             >
               <span className="material-symbols-outlined text-[16px]">edit</span>
               Edit Check-In
-            </button>
+            </ModalActionButton>
           )}
         </div>
       </div>

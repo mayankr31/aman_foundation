@@ -1,5 +1,6 @@
 "use client";
 
+import { ModalActionButton } from "@/components/ui/ModalActions";
 import { useMemo, useState } from "react";
 import { useAuth } from "@/lib/useAuth";
 import { useLivelihoodTypes } from "@/lib/useLivelihoodTypes";
@@ -227,21 +228,21 @@ export default function EditProgramModal({ program, onClose, onSaved }) {
       size="md"
       footer={
         <div className="flex items-center justify-end gap-3">
-          <button
+          <ModalActionButton
             type="button"
             onClick={onClose}
             className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer bg-transparent text-sm font-semibold"
           >
             Close
-          </button>
-          <button
+          </ModalActionButton>
+          <ModalActionButton
             type="submit"
             form="edit-program-form"
             disabled={saving || nameOver || descOver}
             className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:bg-primary-container transition-colors cursor-pointer border-none text-sm disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {saving ? "Saving..." : "Save Changes"}
-          </button>
+          </ModalActionButton>
         </div>
       }
     >

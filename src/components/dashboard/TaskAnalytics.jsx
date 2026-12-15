@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable react-hooks/set-state-in-effect */
 
+import { ModalActionButton } from "@/components/ui/ModalActions";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/lib/useAuth";
 import { getISTDateKey } from "@/lib/time";
@@ -176,7 +177,7 @@ function TrendChart({ trend }) {
   }
 
   return (
-    <div>
+    <div className="flex flex-1 flex-col">
       <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
           Tasks
@@ -204,7 +205,7 @@ function TrendChart({ trend }) {
         )}
       </div>
 
-      <div className="flex gap-2">
+      <div className="flex flex-1 gap-2">
         <div className="flex w-7 shrink-0 flex-col justify-between text-right text-[10px] font-semibold leading-none text-slate-500 tabular-nums sm:text-[11px]">
           {ticks
             .slice()
@@ -213,7 +214,7 @@ function TrendChart({ trend }) {
               <span key={tick}>{tick}</span>
             ))}
         </div>
-        <div className="relative h-40 min-w-0 flex-1 sm:h-48">
+        <div className="relative min-h-40 min-w-0 flex-1 sm:min-h-48">
           {ticks.map((tick) => (
             <span
               key={`grid-${tick}`}
@@ -344,7 +345,7 @@ function TodayBarChart({ counts, date }) {
   ];
 
   return (
-    <div>
+    <div className="flex flex-1 flex-col">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
           Today · {formatDayLabel(date)}
@@ -361,7 +362,7 @@ function TodayBarChart({ counts, date }) {
         ))}
       </div>
 
-      <div className="flex gap-2" role="img" aria-label="Assigned vs completed tasks for today">
+      <div className="flex flex-1 gap-2" role="img" aria-label="Assigned vs completed tasks for today">
         <div className="flex w-7 shrink-0 flex-col justify-between text-right text-[10px] font-semibold leading-none text-slate-500 tabular-nums sm:text-[11px]">
           {ticks
             .slice()
@@ -370,7 +371,7 @@ function TodayBarChart({ counts, date }) {
               <span key={tick}>{tick}</span>
             ))}
         </div>
-        <div className="relative h-40 min-w-0 flex-1 sm:h-48">
+        <div className="relative min-h-40 min-w-0 flex-1 sm:min-h-48">
           {ticks.map((tick) => (
             <span
               key={`grid-${tick}`}
@@ -541,7 +542,8 @@ function CalendarHeatmap({ calendar, showingToday = false }) {
   const dayIncompleteCount = dayTasks.filter((task) => isIncompleteStatus(task.status)).length;
 
   return (
-    <div>
+    <div className="flex flex-1 flex-col">
+      <div className="mx-auto flex w-full max-w-sm flex-1 flex-col">
       <div className="flex items-center justify-between mb-3 gap-2">
         <button
           type="button"
@@ -571,9 +573,9 @@ function CalendarHeatmap({ calendar, showingToday = false }) {
           </div>
         ))}
       </div>
-      <div className="grid grid-cols-7 gap-1">
+      <div className="grid flex-1 auto-rows-fr grid-cols-7 gap-1">
         {Array.from({ length: firstDay }).map((_, index) => (
-          <div key={`empty-${index}`} className="aspect-square rounded-lg bg-transparent" />
+          <div key={`empty-${index}`} className="min-h-8 rounded-lg bg-transparent" />
         ))}
         {values.map((item) => {
           const intensity = item.total === 0 ? 0.04 : 0.15 + (item.total / max) * 0.75;
@@ -586,7 +588,7 @@ function CalendarHeatmap({ calendar, showingToday = false }) {
               onClick={() => item.total > 0 && openDay(item.key)}
               disabled={item.total === 0}
               title={`${item.day} ${monthDate.toLocaleString("default", { month: "short" })} ${year}: ${item.total} deadline${item.total === 1 ? "" : "s"}${hasIncomplete ? ` · ${item.incomplete} incomplete` : ""}`}
-              className={`aspect-square rounded-lg p-1 flex flex-col justify-between border transition-transform text-left ${
+              className={`min-h-8 rounded-lg p-1 flex flex-col justify-between border transition-transform text-left ${
                 item.total > 0 ? "cursor-pointer hover:scale-[1.04]" : "cursor-default"
               } ${
                 item.key === todayKey
@@ -634,6 +636,7 @@ function CalendarHeatmap({ calendar, showingToday = false }) {
           No tasks have a deadline today.
         </p>
       )}
+      </div>
 
       {selectedDate && (
         <Modal
@@ -648,13 +651,13 @@ function CalendarHeatmap({ calendar, showingToday = false }) {
           size="md"
           footer={
             <div className="flex justify-end">
-              <button
+              <ModalActionButton
                 type="button"
                 onClick={closeDay}
                 className="cursor-pointer rounded-full bg-primary px-4 py-2 text-xs font-bold text-white transition-opacity hover:opacity-90"
               >
                 Close
-              </button>
+              </ModalActionButton>
             </div>
           }
         >
@@ -1107,7 +1110,7 @@ export default function TaskAnalytics() {
     <section id="task-analytics" className="space-y-4 scroll-mt-24">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h2 className="text-xl font-bold text-on-surface tracking-tight">Task Analytics</h2>
+          <h2 className="text-lg font-bold text-on-surface tracking-tight">Task Analytics</h2>
           <p className="text-sm text-on-surface-variant mt-1">
             {user?.roleName === "ADMIN"
               ? "Organisation-wide task volume, completion and deadline trends."
@@ -1181,30 +1184,34 @@ export default function TaskAnalytics() {
           </div>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <section className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5">
+            <section className="flex h-full flex-col bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                 <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">Assigned vs Completed</h3>
                 <span className="text-[11px] font-bold uppercase tracking-wide rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-slate-600 dark:text-slate-300">
                   {showingToday ? `Today · ${formatDayLabel(data.today?.date)}` : "All time · last 30 days"}
                 </span>
               </div>
-              {showingToday ? (
-                <TodayBarChart counts={data.today?.counts} date={data.today?.date} />
-              ) : (
-                <TrendChart trend={data.trend} />
-              )}
+              <div className="flex flex-1 flex-col">
+                {showingToday ? (
+                  <TodayBarChart counts={data.today?.counts} date={data.today?.date} />
+                ) : (
+                  <TrendChart trend={data.trend} />
+                )}
+              </div>
             </section>
-            <section className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5">
+            <section className="flex h-full flex-col bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                 <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">Deadline Calendar</h3>
                 <span className="text-[11px] font-bold uppercase tracking-wide rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-slate-600 dark:text-slate-300">
                   {showingToday ? "Today" : "All time"}
                 </span>
               </div>
-              <CalendarHeatmap
-                calendar={showingToday ? data.today?.calendar : data.calendar}
-                showingToday={showingToday}
-              />
+              <div className="flex flex-1 flex-col">
+                <CalendarHeatmap
+                  calendar={showingToday ? data.today?.calendar : data.calendar}
+                  showingToday={showingToday}
+                />
+              </div>
             </section>
             <section className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-4">

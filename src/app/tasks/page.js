@@ -1,6 +1,8 @@
 "use client";
 /* eslint-disable react-hooks/set-state-in-effect */
 
+import { ModalActionButton } from "@/components/ui/ModalActions";
+import { pageContainerClass } from "@/components/ui/PageContainer";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/lib/useAuth";
@@ -269,42 +271,42 @@ function TaskDetailModal({
 
   const footer = editing ? (
     <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-      <button type="button" onClick={() => setEditing(false)} className={SECONDARY_BTN}>
+      <ModalActionButton type="button" onClick={() => setEditing(false)} className={SECONDARY_BTN}>
         Cancel
-      </button>
-      <button
+      </ModalActionButton>
+      <ModalActionButton
         type="submit"
         form="task-edit-form"
         disabled={saving || titleOverLimit || Boolean(titleError)}
         className={PRIMARY_BTN}
       >
         {saving ? "Saving..." : "Save Changes"}
-      </button>
+      </ModalActionButton>
     </div>
   ) : (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div>
         {canWrite && canDelete && (
-          <button
+          <ModalActionButton
             type="button"
             onClick={deleteTask}
             disabled={deleting}
-            className="inline-flex items-center gap-1 text-xs font-bold text-rose-600 transition-colors hover:text-rose-700 disabled:opacity-60"
+            className="text-rose-600 hover:text-rose-700"
           >
             <span className="material-symbols-outlined text-[16px]">delete</span>
             {deleting ? "Deleting..." : "Delete task"}
-          </button>
+          </ModalActionButton>
         )}
       </div>
       <div className="ml-auto flex items-center gap-2">
         {canWrite && (
-          <button type="button" onClick={() => setEditing(true)} className={PRIMARY_BTN}>
+          <ModalActionButton type="button" onClick={() => setEditing(true)} className={PRIMARY_BTN}>
             <span className="material-symbols-outlined text-[16px]">edit</span> Edit
-          </button>
+          </ModalActionButton>
         )}
-        <button type="button" onClick={onClose} className={SECONDARY_BTN}>
+        <ModalActionButton type="button" onClick={onClose} className={SECONDARY_BTN}>
           Close
-        </button>
+        </ModalActionButton>
       </div>
     </div>
   );
@@ -742,7 +744,7 @@ function TasksPageContent() {
   const hasActiveFilters = Boolean(statusFilter || priorityFilter || dateFrom || dateTo || search);
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-4 px-4 py-4 pb-24 sm:px-6 sm:py-6 md:px-8">
+    <div className={pageContainerClass({ className: "space-y-4" })}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="page-title text-on-surface">Tasks</h1>
@@ -921,56 +923,56 @@ function TasksPageContent() {
                   key={task.id}
                   type="button"
                   onClick={() => setSelectedTask(task)}
-                  className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left transition-colors hover:bg-surface-container/60 sm:gap-3 sm:px-4"
+                  className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-3 py-2 text-left transition-colors hover:bg-surface-container/60 sm:px-4 lg:grid-cols-[minmax(0,1fr)_auto_auto] xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"
                 >
-                  <span
-                    className={`h-2 w-2 shrink-0 rounded-full ${
-                      task.status === "Completed" ? "bg-emerald-500" : isOverdue ? "bg-rose-500" : "bg-amber-500"
-                    }`}
-                  />
-                  <div className="min-w-0 flex-1">
+                  <div className="col-start-1 row-start-1 flex min-w-0 items-center gap-2.5">
+                    <span
+                      className={`h-2 w-2 shrink-0 rounded-full ${
+                        task.status === "Completed" ? "bg-emerald-500" : isOverdue ? "bg-rose-500" : "bg-amber-500"
+                      }`}
+                    />
                     <p
-                      className={`truncate text-sm font-semibold ${
+                      className={`min-w-0 flex-1 truncate text-[13px] font-semibold ${
                         task.status === "Completed" ? "text-on-surface-variant line-through" : "text-on-surface"
                       }`}
                       title={task.title}
                     >
                       {task.title}
                     </p>
-                    <div className="mt-1 flex flex-nowrap items-center gap-1.5 overflow-hidden">
-                      <span className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-bold uppercase ${STATUS_CLASS[task.status] || ""}`}>
-                        {task.status}
-                      </span>
-                      <span className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-bold uppercase ${PRIORITY_CLASS[task.priority] || ""}`}>
-                        {task.priority}
-                      </span>
-                      <span className={`hidden shrink-0 rounded px-1.5 py-0.5 text-[11px] font-bold uppercase sm:inline-block ${TASK_TIME_SLOT_CLASSES[slot]}`}>
-                        {TASK_TIME_SLOT_LABELS[slot]}
-                      </span>
-                      {task.assignee && (
-                        <span className="flex min-w-0 items-center gap-0.5 text-[11px] font-medium text-on-surface-variant">
-                          <span className="material-symbols-outlined text-[14px]">person</span>
-                          <span className="truncate">{task.assignee.name}</span>
-                        </span>
-                      )}
-                      {task.assignedBy && (
-                        <span className="hidden shrink-0 text-[11px] text-on-surface-variant md:inline">
-                          · by {task.assignedBy.name}
-                        </span>
-                      )}
-                      {task.documents?.length > 0 && (
-                        <span className="flex shrink-0 items-center gap-0.5 text-[11px] text-on-surface-variant">
-                          <span className="material-symbols-outlined text-[14px]">attachment</span>
-                          {task.documents.length}
-                        </span>
-                      )}
-                      <span className="flex shrink-0 items-center gap-0.5 text-[11px] text-on-surface-variant">
-                        <span className="material-symbols-outlined text-[14px]">chat_bubble</span>
-                        {task.comments?.length || 0}
-                      </span>
-                    </div>
                   </div>
-                  <div className="shrink-0 text-right">
+                  <div className="col-span-2 col-start-1 row-start-2 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 pl-4 lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:flex-nowrap lg:justify-end lg:pl-0 xl:col-start-3">
+                    <span className={`shrink-0 rounded px-1.5 py-px text-[10px] font-bold uppercase leading-4 ${STATUS_CLASS[task.status] || ""}`}>
+                      {task.status}
+                    </span>
+                    <span className={`shrink-0 rounded px-1.5 py-px text-[10px] font-bold uppercase leading-4 ${PRIORITY_CLASS[task.priority] || ""}`}>
+                      {task.priority}
+                    </span>
+                    <span className={`hidden shrink-0 rounded px-1.5 py-px text-[10px] font-bold uppercase leading-4 sm:inline-block ${TASK_TIME_SLOT_CLASSES[slot]}`}>
+                      {TASK_TIME_SLOT_LABELS[slot]}
+                    </span>
+                    {task.assignee && (
+                      <span className="flex min-w-0 items-center gap-0.5 text-[11px] font-medium text-on-surface-variant">
+                        <span className="material-symbols-outlined text-[13px]">person</span>
+                        <span className="truncate">{task.assignee.name}</span>
+                      </span>
+                    )}
+                    {task.assignedBy && (
+                      <span className="hidden shrink-0 text-[11px] text-on-surface-variant lg:inline">
+                        · by {task.assignedBy.name}
+                      </span>
+                    )}
+                    {task.documents?.length > 0 && (
+                      <span className="flex shrink-0 items-center gap-0.5 text-[11px] text-on-surface-variant">
+                        <span className="material-symbols-outlined text-[13px]">attachment</span>
+                        {task.documents.length}
+                      </span>
+                    )}
+                    <span className="flex shrink-0 items-center gap-0.5 text-[11px] text-on-surface-variant">
+                      <span className="material-symbols-outlined text-[13px]">chat_bubble</span>
+                      {task.comments?.length || 0}
+                    </span>
+                  </div>
+                  <div className="col-start-2 row-start-1 shrink-0 text-right lg:col-start-3 xl:col-start-2 xl:text-center">
                     <p className={`whitespace-nowrap text-[11px] font-bold ${isOverdue ? "text-rose-600" : "text-on-surface-variant"}`}>
                       {task.deadline ? `Due ${formatDate(task.deadline)}` : `Planned ${formatDate(task.plannedDate)}`}
                     </p>
@@ -1002,22 +1004,22 @@ function TasksPageContent() {
           }}
           footer={
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <button
+              <ModalActionButton
                 type="button"
                 onClick={() => setShowCreate(false)}
                 disabled={creating}
                 className={SECONDARY_BTN}
               >
                 Cancel
-              </button>
-              <button
+              </ModalActionButton>
+              <ModalActionButton
                 type="submit"
                 form="task-create-form"
                 disabled={creating || createTitleOverLimit || Boolean(createTitleError)}
                 className={PRIMARY_BTN}
               >
                 {creating ? "Creating..." : "Create Task"}
-              </button>
+              </ModalActionButton>
             </div>
           }
         >

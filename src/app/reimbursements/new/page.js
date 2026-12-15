@@ -1,5 +1,6 @@
 "use client";
 
+import { pageContainerClass } from "@/components/ui/PageContainer";
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -92,7 +93,7 @@ function NewReimbursementContent() {
   }
 
   return (
-    <div className="p-4 sm:p-6 md:p-8 pb-24 max-w-5xl mx-auto w-full font-sans">
+    <div className={pageContainerClass({ maxWidth: "5xl", className: "font-sans" })}>
       <Link
         href="/reimbursements"
         className="flex items-center gap-2 text-slate-500 hover:text-teal-600 transition-colors mb-3 group w-fit"

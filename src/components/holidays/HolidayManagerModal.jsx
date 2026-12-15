@@ -1,8 +1,10 @@
 "use client";
 /* eslint-disable react-hooks/set-state-in-effect */
 
+import { ModalActionButton } from "@/components/ui/ModalActions";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import DateInput from "@/components/ui/DateInput";
+import Modal from "@/components/ui/Modal";
 import { useToast } from "@/context/ToastContext";
 import { useConfirm } from "@/context/ConfirmContext";
 import { getISTDateKey } from "@/lib/time";
@@ -170,28 +172,36 @@ export default function HolidayManagerModal({ open, onClose, canManage, token })
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[220] flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4">
-      <div className="w-full max-w-3xl max-h-[92vh] sm:max-h-[85vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl bg-white shadow-2xl">
-        <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-slate-100 bg-white px-4 sm:px-6 py-4">
-          <div className="min-w-0">
-            <h2 className="text-lg font-bold text-slate-900">Holiday Calendar</h2>
-            <p className="text-xs text-slate-500 mt-1">
-              {canManage
-                ? "Add and manage the organisation's holiday dates."
-                : "Holiday dates published by the admin."}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="shrink-0 rounded-full bg-slate-100 p-2 text-slate-500 hover:text-slate-800"
-            aria-label="Close holiday calendar"
+    <Modal
+      title="Holiday Calendar"
+      subtitle={canManage
+        ? "Add and manage the organisation's holiday dates."
+        : "Holiday dates published by the admin."}
+      onClose={onClose}
+      size="lg"
+      footer={canManage ? (
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
+          {form.id && (
+            <ModalActionButton
+              type="button"
+              onClick={resetForm}
+              className="px-4 py-2 rounded-full border border-outline-variant text-xs font-bold text-on-surface hover:bg-surface-container"
+            >
+              Cancel edit
+            </ModalActionButton>
+          )}
+          <ModalActionButton
+            type="submit"
+            form="holiday-form"
+            disabled={saving}
+            className="px-4 py-2 rounded-full bg-primary text-xs font-bold text-white hover:bg-primary-container disabled:opacity-60"
           >
-            <span className="material-symbols-outlined text-lg leading-none">close</span>
-          </button>
+            {saving ? "Saving..." : form.id ? "Save changes" : "Add holiday"}
+          </ModalActionButton>
         </div>
-
-        <div className="p-4 sm:p-6 space-y-5">
+      ) : undefined}
+    >
+        <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <button
@@ -221,6 +231,7 @@ export default function HolidayManagerModal({ open, onClose, canManage, token })
 
           {canManage && (
             <form
+              id="holiday-form"
               onSubmit={handleSubmit}
               className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 sm:p-4 space-y-3"
             >
@@ -276,24 +287,6 @@ export default function HolidayManagerModal({ open, onClose, canManage, token })
                     className="w-full px-3 py-2 border rounded-lg border-slate-200 bg-white text-sm"
                   />
                 </div>
-              </div>
-              <div className="flex flex-wrap justify-end gap-2">
-                {form.id && (
-                  <button
-                    type="button"
-                    onClick={resetForm}
-                    className="px-3 py-1.5 rounded-full border border-slate-200 text-xs font-bold text-slate-600 hover:bg-white"
-                  >
-                    Cancel edit
-                  </button>
-                )}
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="px-4 py-1.5 rounded-full bg-primary text-xs font-bold text-white hover:bg-primary-container disabled:opacity-60"
-                >
-                  {saving ? "Saving..." : form.id ? "Save changes" : "Add holiday"}
-                </button>
               </div>
             </form>
           )}
@@ -355,8 +348,7 @@ export default function HolidayManagerModal({ open, onClose, canManage, token })
             </>
           )}
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }
 

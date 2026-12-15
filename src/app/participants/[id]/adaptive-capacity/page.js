@@ -1,5 +1,6 @@
 "use client";
 
+import { pageContainerClass } from "@/components/ui/PageContainer";
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -188,7 +189,7 @@ export default function AdaptiveCapacitySurveyPage() {
   }
 
   return (
-    <div className="p-4 md:p-8 max-w-6xl mx-auto w-full">
+    <div className={pageContainerClass()}>
       <Link href={`/participants/${id}`} className="flex items-center gap-2 text-primary hover:opacity-80 transition-opacity mb-4 w-fit font-sans font-bold text-sm">
         <span className="material-symbols-outlined text-[18px]">arrow_back</span>
         Back to Participant Profile

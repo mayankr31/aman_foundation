@@ -1,8 +1,10 @@
 "use client";
 
+import { ModalActionButton } from "@/components/ui/ModalActions";
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/lib/useAuth";
+import { pageGutterClass } from "@/components/ui/PageContainer";
 import { useToast } from "@/context/ToastContext";
 import EmptyState from "@/components/ui/EmptyState";
 import Modal from "@/components/ui/Modal";
@@ -275,7 +277,7 @@ export default function PtaPrograms() {
   return (
     <div className="flex-grow flex flex-col overflow-y-auto">
       {/* Header */}
-      <div className="flex flex-col px-4 sm:px-6 md:px-12 pt-8 md:pt-12 pb-2 z-10 relative">
+      <div className={pageGutterClass({ className: "flex flex-col pt-4 pb-2 sm:pt-6 md:pt-10 z-10 relative" })}>
         <Link
           href="/education"
           className="flex items-center gap-2 text-slate-500 hover:text-teal-600 transition-colors mb-4 group w-fit"
@@ -326,8 +328,8 @@ export default function PtaPrograms() {
       </div>
 
       {/* Main Content Dashboard */}
-      <div className="flex-grow px-4 sm:px-6 md:px-12 pb-24 md:pb-12 mt-5">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 max-w-7xl mx-auto">
+      <div className={pageGutterClass({ className: "flex-grow pb-24 sm:pb-6 md:pb-10 mt-5" })}>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           
           {/* Active Statistics Card */}
           <div className="lg:col-span-12 grid grid-cols-1 md:grid-cols-2 gap-4 font-sans mb-2">
@@ -529,20 +531,20 @@ export default function PtaPrograms() {
           onClose={() => setShowAddModal(false)}
           footer={
             <div className="flex justify-end gap-3">
-              <button
+              <ModalActionButton
                 type="button"
                 onClick={() => setShowAddModal(false)}
                 className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer text-sm"
               >
                 Close
-              </button>
-              <button
+              </ModalActionButton>
+              <ModalActionButton
                 type="submit"
                 form="pta-add-form"
                 className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:bg-primary-container transition-colors cursor-pointer text-sm"
               >
                 Launch Now
-              </button>
+              </ModalActionButton>
             </div>
           }
         >

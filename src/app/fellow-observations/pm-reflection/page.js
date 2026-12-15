@@ -1,5 +1,7 @@
 "use client";
 
+import { ModalActionButton } from "@/components/ui/ModalActions";
+import { pageContainerClass } from "@/components/ui/PageContainer";
 import Link from "next/link";
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
@@ -341,7 +343,7 @@ export default function FellowPmReflectionPage() {
   }
 
   return (
-    <div className="p-4 sm:p-6 md:p-8 pb-24 max-w-7xl mx-auto w-full min-w-0 overflow-x-hidden">
+    <div className={pageContainerClass({ className: "overflow-x-hidden" })}>
       <Link
         href="/education/fellows"
         className="flex items-center gap-2 text-slate-500 hover:text-teal-600 transition-colors mb-3 group w-fit"
@@ -683,7 +685,7 @@ export default function FellowPmReflectionPage() {
           size="md"
           footer={
             <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2">
-              <button
+              <ModalActionButton
                 onClick={() => {
                   openAddForm(historyFellow.id);
                 }}
@@ -691,13 +693,13 @@ export default function FellowPmReflectionPage() {
               >
                 <span className="material-symbols-outlined text-[16px]">add</span>
                 Add new
-              </button>
-              <button
+              </ModalActionButton>
+              <ModalActionButton
                 onClick={closeHistory}
                 className="px-4 py-2 rounded-full border border-outline-variant text-on-surface text-xs font-bold uppercase tracking-wider hover:bg-surface-container-low transition-colors cursor-pointer"
               >
                 Close
-              </button>
+              </ModalActionButton>
             </div>
           }
         >

@@ -1,5 +1,6 @@
 "use client";
 
+import { pageContainerClass } from "@/components/ui/PageContainer";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/lib/useAuth";
@@ -234,7 +235,7 @@ export default function AssetsPage() {
   ];
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-5 p-4 pb-24 sm:p-6 md:p-10">
+    <div className={pageContainerClass({ className: "space-y-5" })}>
       <Link
         href="/"
         className="group flex w-fit items-center gap-2 text-slate-500 transition-colors hover:text-teal-600"
@@ -266,7 +267,7 @@ export default function AssetsPage() {
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2.5 rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
+      <div className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900 lg:flex lg:items-center lg:justify-between lg:gap-x-6 lg:gap-y-2.5">
         {statCards.map((card) => (
           <div key={card.label} className="flex min-w-0 items-center gap-2">
             <span className={`material-symbols-outlined rounded-lg p-1.5 text-[18px] ${card.tone}`}>

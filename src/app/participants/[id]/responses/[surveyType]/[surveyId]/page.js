@@ -1,3 +1,4 @@
+import { pageContainerClass } from "@/components/ui/PageContainer";
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -31,7 +32,7 @@ export default async function SurveyResponsePage({ params }) {
   }
 
   return (
-    <div className="p-4 md:p-8 max-w-4xl mx-auto w-full space-y-6">
+    <div className={pageContainerClass({ maxWidth: "4xl", className: "space-y-6" })}>
       <Link href={`/participants/${id}`} className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline">
         <span className="material-symbols-outlined text-[18px]">arrow_back</span>
         Back to Profile

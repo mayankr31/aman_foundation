@@ -1,5 +1,6 @@
 'use client';
 
+import { ModalActionButton } from "@/components/ui/ModalActions";
 import React, { useEffect, useState } from 'react';
 import { UserPlus, Loader2, Save } from 'lucide-react';
 import Modal from '@/components/ui/Modal';
@@ -138,14 +139,14 @@ export default function CreateUserModal({ isOpen, onClose, token, roles = [], on
       size="sm"
       footer={
         <div className="flex justify-end gap-3">
-          <button
+          <ModalActionButton
             type="button"
             onClick={onClose}
             className="px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-widest text-on-surface-variant hover:bg-surface-container transition-colors cursor-pointer"
           >
             Cancel
-          </button>
-          <button
+          </ModalActionButton>
+          <ModalActionButton
             type="submit"
             form="create-user-form"
             disabled={loading}
@@ -153,7 +154,7 @@ export default function CreateUserModal({ isOpen, onClose, token, roles = [], on
           >
             {loading ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
             Create User
-          </button>
+          </ModalActionButton>
         </div>
       }
     >

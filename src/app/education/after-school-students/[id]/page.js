@@ -1,8 +1,10 @@
 "use client";
 
+import { ModalActionButton } from "@/components/ui/ModalActions";
+import { pageContainerClass } from "@/components/ui/PageContainer";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useId } from "react";
 import { useAuth } from "@/lib/useAuth";
 import { useToast } from "@/context/ToastContext";
 import { useConfirm } from "@/context/ConfirmContext";
@@ -12,6 +14,9 @@ import { buildLevelSnapshot, summarizeFormLevels, displayLevel } from "@/lib/ass
 import { deriveAcademicStatus, getAcademicStatusClass } from "@/lib/academicStatus";
 import PhotoLightbox from "@/components/PhotoLightbox";
 import DateInput from "@/components/ui/DateInput";
+import Modal from "@/components/ui/Modal";
+import DateRangeFilter from "@/components/ui/DateRangeFilter";
+import Pagination from "@/components/ui/Pagination";
 import Avatar from "@/components/ui/Avatar";
 import { formatDate } from "@/lib/date";
 import { toMobileInput, toPersonNameInput, toAadhaarInput } from "@/lib/validation";
@@ -73,24 +78,9 @@ function InputField({ label, name, value, onChange, type = "text", required = fa
   );
 }
 
-function Modal({ title, onClose, children }) {
-  return (
-    <div className="fixed inset-0 bg-black/60 z-[200] flex items-center justify-center p-4 backdrop-blur-sm">
-      <div className="bg-surface-container-lowest rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
-        <div className="flex justify-between items-center p-6 border-b border-outline-variant/20 sticky top-0 bg-surface-container-lowest z-10">
-          <h3 className="text-lg font-bold font-headline text-on-surface">{title}</h3>
-          <button onClick={onClose} className="p-1.5 hover:bg-surface-container rounded-full transition-colors cursor-pointer">
-            <span className="material-symbols-outlined text-on-surface-variant">close</span>
-          </button>
-        </div>
-        <div className="p-6">{children}</div>
-      </div>
-    </div>
-  );
-}
-
 // ─── Main Component ─────────────────────────────────────────────────────────────
 export default function AfterSchoolStudentProfileDetail() {
+  const idPrefix = useId();
   const { id } = useParams();
   const router = useRouter();
   const { user, token, isInitializing, canDeleteRecords, can } = useAuth();
@@ -112,8 +102,14 @@ export default function AfterSchoolStudentProfileDetail() {
   const [transitions, setTransitions] = useState([]);
 
   // Global date-range filter (applies to all dated sections on this page)
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
+  const [assessmentDateFrom, setAssessmentDateFrom] = useState("");
+  const [assessmentDateTo, setAssessmentDateTo] = useState("");
+  const [learningDateFrom, setLearningDateFrom] = useState("");
+  const [learningDateTo, setLearningDateTo] = useState("");
+  const [homeworkDateFrom, setHomeworkDateFrom] = useState("");
+  const [homeworkDateTo, setHomeworkDateTo] = useState("");
+  const [selectedAttendanceLogId, setSelectedAttendanceLogId] = useState(null);
+  const [assessmentPage, setAssessmentPage] = useState(1);
 
   // Form states
   const [editForm, setEditForm] = useState({});
@@ -521,13 +517,12 @@ export default function AfterSchoolStudentProfileDetail() {
     if (Number.isNaN(dt.getTime())) return "";
     return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
   };
-  const hasDateRange = Boolean(dateFrom || dateTo);
-  const inDateRange = (dateValue) => {
-    if (!hasDateRange) return true;
+  const inDateRange = (dateValue, from, to) => {
+    if (!from && !to) return true;
     const key = toLocalDateKey(dateValue);
     if (!key) return true;
-    if (dateFrom && key < dateFrom) return false;
-    if (dateTo && key > dateTo) return false;
+    if (from && key < from) return false;
+    if (to && key > to) return false;
     return true;
   };
   // Parse a free-form month string ("Apr 2026", "April 2026", "Apr", "2026-04") into "YYYY-MM".
@@ -556,18 +551,31 @@ export default function AfterSchoolStudentProfileDetail() {
     return `${year}-${String(month).padStart(2, "0")}`;
   };
 
-  const rangeFromYM = dateFrom ? dateFrom.slice(0, 7) : "";
-  const rangeToYM = dateTo ? dateTo.slice(0, 7) : "";
-  const fallbackYear = (dateFrom || dateTo) ? parseInt((dateFrom || dateTo).slice(0, 4), 10) : null;
-
-  const filteredAttendanceLogs = attendanceLogs.filter(log => {
-    if (!hasDateRange) return true;
-    const ym = parseMonthYear(log.month, fallbackYear);
-    if (!ym) return true;
-    if (rangeFromYM && ym < rangeFromYM) return false;
-    if (rangeToYM && ym > rangeToYM) return false;
-    return true;
-  });
+  const sortedAttendanceLogs = attendanceLogs
+    .map((log, index) => ({
+      ...log,
+      monthKey: parseMonthYear(log.month, null),
+      originalIndex: index,
+    }))
+    .sort((a, b) => {
+      if (a.monthKey && b.monthKey && a.monthKey !== b.monthKey) {
+        return a.monthKey.localeCompare(b.monthKey);
+      }
+      if (a.monthKey && !b.monthKey) return -1;
+      if (!a.monthKey && b.monthKey) return 1;
+      return a.originalIndex - b.originalIndex;
+    });
+  const selectedAttendanceIndex = sortedAttendanceLogs.findIndex(
+    (log) => log.id === selectedAttendanceLogId
+  );
+  const safeAttendanceIndex = selectedAttendanceIndex >= 0
+    ? selectedAttendanceIndex
+    : Math.max(0, sortedAttendanceLogs.length - 1);
+  const selectedAttendanceLog = sortedAttendanceLogs[safeAttendanceIndex] || null;
+  const selectAttendanceLog = (index) => {
+    const next = sortedAttendanceLogs[index];
+    if (next) setSelectedAttendanceLogId(next.id);
+  };
 
   const academicMonths = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const currentYear = new Date().getFullYear();
@@ -583,9 +591,16 @@ export default function AfterSchoolStudentProfileDetail() {
   const filteredAssessmentForms = assessmentForms.filter(f => {
     if (assessmentTypeFilter && f.assessmentType !== assessmentTypeFilter) return false;
     if (assessmentSessionFilter && (!f.date || deriveSession(f.date) !== assessmentSessionFilter)) return false;
-    if (!inDateRange(f.date)) return false;
+    if (!inDateRange(f.date, assessmentDateFrom, assessmentDateTo)) return false;
     return true;
   });
+  const assessmentItemsPerPage = 5;
+  const assessmentTotalPages = Math.max(1, Math.ceil(filteredAssessmentForms.length / assessmentItemsPerPage));
+  const safeAssessmentPage = Math.min(Math.max(1, assessmentPage), assessmentTotalPages);
+  const pagedAssessmentForms = filteredAssessmentForms.slice(
+    (safeAssessmentPage - 1) * assessmentItemsPerPage,
+    safeAssessmentPage * assessmentItemsPerPage
+  );
 
   const activeSubjectTemplates = (templates.subjectTemplates || []).filter((st) => !st.archived);
   const activeAssessmentSession =
@@ -597,8 +612,12 @@ export default function AfterSchoolStudentProfileDetail() {
     session: activeAssessmentSession,
   });
 
-  const filteredLearningAssessments = learningAssessments.filter(a => inDateRange(a.date));
-  const filteredHomeworkRecords = homeworkRecords.filter(h => inDateRange(h.date));
+  const filteredLearningAssessments = learningAssessments.filter(a =>
+    inDateRange(a.date, learningDateFrom, learningDateTo)
+  );
+  const filteredHomeworkRecords = homeworkRecords.filter(h =>
+    inDateRange(h.date, homeworkDateFrom, homeworkDateTo)
+  );
 
   const canEditStudent = can("education-after-school-students", "WRITE");
   const stateOptions = withCurrentOption(
@@ -611,7 +630,7 @@ export default function AfterSchoolStudentProfileDetail() {
   );
 
   return (
-    <div className="p-4 sm:p-6 md:p-10 pb-24 overflow-x-hidden max-w-7xl mx-auto w-full">
+    <div className={pageContainerClass({ className: "overflow-x-hidden" })}>
       {/* Back Link */}
       <Link href="/education/after-school-students" className="flex items-center gap-2 text-slate-500 hover:text-teal-600 transition-colors mb-4 group w-fit">
         <span className="material-symbols-outlined text-sm group-hover:-translate-x-1 transition-transform tracking-normal font-bold">arrow_back</span>
@@ -619,135 +638,128 @@ export default function AfterSchoolStudentProfileDetail() {
       </Link>
 
       {/* Hero Section */}
-      <header className="bg-surface-container-lowest rounded-xl p-5 sm:p-6 shadow-ambient flex flex-col lg:flex-row gap-6 items-start justify-between relative overflow-hidden group mb-6 border border-surface-container-low">
+      <header className="bg-surface-container-lowest rounded-xl p-5 sm:p-6 shadow-ambient flex flex-col gap-5 relative overflow-hidden group mb-6 border border-surface-container-low">
         <div className="absolute top-0 right-0 w-80 h-80 bg-primary/5 rounded-bl-full blur-3xl -mr-10 -mt-10 transition-transform group-hover:scale-110 duration-700"></div>
-        <div className="flex flex-col md:flex-row gap-6 items-start relative z-10">
-          <div className="relative w-24 h-24 md:w-32 md:h-32 shrink-0">
-            <div className="w-full h-full rounded-full overflow-hidden bg-primary-container text-on-primary-container flex items-center justify-center font-bold text-4xl border-4 border-surface shadow-md">
-              <Avatar
-                src={student.photoUrl}
-                name={student.name}
-                className="w-full h-full object-cover cursor-pointer"
-                onClick={() => setLightboxPhoto(student.photoUrl)}
-              />
+        <div className="relative z-10 flex flex-col lg:flex-row gap-6 items-start justify-between">
+          <div className="flex min-w-0 flex-1 flex-col md:flex-row gap-6 items-start">
+            <div className="relative w-24 h-24 md:w-32 md:h-32 shrink-0">
+              <div className="w-full h-full rounded-full overflow-hidden bg-primary-container text-on-primary-container flex items-center justify-center font-bold text-4xl border-4 border-surface shadow-md">
+                <Avatar
+                  src={student.photoUrl}
+                  name={student.name}
+                  className="w-full h-full object-cover cursor-pointer"
+                  onClick={() => setLightboxPhoto(student.photoUrl)}
+                />
+              </div>
+              <label className="absolute bottom-1 right-1 w-9 h-9 rounded-full bg-primary text-white flex items-center justify-center cursor-pointer shadow-lg hover:bg-primary-container transition-colors" title="Upload photo">
+                <span className="material-symbols-outlined text-[18px]">{uploadingPhoto ? "hourglass_top" : "photo_camera"}</span>
+                <input type="file" accept="image/*" className="hidden" disabled={uploadingPhoto} onChange={handlePhotoUpload} />
+              </label>
             </div>
-            <label className="absolute bottom-1 right-1 w-9 h-9 rounded-full bg-primary text-white flex items-center justify-center cursor-pointer shadow-lg hover:bg-primary-container transition-colors" title="Upload photo">
-              <span className="material-symbols-outlined text-[18px]">{uploadingPhoto ? "hourglass_top" : "photo_camera"}</span>
-              <input type="file" accept="image/*" className="hidden" disabled={uploadingPhoto} onChange={handlePhotoUpload} />
-            </label>
+            <div className="pt-2 min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-3 mb-2">
+                <h2 className="page-title text-on-surface capitalize break-words">{student.name}</h2>
+                <span className={`text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${getAcademicStatusClass(deriveAcademicStatus(student.attendance))}`}>
+                  {deriveAcademicStatus(student.attendance)}
+                </span>
+              </div>
+              <p className="text-on-surface-variant font-medium mb-1 flex items-center gap-2 break-words">
+                <span className="material-symbols-outlined text-sm text-primary shrink-0">school</span>
+                {student.centre ? student.centre.name : "Unassigned"} • {student.grade}
+              </p>
+            </div>
           </div>
-          <div className="pt-2 min-w-0">
-            <div className="flex flex-wrap items-center gap-3 mb-2">
-              <h2 className="page-title text-on-surface capitalize break-words">{student.name}</h2>
-              <span className={`text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${getAcademicStatusClass(deriveAcademicStatus(student.attendance))}`}>
-                {deriveAcademicStatus(student.attendance)}
-              </span>
-            </div>
-            <p className="text-on-surface-variant font-medium mb-4 flex items-center gap-2 break-words">
-              <span className="material-symbols-outlined text-sm text-primary shrink-0">school</span>
-              {student.centre ? student.centre.name : "Unassigned"} • {student.grade}
-            </p>
-            <div className="flex flex-col gap-2 text-xs font-medium text-slate-500 font-sans">
-              <div className="flex flex-wrap gap-3">
-                <div><span className="font-bold text-on-surface">Student ID:</span> {student.studentId}</div>
-                <span className="w-1 h-1 bg-surface-container-highest rounded-full self-center"></span>
-                <div><span className="font-bold text-on-surface">District:</span> {student.district || "—"}</div>
-              </div>
-              <div className="flex flex-wrap gap-3">
-                <div className="min-w-0 break-words"><span className="font-bold text-on-surface">Guardian:</span> {student.guardianName || "—"}{student.guardianRelation ? ` (${student.guardianRelation})` : ""}</div>
-                <span className="w-1 h-1 bg-surface-container-highest rounded-full self-center"></span>
-                <div><span className="font-bold text-on-surface">Guardian Phone:</span> {student.guardianPhone || "—"}</div>
-              </div>
-            </div>
+          <div className="flex gap-3 shrink-0 self-end lg:self-start flex-wrap">
+            {canEditStudent && (
+            <>
+            <button
+              onClick={() => setModal("edit")}
+              className="bg-surface-container text-on-surface px-4 py-2 rounded-full text-sm font-medium hover:bg-surface-container-high transition-colors flex items-center gap-2 cursor-pointer border border-outline-variant/20"
+            >
+              <span className="material-symbols-outlined text-[18px]">edit</span>
+              Edit Student Info
+            </button>
+            <button
+              onClick={() => setModal("centre")}
+              className="bg-surface-container text-on-surface px-4 py-2 rounded-full text-sm font-medium hover:bg-surface-container-high transition-colors flex items-center gap-2 cursor-pointer border border-outline-variant/20"
+            >
+              <span className="material-symbols-outlined text-[18px]">school</span>
+              Manage Centre
+            </button>
+            </>
+            )}
+            {canDeleteRecords && (
+              <button
+                onClick={() => setShowDeleteStudent(true)}
+                disabled={saving}
+                className="bg-error-container text-on-error-container px-4 py-2 rounded-full text-sm font-medium hover:opacity-90 transition-opacity flex items-center gap-2 cursor-pointer border border-error/20 disabled:opacity-50"
+              >
+                <span className="material-symbols-outlined text-[18px]">delete</span>
+                Delete Student
+              </button>
+            )}
           </div>
         </div>
-        <div className="flex gap-3 relative z-10 shrink-0 self-end lg:self-start flex-wrap">
-          {canEditStudent && (
-          <>
-          <button
-            onClick={() => setModal("edit")}
-            className="bg-surface-container text-on-surface px-4 py-2 rounded-full text-sm font-medium hover:bg-surface-container-high transition-colors flex items-center gap-2 cursor-pointer border border-outline-variant/20"
-          >
-            <span className="material-symbols-outlined text-[18px]">edit</span>
-            Edit Student Info
-          </button>
-          <button
-            onClick={() => setModal("centre")}
-            className="bg-surface-container text-on-surface px-4 py-2 rounded-full text-sm font-medium hover:bg-surface-container-high transition-colors flex items-center gap-2 cursor-pointer border border-outline-variant/20"
-          >
-            <span className="material-symbols-outlined text-[18px]">school</span>
-            Manage Centre
-          </button>
-          </>
-          )}
-          {canDeleteRecords && (
-            <button
-              onClick={() => setShowDeleteStudent(true)}
-              disabled={saving}
-              className="bg-error-container text-on-error-container px-4 py-2 rounded-full text-sm font-medium hover:opacity-90 transition-opacity flex items-center gap-2 cursor-pointer border border-error/20 disabled:opacity-50"
-            >
-              <span className="material-symbols-outlined text-[18px]">delete</span>
-              Delete Student
-            </button>
-          )}
+
+        <div className="relative z-10 grid grid-cols-1 gap-x-6 gap-y-2.5 border-t border-surface-container pt-4 text-sm font-sans sm:grid-cols-2 lg:grid-cols-4">
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Student ID</p>
+            <p className="mt-0.5 font-semibold text-on-surface break-words">{student.studentId || "—"}</p>
+          </div>
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">District</p>
+            <p className="mt-0.5 font-semibold text-on-surface break-words">{student.district || "—"}</p>
+          </div>
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Email</p>
+            <p className="mt-0.5 font-semibold text-on-surface break-words">
+              {student.email ? (
+                <a href={`mailto:${student.email}`} className="text-primary hover:underline break-all">
+                  {student.email}
+                </a>
+              ) : "—"}
+            </p>
+          </div>
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Guardian</p>
+            <p className="mt-0.5 font-semibold text-on-surface break-words">
+              {student.guardianName || "—"}{student.guardianRelation ? ` (${student.guardianRelation})` : ""}
+            </p>
+          </div>
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Guardian Phone</p>
+            <p className="mt-0.5 font-semibold text-on-surface break-words">{student.guardianPhone || "—"}</p>
+          </div>
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Father</p>
+            <p className="mt-0.5 font-semibold text-on-surface break-words">
+              {student.fatherName || "—"}{student.fatherMobile ? ` · ${student.fatherMobile}` : ""}
+            </p>
+          </div>
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Mother</p>
+            <p className="mt-0.5 font-semibold text-on-surface break-words">
+              {student.motherName || "—"}{student.motherMobile ? ` · ${student.motherMobile}` : ""}
+            </p>
+          </div>
         </div>
       </header>
 
-      {/* Global Date Range Filter */}
-      <div className="mb-8 rounded-xl border border-outline-variant/20 bg-surface-container-low/20 p-4 font-sans">
-        <div className="flex items-center gap-2 mb-3">
-          <span className="material-symbols-outlined text-[18px] text-primary">date_range</span>
-          <span className="text-xs font-bold text-on-surface-variant uppercase tracking-wide">Filter by date</span>
-        </div>
-        <div className="grid grid-cols-2 gap-3 sm:flex sm:items-end">
-          <div className="flex flex-col gap-1 min-w-0">
-            <label className="text-[10px] font-semibold text-on-surface-variant uppercase tracking-wide">From</label>
-            <DateInput
-              value={dateFrom}
-              onChange={(e) => setDateFrom(e.target.value)}
-              className="w-full min-w-0 px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface text-sm focus:outline-none focus:border-primary"
-            />
-          </div>
-          <div className="flex flex-col gap-1 min-w-0">
-            <label className="text-[10px] font-semibold text-on-surface-variant uppercase tracking-wide">To</label>
-            <DateInput
-              value={dateTo}
-              onChange={(e) => setDateTo(e.target.value)}
-              className="w-full min-w-0 px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface text-sm focus:outline-none focus:border-primary"
-            />
-          </div>
-        </div>
-        {hasDateRange && (
-          <button
-            onClick={() => { setDateFrom(""); setDateTo(""); }}
-            className="mt-3 w-full sm:w-auto px-3 py-2 rounded-full border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary transition-colors text-xs font-semibold cursor-pointer"
-          >
-            Clear dates
-          </button>
-        )}
-      </div>
-
-      {/* Bento Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      {/* Full-width sections */}
+      <div className="flex flex-col gap-6">
         {/* Left Column */}
-        <div className="lg:col-span-8 space-y-6">
+        <div className="contents">
 
           {/* Demographics */}
-          <div id="demographics" className="scroll-mt-24 bg-surface-container-lowest rounded-xl p-6 shadow-ambient border border-outline-variant/10">
+          <div id="demographics" className="order-1 scroll-mt-24 bg-surface-container-lowest rounded-xl p-6 shadow-ambient border border-outline-variant/10">
             <h3 className="section-title text-on-surface mb-6 flex items-center gap-2">
               <span className="material-symbols-outlined text-primary">badge</span>
               Demographics &amp; Enrolment Records
             </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-y-6 gap-x-8 font-sans text-sm">
+            <div className="grid grid-cols-1 gap-x-6 gap-y-3 font-sans text-xs sm:grid-cols-2 lg:grid-cols-3">
               {[
                 ["Full Name", name],
-                ["Guardian Name", `${student.guardianName || "—"}${student.guardianRelation ? ` (${student.guardianRelation})` : ""}`],
-                ["Guardian Phone", student.guardianPhone || "—"],
                 ["Age / Gender", `${student.dob ? `${Math.floor((new Date() - new Date(student.dob)) / 31557600000)} Years` : "—"} / ${student.gender || "—"}`],
-                ["Father's Name", student.fatherName || "—"],
-                ["Father's Mobile", student.fatherMobile || "—"],
-                ["Mother's Name", student.motherName || "—"],
-                ["Mother's Mobile", student.motherMobile || "—"],
                 ["Enrolment Date", formatDate(student.enrolmentDate)],
                 ["Primary Language", student.primaryLanguage || "—"],
                 ["Grade", student.grade || "—"],
@@ -755,23 +767,21 @@ export default function AfterSchoolStudentProfileDetail() {
                 ["Assigned Fellow", student.fellow?.name || "—"],
                 ["Home Location", student.address || "—"],
                 ["State", student.state || "—"],
-                ["District", student.district || "—"],
                 ["Block", student.block || "—"],
                 ["City / Village", student.village || "—"],
                 ["Nearby Landmark", student.landmark || "—"],
                 ["Aadhaar Number", student.aadharNumber || "—"],
-                ["Email", student.email || "—"],
               ].map(([label, val]) => (
-                <div key={label} className="border-b border-surface-container pb-3">
-                  <p className="text-on-surface-variant mb-1 font-medium">{label}</p>
-                  <p className="font-semibold text-on-surface capitalize break-words">{val}</p>
+                <div key={label} className="min-w-0 border-b border-surface-container pb-2">
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">{label}</p>
+                  <p className="mt-0.5 text-sm font-semibold text-on-surface capitalize break-words">{val}</p>
                 </div>
               ))}
             </div>
           </div>
 
           {/* Academic Assessments */}
-          <div id="academic-assessments" className="scroll-mt-24 bg-surface-container-lowest rounded-xl p-6 shadow-ambient border border-outline-variant/10">
+          <div id="academic-assessments" className="order-4 scroll-mt-24 bg-surface-container-lowest rounded-xl p-6 shadow-ambient border border-outline-variant/10">
             <div className="flex items-center justify-between mb-4">
               <h3 className="section-title text-on-surface flex items-center gap-2">
                 <span className="material-symbols-outlined text-primary">analytics</span>
@@ -822,7 +832,7 @@ export default function AfterSchoolStudentProfileDetail() {
             <div className="flex flex-wrap items-end gap-3 mb-6 pb-4 border-b border-outline-variant/20">
               <div className="flex flex-col gap-1">
                 <label className="text-[10px] font-semibold text-on-surface-variant uppercase tracking-wide">Assessment Type</label>
-                <select value={assessmentTypeFilter} onChange={(e) => setAssessmentTypeFilter(e.target.value)}
+                <select value={assessmentTypeFilter} onChange={(e) => { setAssessmentTypeFilter(e.target.value); setAssessmentPage(1); }}
                   className="px-3 py-1.5 border border-outline-variant rounded-lg bg-surface text-on-surface text-sm focus:outline-none focus:border-primary">
                   <option value="">All Types</option>
                   <option value="BASELINE">Baseline</option>
@@ -832,7 +842,7 @@ export default function AfterSchoolStudentProfileDetail() {
               </div>
               <div className="flex flex-col gap-1">
                 <label className="text-[10px] font-semibold text-on-surface-variant uppercase tracking-wide">Academic Session</label>
-                <select value={assessmentSessionFilter} onChange={(e) => setAssessmentSessionFilter(e.target.value)}
+                <select value={assessmentSessionFilter} onChange={(e) => { setAssessmentSessionFilter(e.target.value); setAssessmentPage(1); }}
                   className="px-3 py-1.5 border border-outline-variant rounded-lg bg-surface text-on-surface text-sm focus:outline-none focus:border-primary">
                   <option value="">All Sessions</option>
                   {assessmentSessions.map((s) => (
@@ -840,6 +850,12 @@ export default function AfterSchoolStudentProfileDetail() {
                   ))}
                 </select>
               </div>
+              <DateRangeFilter
+                from={assessmentDateFrom}
+                to={assessmentDateTo}
+                onFromChange={(value) => { setAssessmentDateFrom(value); setAssessmentPage(1); }}
+                onToChange={(value) => { setAssessmentDateTo(value); setAssessmentPage(1); }}
+              />
               <div className="flex gap-2 ml-auto">
                 {canEditStudent && (
                 <button
@@ -857,8 +873,8 @@ export default function AfterSchoolStudentProfileDetail() {
             {filteredAssessmentForms.length === 0 ? (
               <p className="text-center py-4 text-on-surface-variant font-sans text-xs">No assessment forms recorded yet.</p>
             ) : (
-              <div className="space-y-3 max-h-[500px] overflow-y-auto">
-                {filteredAssessmentForms.map((form) => {
+              <div className="space-y-3">
+                {pagedAssessmentForms.map((form) => {
                   const typeColors = {
                     BASELINE: "bg-blue-100 text-blue-700",
                     MIDLINE: "bg-yellow-100 text-yellow-700",
@@ -877,6 +893,22 @@ export default function AfterSchoolStudentProfileDetail() {
                           </span>
                           {form.fellow && (
                             <span className="text-xs text-on-surface-variant">by {form.fellow.name}</span>
+                          )}
+                          {formLevels.subjects.map((subject) => (
+                            <span
+                              key={subject.id}
+                              className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-full bg-surface-container px-2 py-0.5 text-[10px] text-on-surface-variant"
+                              title={`${subject.name}: ${displayLevel(subject.option)}`}
+                            >
+                              <span className="min-w-0 break-words font-semibold text-on-surface">{subject.name}</span>
+                              <span className="min-w-0 break-words">{displayLevel(subject.option)}</span>
+                            </span>
+                          ))}
+                          {formLevels.rfLevel && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
+                              <span>Reading Fluency</span>
+                              <span>{formLevels.rfLevel}</span>
+                            </span>
                           )}
                         </div>
                         <div className="flex gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity items-center">
@@ -916,41 +948,36 @@ export default function AfterSchoolStudentProfileDetail() {
                         </div>
                       </div>
 
-                      {/* Subject & reading fluency levels for this form */}
-                      {(formLevels.subjects.length > 0 || formLevels.rfLevel) && (
-                        <div className="mt-2 flex flex-wrap gap-1.5 font-sans">
-                          {formLevels.subjects.map((subject) => (
-                            <span
-                              key={subject.id}
-                              className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-full bg-surface-container px-2 py-0.5 text-[10px] text-on-surface-variant"
-                              title={`${subject.name}: ${displayLevel(subject.option)}`}
-                            >
-                              <span className="min-w-0 break-words font-semibold text-on-surface">{subject.name}</span>
-                              <span className="min-w-0 break-words">{displayLevel(subject.option)}</span>
-                            </span>
-                          ))}
-                          {formLevels.rfLevel && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
-                              <span>Reading Fluency</span>
-                              <span>{formLevels.rfLevel}</span>
-                            </span>
-                          )}
-                        </div>
-                      )}
                     </div>
                   );
                 })}
               </div>
             )}
+            {filteredAssessmentForms.length > 0 && (
+              <Pagination
+                currentPage={safeAssessmentPage}
+                totalItems={filteredAssessmentForms.length}
+                itemsPerPage={assessmentItemsPerPage}
+                onPageChange={setAssessmentPage}
+                className="-mx-6 -mb-6 mt-4"
+              />
+            )}
           </div>
 
+          <div className="order-5 grid grid-cols-1 gap-6 lg:grid-cols-2">
           {/* Learning Assessment History */}
           <div id="learning-assessment-history" className="scroll-mt-24 bg-surface-container-lowest rounded-xl p-6 shadow-ambient border border-outline-variant/10">
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
               <h3 className="section-title text-on-surface flex items-center gap-2">
                 <span className="material-symbols-outlined text-primary">menu_book</span>
                 Learning Assessment History
               </h3>
+              <DateRangeFilter
+                from={learningDateFrom}
+                to={learningDateTo}
+                onFromChange={setLearningDateFrom}
+                onToChange={setLearningDateTo}
+              />
             </div>
             {filteredLearningAssessments.length === 0 ? (
               <p className="text-center py-4 text-on-surface-variant text-xs">No learning assessments recorded yet.</p>
@@ -973,11 +1000,17 @@ export default function AfterSchoolStudentProfileDetail() {
 
           {/* Homework History */}
           <div id="homework-history" className="scroll-mt-24 bg-surface-container-lowest rounded-xl p-6 shadow-ambient border border-outline-variant/10">
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
               <h3 className="section-title text-on-surface flex items-center gap-2">
                 <span className="material-symbols-outlined text-primary">assignment</span>
                 Homework History
               </h3>
+              <DateRangeFilter
+                from={homeworkDateFrom}
+                to={homeworkDateTo}
+                onFromChange={setHomeworkDateFrom}
+                onToChange={setHomeworkDateTo}
+              />
             </div>
             {filteredHomeworkRecords.length === 0 ? (
               <p className="text-center py-4 text-on-surface-variant text-xs">No homework records yet.</p>
@@ -1005,9 +1038,10 @@ export default function AfterSchoolStudentProfileDetail() {
               </div>
             )}
           </div>
+          </div>
 
           {/* Transition History */}
-          <div id="transition-history" className="scroll-mt-24 bg-surface-container-lowest rounded-xl p-6 shadow-ambient border border-outline-variant/10">
+          <div id="transition-history" className="order-6 scroll-mt-24 bg-surface-container-lowest rounded-xl p-6 shadow-ambient border border-outline-variant/10">
             <div className="flex items-center justify-between mb-4">
               <h3 className="section-title text-on-surface flex items-center gap-2">
                 <span className="material-symbols-outlined text-primary">trending_up</span>
@@ -1082,33 +1116,72 @@ export default function AfterSchoolStudentProfileDetail() {
         </div>
 
         {/* Right Column */}
-        <div className="lg:col-span-4 space-y-6">
+        <div className="contents">
+          <div className="order-2 grid grid-cols-1 gap-6 lg:grid-cols-2">
 
           {/* Attendance Ledger */}
           <div id="attendance-ledger" className="scroll-mt-24 bg-surface-container-lowest rounded-xl p-6 shadow-ambient border border-outline-variant/10">
-            <div className="flex flex-col gap-4 mb-6">
-              <div className="flex items-center justify-between">
-                <h3 className="section-title text-on-surface flex items-center gap-2">
-                  <span className="material-symbols-outlined text-primary">calendar_month</span>
-                  Attendance Ledger
-                </h3>
-              </div>
+            <div className="mb-4">
+              <h3 className="section-title text-on-surface flex items-center gap-2">
+                <span className="material-symbols-outlined text-primary">calendar_month</span>
+                Attendance Ledger
+              </h3>
+            </div>
+            <div className="mb-4 flex items-center justify-between gap-2 rounded-lg border border-outline-variant/20 bg-surface-container-low/30 px-2 py-1.5 font-sans">
+              <button
+                type="button"
+                onClick={() => selectAttendanceLog(0)}
+                disabled={sortedAttendanceLogs.length === 0 || safeAttendanceIndex === 0}
+                aria-label="First available month"
+                className="flex h-7 w-7 items-center justify-center rounded-full text-sm font-bold text-on-surface-variant transition-colors hover:bg-surface-container disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+              >
+                «
+              </button>
+              <button
+                type="button"
+                onClick={() => selectAttendanceLog(safeAttendanceIndex - 1)}
+                disabled={sortedAttendanceLogs.length === 0 || safeAttendanceIndex === 0}
+                aria-label="Previous month"
+                className="flex h-7 w-7 items-center justify-center rounded-full text-sm font-bold text-on-surface-variant transition-colors hover:bg-surface-container disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+              >
+                ‹
+              </button>
+              <span className="min-w-0 flex-1 truncate text-center text-xs font-bold text-on-surface">
+                {selectedAttendanceLog ? selectedAttendanceLog.month : "No months"}
+              </span>
+              <button
+                type="button"
+                onClick={() => selectAttendanceLog(safeAttendanceIndex + 1)}
+                disabled={sortedAttendanceLogs.length === 0 || safeAttendanceIndex >= sortedAttendanceLogs.length - 1}
+                aria-label="Next month"
+                className="flex h-7 w-7 items-center justify-center rounded-full text-sm font-bold text-on-surface-variant transition-colors hover:bg-surface-container disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+              >
+                ›
+              </button>
+              <button
+                type="button"
+                onClick={() => selectAttendanceLog(sortedAttendanceLogs.length - 1)}
+                disabled={sortedAttendanceLogs.length === 0 || safeAttendanceIndex >= sortedAttendanceLogs.length - 1}
+                aria-label="Latest available month"
+                className="flex h-7 w-7 items-center justify-center rounded-full text-sm font-bold text-on-surface-variant transition-colors hover:bg-surface-container disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+              >
+                »
+              </button>
             </div>
             <div className="space-y-4 font-sans text-sm">
-              {filteredAttendanceLogs.length === 0 && (
+              {!selectedAttendanceLog ? (
                 <p className="text-center py-4 text-on-surface-variant text-xs">No attendance records found.</p>
-              )}
-              {filteredAttendanceLogs.map((log) => (
-                <div key={log.id} className="flex flex-col gap-1.5 py-2 border-b border-surface-container last:border-none">
+              ) : (
+                <div className="flex flex-col gap-1.5 py-2">
                   <div className="flex justify-between font-semibold">
-                    <span className="text-on-surface">{log.month}</span>
-                    <span className="text-primary">{log.percentage}% ({log.present}/{log.total})</span>
+                    <span className="text-on-surface">{selectedAttendanceLog.month}</span>
+                    <span className="text-primary">{selectedAttendanceLog.percentage}% ({selectedAttendanceLog.present}/{selectedAttendanceLog.total})</span>
                   </div>
                   <div className="w-full bg-surface-container-low h-2 rounded-full overflow-hidden">
-                    <div className="bg-primary h-full rounded-full transition-all" style={{ width: `${log.percentage}%` }}></div>
+                    <div className="bg-primary h-full rounded-full transition-all" style={{ width: `${selectedAttendanceLog.percentage}%` }}></div>
                   </div>
                 </div>
-              ))}
+              )}
             </div>
           </div>
 
@@ -1136,14 +1209,15 @@ export default function AfterSchoolStudentProfileDetail() {
               )}
             </div>
           </div>
+          </div>
 
           {/* Program Linkages */}
-          <div id="program-linkages" className="scroll-mt-24 bg-surface-container-lowest rounded-xl p-6 shadow-ambient border border-outline-variant/10">
+          <div id="program-linkages" className="order-3 scroll-mt-24 bg-surface-container-lowest rounded-xl p-6 shadow-ambient border border-outline-variant/10">
             <h3 className="section-title text-on-surface mb-6 flex items-center gap-2">
               <span className="material-symbols-outlined text-primary">hub</span>
               Program Linkages
             </h3>
-            <div className="space-y-4 font-sans text-sm">
+            <div className="grid grid-cols-1 gap-3 font-sans text-sm md:grid-cols-3">
               <div className="p-4 bg-surface rounded-lg">
                 <p className="text-xs uppercase tracking-widest text-on-surface-variant font-bold mb-1">After-School Centre</p>
                 {student.centre ? (
@@ -1188,8 +1262,19 @@ export default function AfterSchoolStudentProfileDetail() {
 
       {/* Edit Student Info Modal */}
       {modal === "edit" && (
-        <Modal title="Edit Student Info" onClose={() => setModal(null)}>
-          <form onSubmit={handleEditSave} className="space-y-4">
+        <Modal
+          title="Edit Student Info"
+          onClose={() => setModal(null)}
+          footer={
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
+              <ModalActionButton type="button" onClick={() => setModal(null)} className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer text-sm">Cancel</ModalActionButton>
+              <ModalActionButton type="submit" form={`${idPrefix}-edit`} disabled={saving} className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:opacity-90 transition-opacity cursor-pointer text-sm disabled:opacity-50">
+                {saving ? "Saving..." : "Save Changes"}
+              </ModalActionButton>
+            </div>
+          }
+        >
+          <form id={`${idPrefix}-edit`} onSubmit={handleEditSave} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="col-span-2 flex items-center gap-4">
                 <div className="w-16 h-16 rounded-full overflow-hidden bg-surface-container-high flex items-center justify-center shrink-0">
@@ -1264,12 +1349,6 @@ export default function AfterSchoolStudentProfileDetail() {
               <InputField label="Enrolment Date" name="enrolmentDate" type="date" value={editForm.enrolmentDate} onChange={e => setEditForm(f => ({ ...f, enrolmentDate: e.target.value }))} required max={new Date().toISOString().slice(0, 10)} />
 
             </div>
-            <div className="flex justify-end gap-3 pt-4">
-              <button type="button" onClick={() => setModal(null)} className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer text-sm">Cancel</button>
-              <button type="submit" disabled={saving} className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:opacity-90 transition-opacity cursor-pointer text-sm disabled:opacity-50">
-                {saving ? "Saving..." : "Save Changes"}
-              </button>
-            </div>
           </form>
         </Modal>
       )}
@@ -1303,8 +1382,19 @@ export default function AfterSchoolStudentProfileDetail() {
 
       {/* Assessment Form Modal */}
       {modal === "assessment_form" && (
-        <Modal title={editingFormId ? "Edit Assessment Form" : "New Assessment Form"} onClose={() => { setModal(null); setEditingFormId(null); }}>
-          <form onSubmit={handleAssessmentFormSave} className="space-y-4">
+        <Modal
+          title={editingFormId ? "Edit Assessment Form" : "New Assessment Form"}
+          onClose={() => { setModal(null); setEditingFormId(null); }}
+          footer={
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
+              <ModalActionButton type="button" onClick={() => { setModal(null); setEditingFormId(null); }} className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer text-sm">Cancel</ModalActionButton>
+              <ModalActionButton type="submit" form={`${idPrefix}-assessment`} disabled={saving} className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:opacity-90 transition-opacity cursor-pointer text-sm disabled:opacity-50">
+                {saving ? "Saving..." : editingFormId ? "Update" : "Save Assessment"}
+              </ModalActionButton>
+            </div>
+          }
+        >
+          <form id={`${idPrefix}-assessment`} onSubmit={handleAssessmentFormSave} className="space-y-4">
             {/* Tab navigation */}
             <div className="flex gap-1 border-b border-outline-variant/20 pb-2 overflow-x-auto tabs-mobile-wrap">
               {["basic", "enrollment", "subjects", "fln"].map(tab => (
@@ -1482,20 +1572,25 @@ export default function AfterSchoolStudentProfileDetail() {
               </div>
             )}
 
-            <div className="flex justify-end gap-3 pt-4 border-t border-outline-variant/20">
-              <button type="button" onClick={() => { setModal(null); setEditingFormId(null); }} className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer text-sm">Cancel</button>
-              <button type="submit" disabled={saving} className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:opacity-90 transition-opacity cursor-pointer text-sm disabled:opacity-50">
-                {saving ? "Saving..." : editingFormId ? "Update" : "Save Assessment"}
-              </button>
-            </div>
           </form>
         </Modal>
       )}
 
       {/* Transition Modal */}
       {modal === "transition" && (
-        <Modal title={editTransitionId ? "Edit Transition" : "Add Transition Record"} onClose={() => { setModal(null); setEditTransitionId(null); setTransitionForm({ academicYear: "", month: "", status: "CONTINUING_EDUCATION", description: "", location: "" }); }}>
-          <form onSubmit={handleTransitionSave} className="space-y-4">
+        <Modal
+          title={editTransitionId ? "Edit Transition" : "Add Transition Record"}
+          onClose={() => { setModal(null); setEditTransitionId(null); setTransitionForm({ academicYear: "", month: "", status: "CONTINUING_EDUCATION", description: "", location: "" }); }}
+          footer={
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
+              <ModalActionButton type="button" onClick={() => { setModal(null); setEditTransitionId(null); }} className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer text-sm">Cancel</ModalActionButton>
+              <ModalActionButton type="submit" form={`${idPrefix}-transition`} disabled={saving} className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:opacity-90 transition-opacity cursor-pointer text-sm disabled:opacity-50">
+                {saving ? "Saving..." : editTransitionId ? "Update" : "Add Transition"}
+              </ModalActionButton>
+            </div>
+          }
+        >
+          <form id={`${idPrefix}-transition`} onSubmit={handleTransitionSave} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <InputField label="Academic Year" name="academicYear" value={transitionForm.academicYear} onChange={e => setTransitionForm(f => ({ ...f, academicYear: e.target.value }))} options={["", ...academicYearOptions]} />
               <InputField label="Month" name="month" value={transitionForm.month} onChange={e => setTransitionForm(f => ({ ...f, month: e.target.value }))} options={["", ...academicMonths]} />
@@ -1509,12 +1604,6 @@ export default function AfterSchoolStudentProfileDetail() {
               <InputField label="Description" name="description" value={transitionForm.description} onChange={e => setTransitionForm(f => ({ ...f, description: e.target.value }))} />
             )}
             <InputField label="Location" name="location" value={transitionForm.location} onChange={e => setTransitionForm(f => ({ ...f, location: e.target.value }))} />
-            <div className="flex justify-end gap-3">
-              <button type="button" onClick={() => { setModal(null); setEditTransitionId(null); }} className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer text-sm">Cancel</button>
-              <button type="submit" disabled={saving} className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:opacity-90 transition-opacity cursor-pointer text-sm disabled:opacity-50">
-                {saving ? "Saving..." : editTransitionId ? "Update" : "Add Transition"}
-              </button>
-            </div>
           </form>
         </Modal>
       )}

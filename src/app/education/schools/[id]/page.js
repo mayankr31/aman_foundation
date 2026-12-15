@@ -1,5 +1,7 @@
 "use client";
 
+import { ModalActionButton } from "@/components/ui/ModalActions";
+import { pageContainerClass } from "@/components/ui/PageContainer";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState, useEffect, useCallback, useRef } from "react";
@@ -8,6 +10,7 @@ import { useToast } from "@/context/ToastContext";
 import { useConfirm } from "@/context/ConfirmContext";
 import { extractMapEmbedUrl, getSafeMapEmbedUrl, isValidMapEmbedUrl } from "@/lib/mapUrl";
 import { toMobileInput, toPersonNameInput, digitsOnly } from "@/lib/validation";
+import { INDIA_STATES, getDistrictsForState, withCurrentOption } from "@/lib/indiaLocations";
 import { deriveAcademicStatus, getAcademicStatusClass } from "@/lib/academicStatus";
 import Modal from "@/components/ui/Modal";
 import Pagination from "@/components/ui/Pagination";
@@ -74,6 +77,7 @@ export default function SchoolProfileDetail() {
   const [saving, setSaving] = useState(false);
   const [showDeleteSchool, setShowDeleteSchool] = useState(false);
   const { pageItems: pagedEnrolledStudents, currentPage: studentsPage, setCurrentPage: setStudentsPage } = usePagination(school?.students || [], 10, { pageParam: "studentsPage" });
+  const { pageItems: pagedPrograms, currentPage: programsPage, setCurrentPage: setProgramsPage } = usePagination(school?.programs || [], 2, { pageParam: "programsPage" });
   const [modal, setModal] = useState(null); // 'edit' | 'students' | 'fellows' | 'programs' | 'attendance' | 'managers'
 
   // For assignment modals
@@ -98,6 +102,14 @@ export default function SchoolProfileDetail() {
   const [homeworkMap, setHomeworkMap] = useState({});
 
   const [editForm, setEditForm] = useState({});
+  const stateOptions = withCurrentOption(
+    INDIA_STATES.map((state) => state.name),
+    editForm.state
+  );
+  const districtOptions = withCurrentOption(
+    getDistrictsForState(editForm.state),
+    editForm.district
+  );
 
   const authHeaders = useCallback(() => ({
     "Content-Type": "application/json",
@@ -490,7 +502,7 @@ export default function SchoolProfileDetail() {
   const filteredManagers = allProgramManagers.filter(m => m.id !== user?.id && ((m.name || "").toLowerCase().includes(searchQ.toLowerCase()) || (m.email || "").toLowerCase().includes(searchQ.toLowerCase())));
 
   return (
-    <div className="p-4 sm:p-6 md:p-10 pb-24 overflow-x-hidden max-w-7xl mx-auto w-full">
+    <div className={pageContainerClass({ className: "overflow-x-hidden" })}>
       {/* Back */}
       <Link href="/education/schools" className="flex items-center gap-2 text-slate-500 hover:text-teal-600 transition-colors mb-4 group w-fit">
         <span className="material-symbols-outlined text-sm group-hover:-translate-x-1 transition-transform tracking-normal font-bold">arrow_back</span>
@@ -498,87 +510,105 @@ export default function SchoolProfileDetail() {
       </Link>
 
       {/* Hero Header */}
-      <header className="bg-surface-container-lowest rounded-xl p-5 sm:p-6 shadow-ambient flex flex-col lg:flex-row gap-6 items-start justify-between relative overflow-hidden group mb-6 border border-surface-container-low">
+      <header className="bg-surface-container-lowest rounded-xl p-5 sm:p-6 shadow-ambient flex flex-col gap-5 relative overflow-hidden group mb-6 border border-surface-container-low">
         <div className="absolute top-0 right-0 w-80 h-80 bg-primary/5 rounded-bl-full blur-3xl -mr-10 -mt-10 transition-transform group-hover:scale-110 duration-700"></div>
-        <div className="flex flex-col md:flex-row gap-6 items-start relative z-10">
-          <div className="relative w-24 h-24 md:w-32 md:h-32 shrink-0">
-            {school.img ? (
-              <div className="w-full h-full rounded-xl bg-surface-container overflow-hidden border-4 border-surface shadow-md">
-                <img alt="School" className="w-full h-full object-cover cursor-pointer" src={school.img} onClick={() => setLightboxPhoto(school.img)} />
-              </div>
-            ) : (
-              <div className="w-full h-full rounded-xl bg-primary-container text-on-primary-container flex items-center justify-center text-4xl font-bold border-4 border-surface shadow-md">
-                {school.name[0]}
-              </div>
-            )}
-            {canEditSchoolProfile && (
-              <label className="absolute bottom-1 right-1 w-9 h-9 rounded-full bg-primary text-white flex items-center justify-center cursor-pointer shadow-lg hover:bg-primary-container transition-colors" title={school.img ? "Replace image" : "Upload image"}>
-                <span className="material-symbols-outlined text-[18px]">{uploadingPhoto ? "hourglass_top" : "photo_camera"}</span>
-                <input ref={photoInputRef} type="file" accept="image/*" className="hidden" disabled={uploadingPhoto} onChange={handlePhotoUpload} />
-              </label>
-            )}
-          </div>
-          <div className="pt-1 min-w-0">
-            <div className="flex flex-wrap items-center gap-3 mb-2">
-              <h2 className="page-title text-on-surface capitalize break-words">{school.name}</h2>
-            </div>
-            <p className="text-on-surface-variant font-medium mb-3 flex items-center gap-2 break-words">
-              <span className="material-symbols-outlined text-sm text-primary shrink-0">location_on</span>
-              {school.location} • Regional Impact Partner
-            </p>
-            <div className="flex flex-col gap-2 mt-2 text-xs font-medium text-slate-500 font-sans">
-              <div className="flex flex-wrap gap-4">
-                <div><span className="font-bold text-on-surface">Principal:</span> {school.principalName || "—"}</div>
-                <span className="w-1 h-1 bg-surface-container-highest rounded-full self-center"></span>
-                <div><span className="font-bold text-on-surface">UDISE Code:</span> {school.udiseCode || "—"}</div>
-              </div>
-              <div className="flex flex-wrap gap-4">
-                <div className="min-w-0 break-all"><span className="font-bold text-on-surface">Email:</span> {school.email || "—"}</div>
-                <span className="w-1 h-1 bg-surface-container-highest rounded-full self-center"></span>
-                <div><span className="font-bold text-on-surface">Phone:</span> {school.phone || "—"}</div>
-              </div>
-              <div className="flex flex-wrap gap-4">
-                <div><span className="font-bold text-on-surface">Total Students:</span> {school.totalStudents ?? "—"}</div>
-                <span className="w-1 h-1 bg-surface-container-highest rounded-full self-center"></span>
-                <div><span className="font-bold text-on-surface">Teachers:</span> {school.totalTeachers ?? "—"}</div>
-              </div>
-              {(school.address || school.district || school.state || school.pincode) && (
-                <div className="break-words">
-                  <span className="font-bold text-on-surface">Address:</span>{" "}
-                  {[school.address, school.district, school.state, school.pincode].filter(Boolean).join(", ") || "—"}
+        <div className="relative z-10 flex flex-col lg:flex-row gap-6 items-start justify-between">
+          <div className="flex min-w-0 flex-1 flex-col md:flex-row gap-6 items-start">
+            <div className="relative w-24 h-24 md:w-32 md:h-32 shrink-0">
+              {school.img ? (
+                <div className="w-full h-full rounded-xl bg-surface-container overflow-hidden border-4 border-surface shadow-md">
+                  <img alt="School" className="w-full h-full object-cover cursor-pointer" src={school.img} onClick={() => setLightboxPhoto(school.img)} />
+                </div>
+              ) : (
+                <div className="w-full h-full rounded-xl bg-primary-container text-on-primary-container flex items-center justify-center text-4xl font-bold border-4 border-surface shadow-md">
+                  {school.name[0]}
                 </div>
               )}
+              {canEditSchoolProfile && (
+                <label className="absolute bottom-1 right-1 w-9 h-9 rounded-full bg-primary text-white flex items-center justify-center cursor-pointer shadow-lg hover:bg-primary-container transition-colors" title={school.img ? "Replace image" : "Upload image"}>
+                  <span className="material-symbols-outlined text-[18px]">{uploadingPhoto ? "hourglass_top" : "photo_camera"}</span>
+                  <input ref={photoInputRef} type="file" accept="image/*" className="hidden" disabled={uploadingPhoto} onChange={handlePhotoUpload} />
+                </label>
+              )}
+            </div>
+            <div className="pt-1 min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-3 mb-2">
+                <h2 className="page-title text-on-surface capitalize break-words">{school.name}</h2>
+              </div>
+              <p className="text-on-surface-variant font-medium flex items-center gap-2 break-words">
+                <span className="material-symbols-outlined text-sm text-primary shrink-0">location_on</span>
+                {school.location} • Regional Impact Partner
+              </p>
             </div>
           </div>
+          <div className="flex gap-3 shrink-0 self-end lg:self-start flex-wrap">
+            {canEditSchoolProfile && (
+              <button onClick={() => setModal("edit")}
+                className="bg-surface-container text-on-surface px-4 py-2 rounded-full text-sm font-medium hover:bg-surface-container-high transition-colors flex items-center gap-2 cursor-pointer border border-outline-variant/20">
+                <span className="material-symbols-outlined text-[18px]">edit</span> Edit Profile
+              </button>
+            )}
+            {isAdmin && (
+              <button onClick={() => setShowDeleteSchool(true)} disabled={saving}
+                className="bg-error-container text-on-error-container px-4 py-2 rounded-full text-sm font-medium hover:opacity-90 transition-opacity flex items-center gap-2 cursor-pointer border border-error/20 disabled:opacity-50">
+                <span className="material-symbols-outlined text-[18px]">delete</span> Delete School
+              </button>
+            )}
+            <button className="bg-gradient-to-br from-primary to-primary-container text-white px-4 py-2 rounded-full text-sm font-semibold shadow-lg shadow-primary/20 hover:opacity-90 transition-opacity flex items-center gap-2 cursor-pointer">
+              <span className="material-symbols-outlined text-[18px]">download</span> Export Report
+            </button>
+          </div>
         </div>
-        <div className="flex gap-3 relative z-10 shrink-0 self-end lg:self-start flex-wrap">
-          {canEditSchoolProfile && (
-            <button onClick={() => setModal("edit")}
-              className="bg-surface-container text-on-surface px-4 py-2 rounded-full text-sm font-medium hover:bg-surface-container-high transition-colors flex items-center gap-2 cursor-pointer border border-outline-variant/20">
-              <span className="material-symbols-outlined text-[18px]">edit</span> Edit Profile
-            </button>
+
+        <div className="relative z-10 grid grid-cols-1 gap-x-6 gap-y-2.5 border-t border-surface-container pt-4 text-sm font-sans sm:grid-cols-2 lg:grid-cols-4">
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Principal</p>
+            <p className="mt-0.5 font-semibold text-on-surface break-words">{school.principalName || "—"}</p>
+          </div>
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">UDISE Code</p>
+            <p className="mt-0.5 font-semibold text-on-surface break-words">{school.udiseCode || "—"}</p>
+          </div>
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Email</p>
+            <p className="mt-0.5 font-semibold text-on-surface break-words">
+              {school.email ? (
+                <a href={`mailto:${school.email}`} className="text-primary hover:underline break-all">{school.email}</a>
+              ) : "—"}
+            </p>
+          </div>
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Phone</p>
+            <p className="mt-0.5 font-semibold text-on-surface break-words">{school.phone || "—"}</p>
+          </div>
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Total Students</p>
+            <p className="mt-0.5 font-semibold text-on-surface break-words">{school.totalStudents ?? "—"}</p>
+          </div>
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Teachers</p>
+            <p className="mt-0.5 font-semibold text-on-surface break-words">{school.totalTeachers ?? "—"}</p>
+          </div>
+          {(school.address || school.district || school.state || school.pincode) && (
+            <div className="min-w-0 break-words sm:col-span-2">
+              <p className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Address</p>
+              <p className="mt-0.5 font-semibold text-on-surface break-words">
+                {[school.address, school.district, school.state, school.pincode].filter(Boolean).join(", ") || "—"}
+              </p>
+            </div>
           )}
-          {isAdmin && (
-            <button onClick={() => setShowDeleteSchool(true)} disabled={saving}
-              className="bg-error-container text-on-error-container px-4 py-2 rounded-full text-sm font-medium hover:opacity-90 transition-opacity flex items-center gap-2 cursor-pointer border border-error/20 disabled:opacity-50">
-              <span className="material-symbols-outlined text-[18px]">delete</span> Delete School
-            </button>
-          )}
-          <button className="bg-gradient-to-br from-primary to-primary-container text-white px-4 py-2 rounded-full text-sm font-semibold shadow-lg shadow-primary/20 hover:opacity-90 transition-opacity flex items-center gap-2 cursor-pointer">
-            <span className="material-symbols-outlined text-[18px]">download</span> Export Report
-          </button>
         </div>
       </header>
 
       {/* Main Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
 
         {/* Left: Map & Programs */}
-        <div className="lg:col-span-8 space-y-6">
+        <div className="contents">
 
           {/* Map */}
           {safeMapUrl && (
-            <div className="bg-surface-container-lowest rounded-xl p-2 shadow-ambient border border-outline-variant/10">
+            <div className="order-1 bg-surface-container-lowest rounded-xl p-2 shadow-ambient border border-outline-variant/10 lg:col-span-12">
               <div className="relative w-full h-[280px] rounded-lg overflow-hidden bg-surface-container-low">
                 <iframe src={safeMapUrl} width="100%" height="100%" style={{ border: 0 }} allowFullScreen="" loading="lazy" referrerPolicy="no-referrer-when-downgrade" className="w-full h-full"></iframe>
               </div>
@@ -586,8 +616,8 @@ export default function SchoolProfileDetail() {
           )}
 
           {/* Programs */}
-          <div id="active-programs" className="scroll-mt-24 bg-surface-container-lowest rounded-xl p-4 sm:p-6 shadow-ambient border border-outline-variant/10">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+          <div id="active-programs" className="order-2 flex h-full scroll-mt-24 flex-col rounded-xl border border-outline-variant/10 bg-surface-container-lowest p-4 shadow-ambient sm:p-6 lg:col-span-6 lg:h-[340px]">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
               <h3 className="section-title text-on-surface flex items-center gap-2">
                 <span className="material-symbols-outlined text-primary">campaign</span>
                 Active Program Participation
@@ -600,33 +630,45 @@ export default function SchoolProfileDetail() {
               )}
             </div>
             {assignedPrograms.length === 0 ? (
-              <p className="text-center py-8 text-on-surface-variant font-sans text-sm">No programs linked. Click "Manage Programs" to add one.</p>
+              <p className="flex-1 py-8 text-center text-on-surface-variant font-sans text-sm">No programs linked. Click "Manage Programs" to add one.</p>
             ) : (
-              <div className="space-y-4">
-                {assignedPrograms.map(({ program, programId }) => (
-                  <div key={programId} className="p-4 bg-surface-container-low rounded-lg flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                    <div>
-                      <h4 className="font-bold text-on-surface text-base">{program.title}</h4>
-                      <p className="text-xs text-on-surface-variant mt-1">{program.description}</p>
+              <>
+                <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto pr-1">
+                  {pagedPrograms.map(({ program, programId }) => (
+                    <div key={programId} className="p-3.5 bg-surface-container-low rounded-lg flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
+                      <div>
+                        <h4 className="font-bold text-on-surface text-sm">{program.title}</h4>
+                        <p className="text-xs text-on-surface-variant mt-0.5">{program.description}</p>
+                      </div>
+                      <div className="flex items-center gap-3 self-end md:self-auto shrink-0 font-sans">
+                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${program.status === "Active" ? "bg-primary-fixed text-on-primary-fixed" : "bg-surface-container text-on-surface-variant"}`}>
+                          {program.status}
+                        </span>
+                        <Link href={`/education/pta/program/${programId}`} className="text-xs text-primary hover:underline font-medium">View</Link>
+                        <button onClick={() => handleRemoveProgram(programId)} className="p-1 hover:bg-error-container rounded-full cursor-pointer text-error">
+                          <span className="material-symbols-outlined text-[14px]">remove_circle</span>
+                        </button>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-3 self-end md:self-auto shrink-0 font-sans">
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${program.status === "Active" ? "bg-primary-fixed text-on-primary-fixed" : "bg-surface-container text-on-surface-variant"}`}>
-                        {program.status}
-                      </span>
-                      <Link href={`/education/pta/program/${programId}`} className="text-xs text-primary hover:underline font-medium">View</Link>
-                      <button onClick={() => handleRemoveProgram(programId)} className="p-1 hover:bg-error-container rounded-full cursor-pointer text-error">
-                        <span className="material-symbols-outlined text-[14px]">remove_circle</span>
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+                {assignedPrograms.length > 2 && (
+                  <Pagination
+                    compact
+                    currentPage={programsPage}
+                    totalItems={assignedPrograms.length}
+                    itemsPerPage={2}
+                    onPageChange={setProgramsPage}
+                    className="-mx-4 -mb-4 mt-3 sm:-mx-6 sm:-mb-6"
+                  />
+                )}
+              </>
             )}
           </div>
 
           {/* Daily Attendance Calendar */}
-          <div id="daily-attendance" className="scroll-mt-24 bg-surface-container-lowest rounded-xl p-6 shadow-ambient border border-outline-variant/10">
-            <div className="flex items-center justify-between mb-6 flex-wrap gap-4">
+          <div id="daily-attendance" className="order-4 scroll-mt-24 bg-surface-container-lowest rounded-xl p-4 sm:p-5 shadow-ambient border border-outline-variant/10 lg:col-span-6">
+            <div className="flex items-center justify-between mb-4 flex-wrap gap-4">
               <div className="flex items-center gap-3">
                 <h3 className="section-title text-on-surface flex items-center gap-2">
                   <span className="material-symbols-outlined text-primary">calendar_month</span>
@@ -716,8 +758,8 @@ export default function SchoolProfileDetail() {
             </div>
 
           {/* Enrolled Students */}
-          <div id="enrolled-students" className="scroll-mt-24 bg-surface-container-lowest rounded-xl p-4 sm:p-6 shadow-ambient border border-outline-variant/10">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+          <div id="enrolled-students" className="order-4 scroll-mt-24 bg-surface-container-lowest rounded-xl p-4 sm:p-5 shadow-ambient border border-outline-variant/10 lg:col-span-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
               <h3 className="section-title text-on-surface flex items-center gap-2">
                 <span className="material-symbols-outlined text-primary">groups</span>
                 Enrolled Students ({totalEnrolled})
@@ -740,15 +782,15 @@ export default function SchoolProfileDetail() {
                 data-list-page-param="studentsPage"
                 data-list-detail-prefix="/education/students/"
               >
-                <table className="mobile-card-table w-full min-w-[720px] table-fixed text-left font-sans text-sm">
+                <table className="mobile-card-table w-full min-w-[620px] table-fixed text-left font-sans text-sm">
                   <thead>
                     <tr className="border-b border-surface-container text-on-surface-variant font-semibold">
-                      <th className="w-[24%] py-3 px-3">Name</th>
-                      <th className="w-[16%] py-3 px-3">Student ID</th>
-                      <th className="w-[14%] py-3 px-3">Grade</th>
-                      <th className="w-[14%] py-3 px-3">Status</th>
-                      <th className="w-[12%] py-3 px-3">Risk</th>
-                      <th className="w-[20%] py-3 px-3 text-right">Action</th>
+                      <th className="w-[24%] py-2 px-2">Name</th>
+                      <th className="w-[16%] py-2 px-2">Student ID</th>
+                      <th className="w-[14%] py-2 px-2">Grade</th>
+                      <th className="w-[14%] py-2 px-2">Status</th>
+                      <th className="w-[12%] py-2 px-2">Risk</th>
+                      <th className="w-[20%] py-2 px-2 text-right">Action</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -759,17 +801,17 @@ export default function SchoolProfileDetail() {
                         onClick={() => router.push(`/education/students/${s.id}`)}
                         className="border-b border-surface-container last:border-none hover:bg-surface-container-low/50 transition-colors cursor-pointer"
                       >
-                        <td data-label="" className="py-3 px-3">
+                        <td data-label="" className="py-2 px-2">
                           <Link href={`/education/students/${s.id}`} onClick={(e) => e.stopPropagation()} className="font-semibold text-primary hover:underline break-words">{s.name}</Link>
                         </td>
-                        <td data-label="Student ID" className="py-3 px-3 text-on-surface-variant break-words">{s.studentId}</td>
-                        <td data-label="Grade" className="py-3 px-3 text-on-surface-variant">{s.grade}</td>
-                        <td data-label="Status" className="py-3 px-3">
+                        <td data-label="Student ID" className="py-2 px-2 text-on-surface-variant break-words">{s.studentId}</td>
+                        <td data-label="Grade" className="py-2 px-2 text-on-surface-variant">{s.grade}</td>
+                        <td data-label="Status" className="py-2 px-2">
                           <span className={`px-2 py-0.5 rounded text-[11px] font-bold tracking-wider uppercase ${getAcademicStatusClass(deriveAcademicStatus(s.attendance))}`}>
                             {deriveAcademicStatus(s.attendance)}
                           </span>
                         </td>
-                        <td data-label="Risk" className="py-3 px-3">
+                        <td data-label="Risk" className="py-2 px-2">
                           {(() => {
                             const att = s.attendance || 0;
                             let risk = "Low";
@@ -779,7 +821,7 @@ export default function SchoolProfileDetail() {
                             return <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded-full ${color}`}>{risk}</span>;
                           })()}
                         </td>
-                        <td data-label="Actions" className="py-3 px-3 text-right">
+                        <td data-label="Actions" className="py-2 px-2 text-right">
                           <button onClick={(e) => { e.stopPropagation(); handleRemoveStudent(s.id); }} className="text-error hover:underline text-xs font-medium cursor-pointer">Remove</button>
                         </td>
                       </tr>
@@ -787,46 +829,46 @@ export default function SchoolProfileDetail() {
                   </tbody>
                 </table>
               </div>
-              <Pagination currentPage={studentsPage} totalItems={enrolledStudents.length} itemsPerPage={10} onPageChange={setStudentsPage} />
+              <Pagination compact currentPage={studentsPage} totalItems={enrolledStudents.length} itemsPerPage={10} onPageChange={setStudentsPage} />
               </>
             )}
           </div>
         </div>
 
         {/* Right: Metrics, Fellows */}
-        <div className="lg:col-span-4 space-y-6">
+        <div className="contents">
 
           {/* School Metrics */}
-          <div id="metrics" className="scroll-mt-24 bg-surface-container-lowest rounded-xl p-6 shadow-ambient border border-outline-variant/10">
-            <h3 className="section-title text-on-surface mb-6">School Metrics</h3>
-            <div className="space-y-4 font-sans text-sm">
-              <div className="flex justify-between py-2 border-b border-surface-container">
+          <div id="metrics" className="order-2 flex h-full scroll-mt-24 flex-col rounded-xl border border-outline-variant/10 bg-surface-container-lowest p-4 shadow-ambient sm:p-5 lg:col-span-6 lg:h-[340px]">
+            <h3 className="section-title text-on-surface mb-3">School Metrics</h3>
+            <div className="space-y-0 font-sans text-sm">
+              <div className="flex justify-between py-1.5 border-b border-surface-container">
                 <span className="text-on-surface-variant font-medium">Aman Students</span>
                 <span className="font-bold text-on-surface">{totalEnrolled} Students</span>
               </div>
-              <div className="flex justify-between py-2 border-b border-surface-container">
+              <div className="flex justify-between py-1.5 border-b border-surface-container">
                 <span className="text-on-surface-variant font-medium">School Students</span>
                 <span className="font-bold text-on-surface">{school.totalStudents ?? "—"}</span>
               </div>
-              <div className="flex justify-between py-2 border-b border-surface-container">
+              <div className="flex justify-between py-1.5 border-b border-surface-container">
                 <span className="text-on-surface-variant font-medium">Total Teachers</span>
                 <span className="font-bold text-on-surface">{school.totalTeachers ?? "—"}</span>
               </div>
               {reachPercent !== null && (
-                <div className="flex justify-between py-2 border-b border-surface-container">
+                <div className="flex justify-between py-1.5 border-b border-surface-container">
                   <span className="text-on-surface-variant font-medium">Aman Reach</span>
                   <span className="font-bold text-primary">{reachPercent}%</span>
                 </div>
               )}
-              <div className="flex justify-between py-2 border-b border-surface-container">
+              <div className="flex justify-between py-1.5 border-b border-surface-container">
                 <span className="text-on-surface-variant font-medium">Active Fellows</span>
                 <span className="font-bold text-primary">{assignedFellows.length}</span>
               </div>
-              <div className="flex justify-between py-2 border-b border-surface-container">
+              <div className="flex justify-between py-1.5 border-b border-surface-container">
                 <span className="text-on-surface-variant font-medium">Active Programs</span>
                 <span className="font-bold text-primary">{assignedPrograms.length}</span>
               </div>
-              <div className="flex justify-between py-2 border-b border-surface-container">
+              <div className="flex justify-between py-1.5 border-b border-surface-container">
                 <span className="text-on-surface-variant font-medium">At Risk ({enrolledStudents.filter(s => (s.attendance || 0) < 35).length})</span>
                 <span className="font-bold text-error">{enrolledStudents.filter(s => (s.attendance || 0) < 35).length} Students</span>
               </div>
@@ -834,7 +876,7 @@ export default function SchoolProfileDetail() {
           </div>
 
           {/* Gender Ratio */}
-          <div id="gender-ratio" className="scroll-mt-24 bg-surface-container-lowest rounded-xl p-6 shadow-ambient border border-outline-variant/10">
+          <div id="gender-ratio" className="order-3 scroll-mt-24 bg-surface-container-lowest rounded-xl p-6 shadow-ambient border border-outline-variant/10 lg:col-span-4">
             <h3 className="section-title text-on-surface mb-4">Gender Ratio</h3>
             {totalEnrolled === 0 ? (
               <p className="text-sm text-on-surface-variant text-center py-4">No students enrolled yet.</p>
@@ -874,7 +916,7 @@ export default function SchoolProfileDetail() {
           </div>
 
           {/* Assigned Fellows */}
-          <div id="assigned-fellows" className="scroll-mt-24 bg-surface-container-lowest rounded-xl p-6 shadow-ambient border border-outline-variant/10">
+          <div id="assigned-fellows" className="order-3 scroll-mt-24 bg-surface-container-lowest rounded-xl p-6 shadow-ambient border border-outline-variant/10 lg:col-span-4">
             <div className="flex items-center justify-between mb-4">
               <h3 className="section-title text-on-surface flex items-center gap-2">
                 <span className="material-symbols-outlined text-primary">people</span>
@@ -916,7 +958,7 @@ export default function SchoolProfileDetail() {
           </div>
 
           {/* Assigned Staff */}
-          <div id="assigned-staff" className="scroll-mt-24 bg-surface-container-lowest rounded-xl p-6 shadow-ambient border border-outline-variant/10">
+          <div id="assigned-staff" className="order-3 scroll-mt-24 bg-surface-container-lowest rounded-xl p-6 shadow-ambient border border-outline-variant/10 lg:col-span-4">
             <div className="flex items-center justify-between mb-4">
               <h3 className="section-title text-on-surface flex items-center gap-2">
                 <span className="material-symbols-outlined text-primary">supervisor_account</span>
@@ -980,7 +1022,27 @@ export default function SchoolProfileDetail() {
 
       {/* Mark Attendance Modal */}
       {modal === "attendance" && (
-        <Modal title={viewOnlyMode ? "Review Marked Attendance" : (isEditingAttendance ? "Edit Attendance" : "Bulk Mark Attendance")} onClose={() => { setModal(null); setAttendanceReviewMode(false); setViewOnlyMode(false); setIncludeLearningAssessment(false); setIncludeHomework(false); setLearningAssessmentMap({}); setHomeworkMap({}); }}>
+        <Modal
+          title={viewOnlyMode ? "Review Marked Attendance" : (isEditingAttendance ? "Edit Attendance" : "Bulk Mark Attendance")}
+          onClose={() => { setModal(null); setAttendanceReviewMode(false); setViewOnlyMode(false); setIncludeLearningAssessment(false); setIncludeHomework(false); setLearningAssessmentMap({}); setHomeworkMap({}); }}
+          footer={viewOnlyMode ? undefined : attendanceReviewMode ? (
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
+              <ModalActionButton type="button" disabled={saving} onClick={() => setAttendanceReviewMode(false)} className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer text-sm disabled:opacity-50">Back</ModalActionButton>
+              {canEditSchoolProfile && (
+                <ModalActionButton type="button" disabled={saving} onClick={handleConfirmAttendance} className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:opacity-90 transition-opacity cursor-pointer text-sm disabled:opacity-50">
+                  {saving ? "Saving..." : (isEditingAttendance ? "Update Attendance" : "Mark Attendance")}
+                </ModalActionButton>
+              )}
+            </div>
+          ) : (
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
+              <ModalActionButton type="button" onClick={() => { setModal(null); setAttendanceReviewMode(false); }} className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer text-sm">Cancel</ModalActionButton>
+              <ModalActionButton type="button" disabled={!attendanceDate} onClick={handleReviewAttendance} className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:opacity-90 transition-opacity cursor-pointer text-sm disabled:opacity-50">
+                Review Attendance
+              </ModalActionButton>
+            </div>
+          )}
+        >
           {viewOnlyMode ? (
             <div className="space-y-4">
               <div className="flex justify-between items-center mb-4 border-b border-outline-variant/20 pb-4">
@@ -1172,12 +1234,6 @@ export default function SchoolProfileDetail() {
                 )}
               </div>
 
-              <div className="flex flex-col sm:flex-row justify-end gap-3 pt-4 border-t border-outline-variant/20">
-                <button type="button" onClick={() => { setModal(null); setAttendanceReviewMode(false); }} className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer text-sm">Cancel</button>
-                <button type="button" disabled={!attendanceDate} onClick={handleReviewAttendance} className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:opacity-90 transition-opacity cursor-pointer text-sm disabled:opacity-50">
-                  Review Attendance
-                </button>
-              </div>
             </div>
           ) : (
             <div className="space-y-4">
@@ -1222,14 +1278,6 @@ export default function SchoolProfileDetail() {
                 </div>
               )}
 
-              <div className="flex justify-end gap-3 pt-4 border-t border-outline-variant/20">
-                <button type="button" disabled={saving} onClick={() => setAttendanceReviewMode(false)} className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer text-sm disabled:opacity-50">Back</button>
-                {canEditSchoolProfile && (
-                <button type="button" disabled={saving} onClick={handleConfirmAttendance} className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:opacity-90 transition-opacity cursor-pointer text-sm disabled:opacity-50">
-                  {saving ? "Saving..." : (isEditingAttendance ? "Update Attendance" : "Mark Attendance")}
-                </button>
-                )}
-              </div>
             </div>
           )}
         </Modal>
@@ -1243,10 +1291,10 @@ export default function SchoolProfileDetail() {
           onClose={() => setModal(null)}
           footer={
             <div className="flex justify-end gap-3">
-              <button type="button" onClick={() => setModal(null)} disabled={saving} className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer text-sm disabled:opacity-50">Close</button>
-              <button type="submit" form="edit-school-form" disabled={saving} className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:opacity-90 transition-opacity cursor-pointer text-sm disabled:opacity-50">
+              <ModalActionButton type="button" onClick={() => setModal(null)} disabled={saving} className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer text-sm disabled:opacity-50">Close</ModalActionButton>
+              <ModalActionButton type="submit" form="edit-school-form" disabled={saving} className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:opacity-90 transition-opacity cursor-pointer text-sm disabled:opacity-50">
                 {saving ? "Saving..." : "Save Changes"}
-              </button>
+              </ModalActionButton>
             </div>
           }
         >
@@ -1266,8 +1314,22 @@ export default function SchoolProfileDetail() {
                   <InputField label="Address Line" name="addressLine" value={editForm.addressLine} onChange={e => setEditForm(f => ({ ...f, addressLine: e.target.value }))} placeholder="House / street / village" maxLength={160} required />
                 </div>
                 <InputField label="City / Location" name="location" value={editForm.location} onChange={e => setEditForm(f => ({ ...f, location: e.target.value }))} required />
-                <InputField label="District" name="district" value={editForm.district} onChange={e => setEditForm(f => ({ ...f, district: e.target.value }))} maxLength={80} required />
-                <InputField label="State" name="state" value={editForm.state} onChange={e => setEditForm(f => ({ ...f, state: e.target.value }))} maxLength={80} required />
+                <InputField
+                  label="State"
+                  name="state"
+                  value={editForm.state}
+                  onChange={e => setEditForm(f => ({ ...f, state: e.target.value, district: "" }))}
+                  options={[{ value: "", label: "Select state" }, ...stateOptions]}
+                  required
+                />
+                <InputField
+                  label="District"
+                  name="district"
+                  value={editForm.district}
+                  onChange={e => setEditForm(f => ({ ...f, district: e.target.value }))}
+                  options={[{ value: "", label: editForm.state ? "Select district" : "Select state first" }, ...districtOptions]}
+                  required
+                />
                 <InputField label="Pincode" name="pincode" value={editForm.pincode} onChange={e => setEditForm(f => ({ ...f, pincode: e.target.value }))} inputMode="numeric" maxLength={6} transform={digitsOnly} pattern="[0-9]{6}" title="Enter exactly 6 digits." hint="6 digits." required />
               </div>
             </div>

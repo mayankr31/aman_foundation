@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable react-hooks/set-state-in-effect */
 
+import { ModalActionButton } from "@/components/ui/ModalActions";
 import { useEffect, useState } from "react";
 import Modal from "@/components/ui/Modal";
 import Field from "@/components/ui/Field";
@@ -148,17 +149,17 @@ export function AssetFormModal({ open, asset, assignableUsers = [], onClose, onS
       size="lg"
       footer={
         <div className={footerActions}>
-          <button type="button" onClick={onClose} className={secondaryButton}>
+          <ModalActionButton type="button" onClick={onClose} className={secondaryButton}>
             Cancel
-          </button>
-          <button
+          </ModalActionButton>
+          <ModalActionButton
             type="submit"
             form="asset-form"
             disabled={saving || (!isEdit && assignableUsers.length === 0)}
             className={primaryButton}
           >
             {saving ? "Saving..." : isEdit ? "Save Changes" : "Add & Assign"}
-          </button>
+          </ModalActionButton>
         </div>
       }
     >
@@ -321,17 +322,17 @@ export function AssetAssignModal({ open, asset, assignableUsers = [], onClose, o
       onClose={onClose}
       footer={
         <div className={footerActions}>
-          <button type="button" onClick={onClose} className={secondaryButton}>
+          <ModalActionButton type="button" onClick={onClose} className={secondaryButton}>
             Cancel
-          </button>
-          <button
+          </ModalActionButton>
+          <ModalActionButton
             type="submit"
             form="asset-assign-form"
             disabled={saving || assignableUsers.length === 0}
             className={primaryButton}
           >
             {saving ? "Assigning..." : current ? "Reassign Asset" : "Assign Asset"}
-          </button>
+          </ModalActionButton>
         </div>
       }
     >
@@ -431,12 +432,12 @@ export function AssetReturnModal({ open, asset, onClose, onSaved, token }) {
       onClose={onClose}
       footer={
         <div className={footerActions}>
-          <button type="button" onClick={onClose} className={secondaryButton}>
+          <ModalActionButton type="button" onClick={onClose} className={secondaryButton}>
             Cancel
-          </button>
-          <button type="submit" form="asset-return-form" disabled={saving} className={successButton}>
+          </ModalActionButton>
+          <ModalActionButton type="submit" form="asset-return-form" disabled={saving} className={successButton}>
             {saving ? "Returning..." : "Mark as Returned"}
-          </button>
+          </ModalActionButton>
         </div>
       }
     >
@@ -483,19 +484,19 @@ export function AssetHistoryModal({ open, asset, onClose, canDelete = false, onD
       footer={
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
           {canDelete && onDelete ? (
-            <button
+            <ModalActionButton
               type="button"
               onClick={() => onDelete(asset)}
               className="w-full rounded-full border border-rose-200 px-5 py-2.5 text-sm font-semibold text-rose-600 transition-colors hover:bg-rose-50 cursor-pointer sm:w-auto"
             >
               Delete Asset
-            </button>
+            </ModalActionButton>
           ) : (
             <span />
           )}
-          <button type="button" onClick={onClose} className={primaryButton}>
+          <ModalActionButton type="button" onClick={onClose} className={primaryButton}>
             Close
-          </button>
+          </ModalActionButton>
         </div>
       }
     >

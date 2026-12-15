@@ -1,5 +1,7 @@
 "use client";
 
+import { ModalActionButton } from "@/components/ui/ModalActions";
+import { pageContainerClass } from "@/components/ui/PageContainer";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useAuth } from "@/lib/useAuth";
 import { useToast } from "@/context/ToastContext";
@@ -286,7 +288,7 @@ export default function TravelPage() {
   }
 
   return (
-    <div className="p-4 sm:p-6 md:p-8 pb-24 max-w-7xl mx-auto w-full font-sans">
+    <div className={pageContainerClass({ className: "font-sans" })}>
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-5">
         <div>
           <h2 className="page-title text-on-surface">Travel Requests</h2>
@@ -436,14 +438,14 @@ export default function TravelPage() {
           size="sm"
           footer={
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setShowNewModal(false)}
+              <ModalActionButton type="button" onClick={() => setShowNewModal(false)}
                 className="px-4 py-2 rounded-full border border-outline-variant text-on-surface text-xs font-bold uppercase tracking-wider hover:bg-surface-container-low transition-colors cursor-pointer">
                 Cancel
-              </button>
-              <button type="submit" form="travel-new-form" disabled={submitting}
+              </ModalActionButton>
+              <ModalActionButton type="submit" form="travel-new-form" disabled={submitting}
                 className="px-4 py-2 rounded-full bg-primary text-white text-xs font-bold uppercase tracking-wider hover:bg-primary-container transition-colors cursor-pointer disabled:opacity-50">
                 {submitting ? "Submitting..." : "Submit Request"}
-              </button>
+              </ModalActionButton>
             </div>
           }
         >
@@ -492,14 +494,14 @@ export default function TravelPage() {
           size="sm"
           footer={
             <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-              <button type="button" onClick={() => setResubmitRequest(null)}
+              <ModalActionButton type="button" onClick={() => setResubmitRequest(null)}
                 className="px-4 py-2 rounded-full border border-outline-variant text-on-surface text-xs font-bold uppercase tracking-wider hover:bg-surface-container-low transition-colors cursor-pointer">
                 Cancel
-              </button>
-              <button type="submit" form="travel-resubmit-form" disabled={resubmitting}
+              </ModalActionButton>
+              <ModalActionButton type="submit" form="travel-resubmit-form" disabled={resubmitting}
                 className="px-4 py-2 rounded-full bg-primary text-white text-xs font-bold uppercase tracking-wider hover:bg-primary-container transition-colors cursor-pointer disabled:opacity-50">
                 {resubmitting ? "Resubmitting..." : "Resubmit Request"}
-              </button>
+              </ModalActionButton>
             </div>
           }
         >
@@ -561,14 +563,14 @@ export default function TravelPage() {
           size="md"
           footer={
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setShowExpenseModal(null)}
+              <ModalActionButton type="button" onClick={() => setShowExpenseModal(null)}
                 className="px-4 py-2 rounded-full border border-outline-variant text-on-surface text-xs font-bold uppercase tracking-wider hover:bg-surface-container-low transition-colors cursor-pointer">
                 Cancel
-              </button>
-              <button type="submit" form="travel-expense-form" disabled={submittingExpense}
+              </ModalActionButton>
+              <ModalActionButton type="submit" form="travel-expense-form" disabled={submittingExpense}
                 className="px-4 py-2 rounded-full bg-primary text-white text-xs font-bold uppercase tracking-wider hover:bg-primary-container transition-colors cursor-pointer disabled:opacity-50">
                 {submittingExpense ? "Submitting..." : "Submit Expenses"}
-              </button>
+              </ModalActionButton>
             </div>
           }
         >

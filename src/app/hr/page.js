@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable react-hooks/set-state-in-effect */
 
+import { pageContainerClass } from "@/components/ui/PageContainer";
 import Link from "next/link";
 import { useState, useEffect, useMemo } from "react";
 import { useAuth } from "@/lib/useAuth";
@@ -8,7 +9,6 @@ import { useRouter } from "next/navigation";
 import Pagination from "@/components/ui/Pagination";
 import Avatar from "@/components/ui/Avatar";
 import usePagination from "@/lib/usePagination";
-import { DEPARTMENTS } from "@/lib/organization";
 import { formatRoleLabel } from "@/lib/roles";
 
 export default function HrEmployeeManagement() {
@@ -53,39 +53,22 @@ export default function HrEmployeeManagement() {
 
   // Employees Filter States
   const [directorySearch, setDirectorySearch] = useState("");
-  const [directoryDept, setDirectoryDept] = useState("All");
-  const [directoryStatus, setDirectoryStatus] = useState("ACTIVE");
   const [directorySort, setDirectorySort] = useState("created-desc");
 
-  const departmentOptions = useMemo(() => {
-    const fromUsers = users.map((u) => u.department).filter(Boolean);
-    return [...new Set([...DEPARTMENTS, ...fromUsers])].sort((a, b) => a.localeCompare(b));
-  }, [users]);
-
   const filteredEmployees = useMemo(() => {
+    const search = directorySearch.toLowerCase();
     return users.filter((u) => {
       // Admin accounts are managed from Admin & Access, not the HR directory.
-      if (u.role?.name === 'ADMIN') return false;
-
-      const matchesStatus =
-        directoryStatus === "All"
-          ? u.status === "ACTIVE" || u.status === "INACTIVE"
-          : u.status === directoryStatus;
-
-      const search = directorySearch.toLowerCase();
-      const matchesSearch =
+      if (u.role?.name === "ADMIN") return false;
+      return (
         u.name?.toLowerCase().includes(search) ||
         u.email?.toLowerCase().includes(search) ||
         u.employeeId?.toLowerCase().includes(search) ||
         u.role?.name?.toLowerCase().includes(search) ||
-        formatRoleLabel(u.role).toLowerCase().includes(search);
-      
-      const dept = u.department || 'Unassigned';
-      const matchesDept = directoryDept === "All" || dept === directoryDept;
-      
-      return matchesStatus && matchesSearch && matchesDept;
+        formatRoleLabel(u.role).toLowerCase().includes(search)
+      );
     });
-  }, [users, directorySearch, directoryDept, directoryStatus]);
+  }, [users, directorySearch]);
 
   const sortedEmployees = useMemo(() => {
     const list = [...filteredEmployees];
@@ -179,7 +162,7 @@ export default function HrEmployeeManagement() {
   // Employees Logic only
 
   return (
-    <div className="p-4 sm:p-6 md:p-10 flex-grow flex flex-col overflow-y-auto pb-24 max-w-7xl mx-auto w-full">
+    <div className={pageContainerClass({ className: "flex-grow flex flex-col overflow-y-auto" })}>
       <Link href="/" className="flex items-center gap-2 text-slate-500 hover:text-teal-600 transition-colors mb-4 group w-fit">
         <span className="material-symbols-outlined text-sm group-hover:-translate-x-1 transition-transform tracking-normal font-bold">arrow_back</span>
         <span className="text-[10px] font-bold uppercase tracking-widest font-sans">Back to Dashboard</span>
@@ -201,7 +184,7 @@ export default function HrEmployeeManagement() {
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4 bg-surface rounded-xl p-4 border border-outline-variant/5">
+            <div className="mb-4 rounded-xl border border-outline-variant/5 bg-surface p-4">
               <input
                 type="text"
                 placeholder="Search name, role, email, ID..."
@@ -209,47 +192,6 @@ export default function HrEmployeeManagement() {
                 onChange={(e) => setDirectorySearch(e.target.value)}
                 className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-primary bg-transparent text-sm text-on-surface"
               />
-              <select
-                value={directoryDept}
-                onChange={(e) => setDirectoryDept(e.target.value)}
-                className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-primary bg-transparent text-sm text-on-surface dark:bg-slate-900"
-              >
-                <option value="All">All Departments</option>
-                {departmentOptions.map((dept) => (
-                  <option key={dept} value={dept}>{dept}</option>
-                ))}
-                <option value="Unassigned">Unassigned</option>
-              </select>
-              <select
-                value={directoryStatus}
-                onChange={(e) => setDirectoryStatus(e.target.value)}
-                className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-primary bg-transparent text-sm text-on-surface dark:bg-slate-900"
-              >
-                <option value="ACTIVE">Active employees</option>
-                <option value="INACTIVE">Inactive / former</option>
-                <option value="All">All statuses</option>
-              </select>
-              <select
-                value={directorySort}
-                onChange={(e) => setDirectorySort(e.target.value)}
-                className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-primary bg-transparent text-sm text-on-surface dark:bg-slate-900"
-                aria-label="Sort employees"
-              >
-                <option value="created-desc">Sort: Newest account first</option>
-                <option value="created-asc">Sort: Oldest account first</option>
-                <option value="name-asc">Sort: Name A–Z</option>
-                <option value="name-desc">Sort: Name Z–A</option>
-                <option value="email-asc">Sort: Email A–Z</option>
-                <option value="email-desc">Sort: Email Z–A</option>
-                <option value="department-asc">Sort: Department A–Z</option>
-                <option value="department-desc">Sort: Department Z–A</option>
-                <option value="role-asc">Sort: Role A–Z</option>
-                <option value="role-desc">Sort: Role Z–A</option>
-                <option value="manager-asc">Sort: Reports To A–Z</option>
-                <option value="manager-desc">Sort: Reports To Z–A</option>
-                <option value="joining-desc">Sort: Joining date (newest)</option>
-                <option value="joining-asc">Sort: Joining date (oldest)</option>
-              </select>
             </div>
 
             <div

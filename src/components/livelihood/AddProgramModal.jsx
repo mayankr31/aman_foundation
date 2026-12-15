@@ -1,5 +1,6 @@
 "use client";
 
+import { ModalActionButton } from "@/components/ui/ModalActions";
 import { useMemo, useState } from "react";
 import { useAuth } from "@/lib/useAuth";
 import { useLivelihoodTypes } from "@/lib/useLivelihoodTypes";
@@ -220,21 +221,21 @@ export default function AddProgramModal({ category, onClose, onCreated }) {
       size="md"
       footer={
         <div className="flex items-center justify-end gap-3">
-          <button
+          <ModalActionButton
             type="button"
             onClick={onClose}
             className="px-4 py-2 rounded-full border border-outline-variant text-on-surface text-sm font-semibold hover:bg-surface-container transition-colors cursor-pointer bg-transparent"
           >
             Cancel
-          </button>
-          <button
+          </ModalActionButton>
+          <ModalActionButton
             type="submit"
             form="add-program-form"
             disabled={saving || nameOver || descOver}
             className="px-4 py-2 rounded-full bg-primary text-white text-sm font-semibold hover:bg-primary-container transition-colors cursor-pointer border-none disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {saving ? "Creating..." : "Create Program"}
-          </button>
+          </ModalActionButton>
         </div>
       }
     >

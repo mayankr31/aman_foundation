@@ -1,6 +1,7 @@
 'use client';
 /* eslint-disable react-hooks/set-state-in-effect */
 
+import { ModalActionButton } from "@/components/ui/ModalActions";
 import React, { useState, useEffect, useMemo } from 'react';
 import { Loader2, Save, ShieldAlert, RotateCcw, Search } from 'lucide-react';
 import Modal from '@/components/ui/Modal';
@@ -237,20 +238,20 @@ export default function UserPermissionsModal({ isOpen, onClose, user, isDarkMode
       footer={
         !loading ? (
           <div className="flex justify-end gap-3">
-            <button
+            <ModalActionButton
               onClick={onClose}
               className={`px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-widest transition-colors ${theme.textLight} cursor-pointer`}
             >
               Cancel
-            </button>
-            <button
+            </ModalActionButton>
+            <ModalActionButton
               onClick={handleSave}
               disabled={saving}
               className="px-5 py-2.5 rounded-lg text-white font-bold uppercase tracking-widest text-xs flex items-center gap-2 bg-primary hover:bg-primary-container transition-colors disabled:opacity-60 cursor-pointer"
             >
               {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
               Save Overrides
-            </button>
+            </ModalActionButton>
           </div>
         ) : null
       }

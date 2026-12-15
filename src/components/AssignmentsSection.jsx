@@ -1,5 +1,6 @@
 "use client";
 
+import { ModalActionButton } from "@/components/ui/ModalActions";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/lib/useAuth";
@@ -398,13 +399,13 @@ export default function AssignmentsSection({
             </div>
 
             <div className="flex justify-end gap-3 p-4 sm:px-6 border-t border-surface-container">
-              <button
+              <ModalActionButton
                 type="button"
                 onClick={() => setOpen(false)}
                 className="w-full sm:w-auto px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer text-sm font-semibold"
               >
                 Done
-              </button>
+              </ModalActionButton>
             </div>
           </div>
         </div>

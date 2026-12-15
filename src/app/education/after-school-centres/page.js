@@ -1,5 +1,7 @@
 "use client";
  
+import { ModalActionButton } from "@/components/ui/ModalActions";
+import { pageContainerClass } from "@/components/ui/PageContainer";
 import Link from "next/link";
 import { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
@@ -261,7 +263,7 @@ export default function AfterSchoolCentresModule() {
   };
 
   return (
-    <div className="p-4 sm:p-6 md:p-8 pb-24 max-w-[1600px] mx-auto w-full">
+    <div className={pageContainerClass()}>
       <Link
         href="/education"
         className="flex items-center gap-2 text-slate-500 hover:text-teal-600 transition-colors mb-3 group w-fit"
@@ -466,10 +468,10 @@ export default function AfterSchoolCentresModule() {
           onClose={() => setShowAddModal(false)}
           footer={
             <div className="flex justify-end gap-3">
-              <button type="button" onClick={() => setShowAddModal(false)} disabled={saving} className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer text-sm disabled:opacity-50">Close</button>
-              <button type="submit" form="add-centre-form" disabled={saving} className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:opacity-90 transition-opacity cursor-pointer text-sm disabled:opacity-50">
+              <ModalActionButton type="button" onClick={() => setShowAddModal(false)} disabled={saving} className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer text-sm disabled:opacity-50">Close</ModalActionButton>
+              <ModalActionButton type="submit" form="add-centre-form" disabled={saving} className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:opacity-90 transition-opacity cursor-pointer text-sm disabled:opacity-50">
                 {saving ? "Adding..." : "Add Centre"}
-              </button>
+              </ModalActionButton>
             </div>
           }
         >

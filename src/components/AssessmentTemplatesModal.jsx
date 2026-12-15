@@ -1,9 +1,11 @@
 "use client";
 
+import { ModalActionButton } from "@/components/ui/ModalActions";
 import { useCallback, useEffect, useState } from "react";
 import { useToast } from "@/context/ToastContext";
 import { useConfirm } from "@/context/ConfirmContext";
 import ConfirmActionModal from "@/components/ConfirmActionModal";
+import Modal from "@/components/ui/Modal";
 import { validateInteger } from "@/lib/validation";
 
 function InputField({ label, name, value, onChange, type = "text", required = false }) {
@@ -21,22 +23,6 @@ function InputField({ label, name, value, onChange, type = "text", required = fa
         required={required}
         className="px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface text-sm focus:outline-none focus:border-primary"
       />
-    </div>
-  );
-}
-
-function Modal({ title, onClose, children }) {
-  return (
-    <div className="fixed inset-0 bg-black/60 z-[200] flex items-center justify-center p-4 backdrop-blur-sm">
-      <div className="bg-surface-container-lowest rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
-        <div className="flex justify-between items-center p-6 border-b border-outline-variant/20 sticky top-0 bg-surface-container-lowest z-10">
-          <h3 className="text-lg font-bold font-headline text-on-surface">{title}</h3>
-          <button onClick={onClose} className="p-1.5 hover:bg-surface-container rounded-full transition-colors cursor-pointer">
-            <span className="material-symbols-outlined text-on-surface-variant">close</span>
-          </button>
-        </div>
-        <div className="p-6">{children}</div>
-      </div>
     </div>
   );
 }
@@ -487,8 +473,16 @@ export default function AssessmentTemplatesModal({
                   : "Subject Template"
           }`}
           onClose={() => setEditor(null)}
+          footer={
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
+              <ModalActionButton type="button" onClick={() => setEditor(null)} className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer text-sm">Cancel</ModalActionButton>
+              <ModalActionButton type="submit" form="assessment-template-editor-form" disabled={saving} className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:opacity-90 transition-opacity cursor-pointer text-sm disabled:opacity-50">
+                {saving ? "Saving..." : "Save"}
+              </ModalActionButton>
+            </div>
+          }
         >
-          <form onSubmit={handleSave} className="space-y-4">
+          <form id="assessment-template-editor-form" onSubmit={handleSave} className="space-y-4">
             {editor.type === "fln-category" && (
               <InputField label="Category Name" name="name" value={editor.name} onChange={(e) => setEditor((current) => ({ ...current, name: e.target.value }))} required />
             )}
@@ -561,12 +555,6 @@ export default function AssessmentTemplatesModal({
               </div>
             )}
 
-            <div className="flex justify-end gap-3 pt-4 border-t border-outline-variant/20">
-              <button type="button" onClick={() => setEditor(null)} className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer text-sm">Cancel</button>
-              <button type="submit" disabled={saving} className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:opacity-90 transition-opacity cursor-pointer text-sm disabled:opacity-50">
-                {saving ? "Saving..." : "Save"}
-              </button>
-            </div>
           </form>
         </Modal>
       )}

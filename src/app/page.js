@@ -1,5 +1,6 @@
 "use client";
 
+import { pageContainerClass } from "@/components/ui/PageContainer";
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/lib/useAuth";
 import AttendanceModal from "@/components/AttendanceModal";
@@ -116,7 +117,7 @@ export default function Dashboard() {
   const sections = role ? getDashboardSections(role, can, dashboardConfig.linkKeys) : [];
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-5 p-4 pb-24 sm:space-y-6 sm:p-6 md:p-10">
+    <div className={pageContainerClass({ className: "space-y-5 sm:space-y-6" })}>
       {/* Page Header */}
       <div className="flex flex-col justify-between gap-3 md:flex-row md:items-end">
         <div>
@@ -152,19 +153,14 @@ export default function Dashboard() {
       {/* Quick Links */}
       {sections.length > 0 && (
         <section className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-2">
-              <span className="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">
-                apps
-              </span>
-              <h2 className="text-base font-bold tracking-tight text-on-surface">Quick Links</h2>
-              <span className="rounded-full bg-surface-container px-2 py-0.5 text-[11px] font-bold text-on-surface-variant">
-                {sections.length} {sections.length === 1 ? "section" : "sections"}
-              </span>
-            </div>
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
-              Jump to a module
-            </p>
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">
+              apps
+            </span>
+            <h2 className="text-base font-bold tracking-tight text-on-surface">Quick Links</h2>
+            <span className="rounded-full bg-surface-container px-2 py-0.5 text-[11px] font-bold text-on-surface-variant">
+              {sections.length} {sections.length === 1 ? "section" : "sections"}
+            </span>
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
             {sections.map((section) => (

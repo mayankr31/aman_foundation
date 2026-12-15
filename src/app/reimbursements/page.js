@@ -1,5 +1,7 @@
 "use client";
 
+import { ModalActionButton } from "@/components/ui/ModalActions";
+import { pageContainerClass } from "@/components/ui/PageContainer";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -157,7 +159,7 @@ export default function ReimbursementsPage() {
   }
 
   return (
-    <div className="p-4 sm:p-6 md:p-8 pb-24 max-w-7xl mx-auto w-full font-sans">
+    <div className={pageContainerClass({ className: "font-sans" })}>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
         <div>
           <h1 className="page-title text-on-surface">Reimbursements</h1>
@@ -335,13 +337,13 @@ export default function ReimbursementsPage() {
                   Edit Claim
                 </Link>
               )}
-              <button
+              <ModalActionButton
                 type="button"
                 onClick={() => setSelected(null)}
                 className="px-4 py-2 rounded-full bg-primary text-on-primary text-xs font-bold uppercase tracking-wider hover:opacity-90 transition-opacity cursor-pointer"
               >
                 Close
-              </button>
+              </ModalActionButton>
             </div>
           }
         >

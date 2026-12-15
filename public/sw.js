@@ -224,3 +224,60 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(staleWhileRevalidate(request, RUNTIME));
   }
 });
+
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch (error) {
+    try {
+      data = { body: event.data ? event.data.text() : "" };
+    } catch (textError) {
+      data = {};
+    }
+  }
+
+  const title = data.title || "Aman Portal";
+  const options = {
+    body: data.body || "",
+    icon: "/icons/icon-192.png",
+    badge: "/icons/icon-192.png",
+    tag: data.tag || undefined,
+    renotify: Boolean(data.tag),
+    data: { url: data.url || "/" },
+  };
+
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const targetUrl = event.notification.data?.url || "/";
+
+  event.waitUntil(
+    (async () => {
+      const clients = await self.clients.matchAll({
+        type: "window",
+        includeUncontrolled: true,
+      });
+      const target = new URL(targetUrl, self.location.origin);
+
+      for (const client of clients) {
+        try {
+          const clientUrl = new URL(client.url);
+          if (clientUrl.origin === target.origin) {
+            if ("focus" in client) await client.focus();
+            if ("navigate" in client) await client.navigate(target.href);
+            return;
+          }
+        } catch (error) {
+          // Keep looking through other clients.
+        }
+      }
+
+      if (self.clients.openWindow) {
+        await self.clients.openWindow(target.href);
+      }
+    })()
+  );
+});

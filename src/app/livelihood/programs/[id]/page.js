@@ -1,5 +1,7 @@
 "use client";
 
+import { ModalActionButton } from "@/components/ui/ModalActions";
+import { pageContainerClass } from "@/components/ui/PageContainer";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
@@ -8,6 +10,7 @@ import { useToast } from "@/context/ToastContext";
 import { useConfirm } from "@/context/ConfirmContext";
 import { useLivelihoodTypes } from "@/lib/useLivelihoodTypes";
 import DateInput from "@/components/ui/DateInput";
+import Modal from "@/components/ui/Modal";
 import SearchableSelect from "@/components/ui/SearchableSelect";
 import { formatRoleLabel } from "@/lib/roles";
 import PhotoLightbox from "@/components/PhotoLightbox";
@@ -648,7 +651,7 @@ export default function ProgramDetail() {
   const editConfig = getTypeConfig(editTypeKey);
 
   return (
-    <div className="p-4 sm:p-6 md:p-10 flex-1 max-w-7xl mx-auto w-full pb-24">
+    <div className={pageContainerClass({ className: "flex-1" })}>
       {/* Back */}
       <Link
         href={meta.back}
@@ -868,24 +871,29 @@ export default function ProgramDetail() {
 
         {/* Enroll Modal */}
         {showEnrollModal && (
-          <div
-            className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4"
-            onClick={() => setShowEnrollModal(false)}
-          >
-            <div
-              className="bg-white dark:bg-slate-900 rounded-xl max-w-lg w-full max-h-[85vh] overflow-y-auto p-6 shadow-2xl space-y-6 font-sans border border-outline-variant/10 text-on-surface"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex justify-between items-center">
-                <h3 className="text-lg font-bold">Enroll Participant — {program.name}</h3>
-                <button
+          <Modal
+            title={`Enroll Participant — ${program.name}`}
+            onClose={() => setShowEnrollModal(false)}
+            footer={
+              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
+                <ModalActionButton
+                  type="button"
                   onClick={() => setShowEnrollModal(false)}
-                  className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full cursor-pointer border-none bg-transparent"
+                  className="px-4 py-2 rounded-full border border-outline-variant cursor-pointer bg-transparent"
                 >
-                  <span className="material-symbols-outlined font-bold">close</span>
-                </button>
+                  Cancel
+                </ModalActionButton>
+                <ModalActionButton
+                  type="submit"
+                  form="enroll-participant-form"
+                  className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:bg-primary-dark transition-colors cursor-pointer border-none"
+                >
+                  Enroll
+                </ModalActionButton>
               </div>
-              <form onSubmit={handleEnroll} className="space-y-4 text-sm">
+            }
+          >
+              <form id="enroll-participant-form" onSubmit={handleEnroll} className="space-y-4 text-sm">
                 <div className="flex flex-col gap-1">
                   <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">
                     Participant
@@ -962,51 +970,36 @@ export default function ProgramDetail() {
                     placeholder="Optional notes..."
                   />
                 </div>
-                <div className="flex justify-end gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowEnrollModal(false)}
-                    className="px-4 py-2 rounded-full border border-outline-variant cursor-pointer bg-transparent"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:bg-primary-dark transition-colors cursor-pointer border-none"
-                  >
-                    Enroll
-                  </button>
-                </div>
               </form>
-            </div>
-          </div>
+          </Modal>
         )}
 
         {/* Edit Assignment Modal */}
         {showEditModal && (
-          <div
-            className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4"
-            onClick={() => setShowEditModal(false)}
-          >
-            <div
-              className="bg-white dark:bg-slate-900 rounded-xl max-w-lg w-full max-h-[85vh] overflow-y-auto p-6 shadow-2xl space-y-6 font-sans border border-outline-variant/10 text-on-surface"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex justify-between items-center">
-                <div>
-                  <h3 className="text-lg font-bold">Edit Assignment</h3>
-                  <p className="text-xs text-on-surface-variant mt-0.5">
-                    {editConfig?.label || editTypeKey}
-                  </p>
-                </div>
-                <button
+          <Modal
+            title="Edit Assignment"
+            subtitle={editConfig?.label || editTypeKey}
+            onClose={() => setShowEditModal(false)}
+            footer={
+              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
+                <ModalActionButton
+                  type="button"
                   onClick={() => setShowEditModal(false)}
-                  className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full cursor-pointer border-none bg-transparent"
+                  className="px-4 py-2 rounded-full border border-outline-variant cursor-pointer bg-transparent"
                 >
-                  <span className="material-symbols-outlined font-bold">close</span>
-                </button>
+                  Cancel
+                </ModalActionButton>
+                <ModalActionButton
+                  type="submit"
+                  form="edit-assignment-form"
+                  className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:bg-primary-dark transition-colors cursor-pointer border-none"
+                >
+                  Save Changes
+                </ModalActionButton>
               </div>
-              <form onSubmit={handleEditAssignment} className="space-y-4 text-sm">
+            }
+          >
+              <form id="edit-assignment-form" onSubmit={handleEditAssignment} className="space-y-4 text-sm">
                 <FieldInputs
                   config={editConfig}
                   values={editAttrs}
@@ -1023,24 +1016,8 @@ export default function ProgramDetail() {
                     rows="2"
                   />
                 </div>
-                <div className="flex justify-end gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowEditModal(false)}
-                    className="px-4 py-2 rounded-full border border-outline-variant cursor-pointer bg-transparent"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:bg-primary-dark transition-colors cursor-pointer border-none"
-                  >
-                    Save Changes
-                  </button>
-                </div>
               </form>
-            </div>
-          </div>
+          </Modal>
         )}
 
         {/* Delete Assignment Confirmation handled via useConfirm */}
@@ -1058,29 +1035,31 @@ export default function ProgramDetail() {
 
         {/* Log Event Modal */}
         {showEventModal && (
-          <div
-            className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4"
-            onClick={() => setShowEventModal(false)}
-          >
-            <div
-              className="bg-white dark:bg-slate-900 rounded-xl max-w-md w-full p-4 sm:p-6 shadow-2xl space-y-6 font-sans border border-outline-variant/10 text-on-surface max-h-[90vh] overflow-y-auto"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex justify-between items-center">
-                <div>
-                  <h3 className="text-lg font-bold">Log Event</h3>
-                  <p className="text-xs text-on-surface-variant mt-0.5">
-                    {eventConfig?.label || eventTypeKey}
-                  </p>
-                </div>
-                <button
+          <Modal
+            title="Log Event"
+            subtitle={eventConfig?.label || eventTypeKey}
+            onClose={() => setShowEventModal(false)}
+            size="sm"
+            footer={
+              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
+                <ModalActionButton
+                  type="button"
                   onClick={() => setShowEventModal(false)}
-                  className="p-1 hover:bg-slate-100 rounded-full cursor-pointer border-none bg-transparent"
+                  className="px-4 py-2 rounded-full border border-outline-variant cursor-pointer bg-transparent"
                 >
-                  <span className="material-symbols-outlined font-bold">close</span>
-                </button>
+                  Cancel
+                </ModalActionButton>
+                <ModalActionButton
+                  type="submit"
+                  form="log-event-form"
+                  className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:bg-primary-dark transition-colors cursor-pointer border-none"
+                >
+                  Log Event
+                </ModalActionButton>
               </div>
-              <form onSubmit={handleLogEvent} className="space-y-4 text-sm">
+            }
+          >
+              <form id="log-event-form" onSubmit={handleLogEvent} className="space-y-4 text-sm">
                 <div className="flex flex-col gap-1">
                   <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">Event Type</label>
                   <select
@@ -1144,46 +1123,36 @@ export default function ProgramDetail() {
                     className="text-xs"
                   />
                 </div>
-                <div className="flex justify-end gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowEventModal(false)}
-                    className="px-4 py-2 rounded-full border border-outline-variant cursor-pointer bg-transparent"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:bg-primary-dark transition-colors cursor-pointer border-none"
-                  >
-                    Log Event
-                  </button>
-                </div>
               </form>
-            </div>
-          </div>
+          </Modal>
         )}
 
         {/* Edit Event Modal */}
         {showEditEventModal && (
-          <div
-            className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4"
-            onClick={() => setShowEditEventModal(false)}
-          >
-            <div
-              className="bg-white dark:bg-slate-900 rounded-xl max-w-md w-full p-4 sm:p-6 shadow-2xl space-y-6 font-sans border border-outline-variant/10 text-on-surface max-h-[90vh] overflow-y-auto"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex justify-between items-center">
-                <h3 className="text-lg font-bold">Edit Event</h3>
-                <button
+          <Modal
+            title="Edit Event"
+            onClose={() => setShowEditEventModal(false)}
+            size="sm"
+            footer={
+              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
+                <ModalActionButton
+                  type="button"
                   onClick={() => setShowEditEventModal(false)}
-                  className="p-1 hover:bg-slate-100 rounded-full cursor-pointer border-none bg-transparent"
+                  className="px-4 py-2 rounded-full border border-outline-variant cursor-pointer bg-transparent"
                 >
-                  <span className="material-symbols-outlined font-bold">close</span>
-                </button>
+                  Cancel
+                </ModalActionButton>
+                <ModalActionButton
+                  type="submit"
+                  form="edit-event-form"
+                  className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:bg-primary-dark transition-colors cursor-pointer border-none"
+                >
+                  Save Changes
+                </ModalActionButton>
               </div>
-              <form onSubmit={handleEditEvent} className="space-y-4 text-sm">
+            }
+          >
+              <form id="edit-event-form" onSubmit={handleEditEvent} className="space-y-4 text-sm">
                 <div className="flex flex-col gap-1">
                   <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">Event Type</label>
                   <input
@@ -1229,24 +1198,8 @@ export default function ProgramDetail() {
                     className="px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface font-sans"
                   />
                 </div>
-                <div className="flex justify-end gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowEditEventModal(false)}
-                    className="px-4 py-2 rounded-full border border-outline-variant cursor-pointer bg-transparent"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:bg-primary-dark transition-colors cursor-pointer border-none"
-                  >
-                    Save Changes
-                  </button>
-                </div>
               </form>
-            </div>
-          </div>
+          </Modal>
         )}
 
         {/* Manage Assigned Staff */}
