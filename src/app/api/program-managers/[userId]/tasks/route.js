@@ -2,8 +2,10 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { authenticateUser } from "@/lib/auth";
 import { checkPermission } from "@/lib/permissions";
-import { canAssignTo } from "@/lib/tasks";
+import { canAssignTo, TASK_PRIORITIES, validateTaskTitle } from "@/lib/tasks";
+import { normalizeTaskTimeSlot } from "@/lib/taskSlots";
 import { istDayEnd, istDayStart } from "@/lib/time";
+import { validateTaskDeadline } from "@/lib/taskDeadline";
 
 function parseDateOnly(value) {
   if (!value) return null;
@@ -93,8 +95,20 @@ export async function POST(request, { params }) {
     if (!title) {
       return NextResponse.json({ success: false, error: "Missing required fields" }, { status: 400 });
     }
+    const titleError = validateTaskTitle(title);
+    if (titleError) {
+      return NextResponse.json({ success: false, error: titleError }, { status: 400 });
+    }
 
-    const plannedDate = parseDateOnly(body.plannedDate) || new Date();
+    const deadlineError = validateTaskDeadline(body.plannedDate, body.deadline);
+    if (deadlineError) {
+      return NextResponse.json({ success: false, error: deadlineError }, { status: 400 });
+    }
+    const deadline = parseDateOnly(body.deadline);
+    if (!deadline) {
+      return NextResponse.json({ success: false, error: "Invalid deadline" }, { status: 400 });
+    }
+    const plannedDate = parseDateOnly(body.plannedDate) || deadline || new Date();
     const isSelf = user.id === userId;
 
     const task = await prisma.task.create({
@@ -104,8 +118,9 @@ export async function POST(request, { params }) {
         assigneeId: userId,
         assignedById: isSelf ? null : user.id,
         plannedDate,
-        deadline: body.deadline ? parseDateOnly(body.deadline) : null,
-        priority: body.priority || "Medium",
+        deadline,
+        priority: TASK_PRIORITIES.includes(body.priority) ? body.priority : "Medium",
+        timeSlot: normalizeTaskTimeSlot(body.timeSlot),
         isPlanned: body.isPlanned !== undefined ? !!body.isPlanned : true,
       },
       include: includeTask(),

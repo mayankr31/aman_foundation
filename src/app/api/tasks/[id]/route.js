@@ -2,10 +2,11 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { authenticateUser } from "@/lib/auth";
 import { checkPermission } from "@/lib/permissions";
-import { TASK_PRIORITIES, TASK_STATUSES, notifyTaskEvent, NOTIFICATION_TYPES } from "@/lib/tasks";
+import { TASK_PRIORITIES, TASK_STATUSES, canAssignTo, notifyTaskEvent, NOTIFICATION_TYPES, validateTaskTitle } from "@/lib/tasks";
 import { canViewTask } from "@/lib/taskScope";
 import { canDeleteTaskRecord } from "@/lib/taskPermissions";
 import { TASK_TIME_SLOTS } from "@/lib/taskSlots";
+import { validateTaskDeadline } from "@/lib/taskDeadline";
 
 async function clearOverdueNotifications(taskId) {
   await prisma.notification.deleteMany({
@@ -83,6 +84,8 @@ export async function PATCH(req, { params }) {
     if (body.title !== undefined) {
       const title = String(body.title || "").trim();
       if (!title) return NextResponse.json({ error: "Task title cannot be empty" }, { status: 400 });
+      const titleError = validateTaskTitle(title);
+      if (titleError) return NextResponse.json({ error: titleError }, { status: 400 });
       data.title = title;
     }
     if (body.description !== undefined) data.description = body.description ? String(body.description).trim() : null;
@@ -107,9 +110,42 @@ export async function PATCH(req, { params }) {
       data.timeSlot = timeSlot;
     }
     if (body.plannedDate !== undefined) data.plannedDate = parseDateValue(body.plannedDate);
-    if (body.deadline !== undefined) data.deadline = parseDateValue(body.deadline);
+    if (body.deadline !== undefined) {
+      const nextPlanned = body.plannedDate !== undefined ? body.plannedDate : existing.plannedDate;
+      const deadlineError = validateTaskDeadline(nextPlanned, body.deadline);
+      if (deadlineError) {
+        return NextResponse.json({ error: deadlineError }, { status: 400 });
+      }
+      data.deadline = parseDateValue(body.deadline);
+      if (!data.deadline) {
+        return NextResponse.json({ error: "Invalid deadline" }, { status: 400 });
+      }
+    }
+
+    let nextAssigneeId = null;
+    if (body.assigneeId !== undefined && body.assigneeId && body.assigneeId !== existing.assigneeId) {
+      if (!(await canAssignTo(user, body.assigneeId))) {
+        return NextResponse.json(
+          { error: "You can only assign tasks to people under you in the same school/program" },
+          { status: 403 }
+        );
+      }
+      data.assigneeId = body.assigneeId;
+      nextAssigneeId = body.assigneeId;
+    }
 
     const task = await prisma.task.update({ where: { id }, data, include: includeTask() });
+
+    if (nextAssigneeId) {
+      await notifyTaskEvent([nextAssigneeId], {
+        type: NOTIFICATION_TYPES.TASK_ASSIGNED,
+        title: "New task assigned",
+        message: `${user.name || "A manager"} assigned you: ${task.title}`,
+        link: `/tasks?task=${task.id}`,
+        actorId: user.id,
+        metadata: { taskId: task.id },
+      });
+    }
 
     // A completed/cancelled task, or one whose deadline moved into the future,
     // is no longer overdue.

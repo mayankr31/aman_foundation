@@ -18,7 +18,6 @@ const KNOWN_GROUP_IDS = new Set([
   "tasks",
   "education",
   "livelihood",
-  "disaster",
   "hr",
   "management",
   "admin",
@@ -60,7 +59,6 @@ export function getDefaultLinkKeys(role) {
 
   keys.push(...educationLinks.map((link) => link.key));
   keys.push(...LINK_GROUPS.livelihood.links.map((link) => link.key));
-  keys.push(...LINK_GROUPS.disaster.links.map((link) => link.key));
 
   if (isAdmin) {
     keys.push(...HR_LINKS.map((link) => link.key));
@@ -114,11 +112,6 @@ export function getDashboardSections(role, can, allowedLinkKeys) {
   const livelihoodLinks = pick(LINK_GROUPS.livelihood.links);
   if (livelihoodLinks.length) {
     sections.push(makeSection(LINK_GROUPS.livelihood, livelihoodLinks));
-  }
-
-  const disasterLinks = pick(LINK_GROUPS.disaster.links);
-  if (disasterLinks.length) {
-    sections.push(makeSection(LINK_GROUPS.disaster, disasterLinks));
   }
 
   if (isAdmin) {

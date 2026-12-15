@@ -6,6 +6,42 @@ import Link from "next/link";
 import { useAuth } from "@/lib/useAuth";
 import { useBeneficiaryWriteGuard } from "@/lib/useBeneficiaryWriteGuard";
 import { useToast } from "@/context/ToastContext";
+import { useConfirm } from "@/context/ConfirmContext";
+import {
+  ACTIVITY_STATUSES,
+  TIMELINE_UNITS,
+  normalizeActivityStatus,
+  normalizeTimelineUnit,
+  parsePositiveInteger,
+} from "@/lib/solutionPlanStatus";
+
+function createId() {
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function createActivity(overrides = {}) {
+  return {
+    id: createId(),
+    activity: "",
+    timelineValue: "",
+    timelineUnit: "MONTHS",
+    status: "PENDING",
+    supportNeeded: "No",
+    byWhom: "",
+    addedAt: null,
+    legacyTimeline: "",
+    ...overrides,
+  };
+}
+
+function createPriority() {
+  return {
+    id: createId(),
+    name: "",
+    addedAt: null,
+    activities: [createActivity()],
+  };
+}
 
 export default function SolutionPlanPage() {
   const params = useParams();
@@ -14,34 +50,28 @@ export default function SolutionPlanPage() {
   const { token } = useAuth();
   const { canEdit, permissionsReady } = useBeneficiaryWriteGuard(id, "solution-board-planning");
   const toast = useToast();
+  const confirm = useConfirm();
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [editingPlanId, setEditingPlanId] = useState(null);
 
-  const [priorities, setPriorities] = useState([
-    {
-      id: Date.now().toString(),
-      name: "",
-      activities: [
-        { id: Date.now().toString() + "-a", activity: "", timeline: "", completionStatus: "", supportNeeded: "No", byWhom: "" }
-      ]
-    }
-  ]);
+  const [priorities, setPriorities] = useState(() => [createPriority()]);
 
   const addPriorityArea = () => {
     setPriorities([
       ...priorities,
-      {
-        id: Date.now().toString(),
-        name: "",
-        activities: [
-          { id: Date.now().toString() + "-a", activity: "", timeline: "", completionStatus: "", supportNeeded: "No", byWhom: "" }
-        ]
-      }
+      createPriority(),
     ]);
   };
 
-  const removePriorityArea = (priorityId) => {
+  const removePriorityArea = async (priorityId) => {
+    const confirmed = await confirm({
+      title: "Remove Priority Area",
+      message: "Remove this priority area and all of its activities?",
+      confirmText: "Remove",
+      variant: "danger",
+    });
+    if (!confirmed) return;
     setPriorities(priorities.filter(p => p.id !== priorityId));
   };
 
@@ -54,14 +84,21 @@ export default function SolutionPlanPage() {
       if (p.id === priorityId) {
         return {
           ...p,
-          activities: [...p.activities, { id: Date.now().toString(), activity: "", timeline: "", completionStatus: "", supportNeeded: "No", byWhom: "" }]
+          activities: [...p.activities, createActivity()]
         };
       }
       return p;
     }));
   };
 
-  const removeActivity = (priorityId, activityId) => {
+  const removeActivity = async (priorityId, activityId) => {
+    const confirmed = await confirm({
+      title: "Remove Activity",
+      message: "Remove this activity from the solution plan?",
+      confirmText: "Remove",
+      variant: "danger",
+    });
+    if (!confirmed) return;
     setPriorities(priorities.map(p => {
       if (p.id === priorityId) {
         return {
@@ -107,15 +144,21 @@ export default function SolutionPlanPage() {
         if (plan) {
           const pd = plan.planData || {};
           const loaded = (pd.priorities || []).map(p => ({
-            id: Date.now().toString() + "-" + Math.random(),
+            id: p.id || createId(),
             name: p.name || "",
+            addedAt: p.addedAt || null,
             activities: (p.activities || []).map(a => ({
-              id: Date.now().toString() + "-" + Math.random(),
+              id: a.id || createId(),
               activity: a.activity || "",
-              timeline: a.timeline || "",
-              completionStatus: a.completionStatus || "",
+              timelineValue: a.timelineValue !== null && a.timelineValue !== undefined && a.timelineValue !== ""
+                ? String(a.timelineValue)
+                : "",
+              timelineUnit: normalizeTimelineUnit(a.timelineUnit),
+              status: normalizeActivityStatus(a),
               supportNeeded: a.supportNeeded || "No",
-              byWhom: a.byWhom || ""
+              byWhom: a.byWhom || "",
+              addedAt: a.addedAt || null,
+              legacyTimeline: a.legacyTimeline || a.timeline || "",
             }))
           }));
           setPriorities(loaded.length > 0 ? loaded : []);
@@ -138,18 +181,48 @@ export default function SolutionPlanPage() {
       return;
     }
 
+    const hasInvalidTimeline = priorities.some(p =>
+      p.activities.some(a => {
+        const parsed = parsePositiveInteger(a.timelineValue);
+        return !parsed.empty && !parsed.valid;
+      })
+    );
+    if (hasInvalidTimeline) {
+      toast.error("Timeline must be a positive whole number (for example 3 Months or 1 Year).");
+      return;
+    }
+
     setIsSubmitting(true);
     try {
+      const nowIso = new Date().toISOString();
+      const cleanedPriorities = priorities.map((p) => ({
+        id: p.id,
+        name: p.name.trim(),
+        addedAt: p.addedAt || nowIso,
+        activities: p.activities.map((a) => {
+          const parsed = parsePositiveInteger(a.timelineValue);
+          return {
+            id: a.id,
+            activity: a.activity.trim(),
+            timelineValue: parsed.valid ? parsed.value : null,
+            timelineUnit: normalizeTimelineUnit(a.timelineUnit),
+            status: a.status === "COMPLETED" ? "COMPLETED" : "PENDING",
+            supportNeeded: a.supportNeeded || "No",
+            byWhom: a.byWhom || "",
+            addedAt: a.addedAt || nowIso,
+            legacyTimeline: !parsed.valid && a.legacyTimeline ? a.legacyTimeline : null,
+          };
+        }),
+      }));
+
       const payload = {
         planData: {
-          numAreasPrioritized: priorities.length,
-          priorities: priorities
+          numAreasPrioritized: cleanedPriorities.length,
+          priorities: cleanedPriorities
         }
       };
 
-      const url = editingPlanId
-        ? `/api/beneficiaries/${id}/solution-plans`
-        : `/api/beneficiaries/${id}/solution-plans`;
+      const url = `/api/beneficiaries/${id}/solution-plans`;
       const method = editingPlanId ? "PATCH" : "POST";
       if (editingPlanId) {
         payload.planId = editingPlanId;
@@ -213,7 +286,7 @@ export default function SolutionPlanPage() {
 
         <div className="p-6 space-y-8">
           {priorities.length === 0 && (
-            <p className="text-center text-on-surface-variant italic py-8">No priority areas added yet. Click "Add Priority Area" to begin.</p>
+            <p className="text-center text-on-surface-variant italic py-8">No priority areas added yet. Click &quot;Add Priority Area&quot; to begin.</p>
           )}
 
           {priorities.map((priority, pIndex) => (
@@ -221,8 +294,8 @@ export default function SolutionPlanPage() {
               {/* Priority Header */}
               <div className="bg-primary/10 p-4 border-b border-surface-container-highest flex flex-col md:flex-row md:items-center gap-4 justify-between">
                 <div className="flex-grow min-w-0 flex flex-col md:flex-row md:items-center gap-4">
-                  <span className="font-bold md:whitespace-nowrap md:min-w-[140px]">
-                    Q{pIndex + 2} - Priority {pIndex + 1}:
+                  <span className="font-bold md:whitespace-nowrap md:min-w-[110px]">
+                    Priority {pIndex + 1}:
                   </span>
                   <input 
                     type="text" 
@@ -245,19 +318,19 @@ export default function SolutionPlanPage() {
 
               {/* Activities Table */}
               <div className="p-4 bg-surface-container-lowest overflow-x-auto">
-                <table className="mobile-card-table w-full table-fixed text-left border-collapse min-w-[900px]">
+                <table className="mobile-card-table w-full table-fixed text-left border-collapse min-w-[980px]">
                   <thead>
                     <tr>
-                      <th className="bg-surface-container-low border border-surface-container-highest p-3 text-xs font-bold uppercase tracking-wider w-[30%]">Key Activities planned</th>
-                      <th className="bg-surface-container-low border border-surface-container-highest p-3 text-xs font-bold uppercase tracking-wider w-[15%]">Timeline</th>
-                      <th className="bg-surface-container-low border border-surface-container-highest p-3 text-xs font-bold uppercase tracking-wider w-[18%]">Completion Status</th>
+                      <th className="bg-surface-container-low border border-surface-container-highest p-3 text-xs font-bold uppercase tracking-wider w-[28%]">Key Activities planned</th>
+                      <th className="bg-surface-container-low border border-surface-container-highest p-3 text-xs font-bold uppercase tracking-wider w-[22%]">Timeline</th>
+                      <th className="bg-surface-container-low border border-surface-container-highest p-3 text-xs font-bold uppercase tracking-wider w-[16%]">Completion Status</th>
                       <th className="bg-surface-container-low border border-surface-container-highest p-3 text-xs font-bold uppercase tracking-wider w-[12%] text-center">Support needed?</th>
-                      <th className="bg-surface-container-low border border-surface-container-highest p-3 text-xs font-bold uppercase tracking-wider w-[15%]">By Whom</th>
-                      <th className="bg-surface-container-low border border-surface-container-highest p-3 text-xs font-bold uppercase tracking-wider w-[5%] text-center"></th>
+                      <th className="bg-surface-container-low border border-surface-container-highest p-3 text-xs font-bold uppercase tracking-wider w-[16%]">By Whom</th>
+                      <th className="bg-surface-container-low border border-surface-container-highest p-3 text-xs font-bold uppercase tracking-wider w-[6%] text-center"></th>
                     </tr>
                   </thead>
                   <tbody>
-                    {priority.activities.map((activity, aIndex) => (
+                    {priority.activities.map((activity) => (
                       <tr key={activity.id}>
                         <td data-label="Key Activities planned" className="border border-surface-container-highest p-2 align-top">
                           <textarea 
@@ -268,22 +341,42 @@ export default function SolutionPlanPage() {
                           />
                         </td>
                         <td data-label="Timeline" className="border border-surface-container-highest p-2 align-top">
-                          <input 
-                            type="text" 
-                            placeholder="e.g. 3 Months"
-                            value={activity.timeline}
-                            onChange={(e) => updateActivity(priority.id, activity.id, "timeline", e.target.value)}
-                            className="w-full bg-transparent border-none focus:ring-1 focus:ring-primary rounded text-sm p-2 outline-none"
-                          />
+                          <div className="flex items-center gap-1.5">
+                            <input 
+                              type="number"
+                              min="1"
+                              step="1"
+                              inputMode="numeric"
+                              placeholder="e.g. 3"
+                              value={activity.timelineValue}
+                              onChange={(e) => updateActivity(priority.id, activity.id, "timelineValue", e.target.value)}
+                              className="w-full min-w-0 bg-surface-container border border-outline-variant/30 rounded text-sm p-2 outline-none focus:ring-1 focus:ring-primary"
+                            />
+                            <select
+                              aria-label="Timeline unit"
+                              value={activity.timelineUnit}
+                              onChange={(e) => updateActivity(priority.id, activity.id, "timelineUnit", e.target.value)}
+                              className="shrink-0 bg-surface-container border border-outline-variant/30 rounded text-sm p-2 outline-none focus:ring-1 focus:ring-primary"
+                            >
+                              {TIMELINE_UNITS.map((unit) => (
+                                <option key={unit.value} value={unit.value}>{unit.label}</option>
+                              ))}
+                            </select>
+                          </div>
+                          {activity.legacyTimeline && !String(activity.timelineValue).trim() && (
+                            <p className="text-[10px] text-on-surface-variant italic mt-1">Existing: {activity.legacyTimeline}</p>
+                          )}
                         </td>
                         <td data-label="Completion Status" className="border border-surface-container-highest p-2 align-top">
-                          <input 
-                            type="text" 
-                            placeholder="e.g. Completed, Pending, In Progress"
-                            value={activity.completionStatus}
-                            onChange={(e) => updateActivity(priority.id, activity.id, "completionStatus", e.target.value)}
-                            className="w-full bg-transparent border-none focus:ring-1 focus:ring-primary rounded text-sm p-2 outline-none"
-                          />
+                          <select
+                            value={activity.status}
+                            onChange={(e) => updateActivity(priority.id, activity.id, "status", e.target.value)}
+                            className="w-full bg-surface-container border border-outline-variant/30 rounded text-sm p-2 outline-none focus:ring-1 focus:ring-primary"
+                          >
+                            {ACTIVITY_STATUSES.map((status) => (
+                              <option key={status.value} value={status.value}>{status.label}</option>
+                            ))}
+                          </select>
                         </td>
                         <td data-label="Support needed?" className="border border-surface-container-highest p-2 align-top text-center">
                           <select 

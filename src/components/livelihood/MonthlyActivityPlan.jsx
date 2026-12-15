@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import DateInput from "@/components/ui/DateInput";
+import Modal from "@/components/ui/Modal";
 import { useToast } from "@/context/ToastContext";
 import { useConfirm } from "@/context/ConfirmContext";
 import { formatDate, toISODateOnly } from "@/lib/date";
@@ -462,7 +463,7 @@ export default function MonthlyActivityPlan({
               key={card.label}
               className="rounded-xl border border-outline-variant/15 bg-surface-container-low/40 px-3 py-2.5"
             >
-              <p className="text-[9px] font-bold uppercase tracking-widest text-on-surface-variant">
+              <p className="text-[11px] font-bold uppercase tracking-widest text-on-surface-variant">
                 {card.label}
               </p>
               <p className={`text-lg font-bold mt-0.5 ${card.tone}`}>{card.value}</p>
@@ -489,7 +490,7 @@ export default function MonthlyActivityPlan({
           <select
             value={statusFilter}
             onChange={(event) => setStatusFilter(event.target.value)}
-            className="w-full px-3 py-2 rounded-full text-xs font-semibold border border-outline-variant/20 bg-transparent text-on-surface cursor-pointer"
+            className="w-full px-3 py-2 pr-9 rounded-full text-xs font-semibold border border-outline-variant/20 bg-transparent text-on-surface cursor-pointer"
           >
             <option value="">All statuses</option>
             {LIVELIHOOD_ACTIVITY_STATUSES.map((status) => (
@@ -501,7 +502,7 @@ export default function MonthlyActivityPlan({
             <select
               value={componentFilter}
               onChange={(event) => setComponentFilter(event.target.value)}
-              className="w-full px-3 py-2 rounded-full text-xs font-semibold border border-outline-variant/20 bg-transparent text-on-surface cursor-pointer"
+              className="w-full px-3 py-2 pr-9 rounded-full text-xs font-semibold border border-outline-variant/20 bg-transparent text-on-surface cursor-pointer"
             >
               <option value="">All activity types</option>
               {components.map((component) => (
@@ -529,7 +530,7 @@ export default function MonthlyActivityPlan({
           <p className="text-sm text-error text-center py-8">{error}</p>
         ) : visibleActivities.length === 0 ? (
           <div className="text-center py-8 px-4">
-            <span className="material-symbols-outlined text-4xl text-slate-300">event_note</span>
+            <span className="material-symbols-outlined text-4xl text-on-surface-variant/30">event_note</span>
             <p className="text-sm text-on-surface-variant mt-2">
               {activities.length === 0
                 ? `No activities planned for ${monthLabel(month)}.`
@@ -598,7 +599,7 @@ export default function MonthlyActivityPlan({
                         {activity.description}
                       </p>
                     )}
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-[10px] text-slate-400">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-[11px] text-on-surface-variant">
                       <span>Planned by {activity.createdBy?.name || "—"}</span>
                       {activity.completedBy?.name && <span>Completed by {activity.completedBy.name}</span>}
                       {activity.completedAt && <span>on {formatDate(activity.completedAt)}</span>}
@@ -610,7 +611,7 @@ export default function MonthlyActivityPlan({
                       value={activity.status}
                       onChange={(event) => updateStatus(activity, event.target.value)}
                       disabled={statusBusy === activity.id}
-                      className="px-2.5 py-1.5 rounded-full text-[11px] font-bold border border-outline-variant/20 bg-white dark:bg-slate-900 text-on-surface cursor-pointer disabled:opacity-60"
+                      className="px-2.5 py-1.5 pr-8 rounded-full text-[11px] font-bold border border-outline-variant/20 bg-white dark:bg-slate-900 text-on-surface cursor-pointer disabled:opacity-60"
                       aria-label={`Status for ${activity.title}`}
                     >
                       {LIVELIHOOD_ACTIVITY_STATUSES.map((status) => (
@@ -656,7 +657,7 @@ export default function MonthlyActivityPlan({
                     </p>
 
                     {comments.length === 0 ? (
-                      <p className="text-xs text-slate-400 italic">
+                      <p className="text-xs text-on-surface-variant italic">
                         No comments yet. Share an update, blocker or suggestion.
                       </p>
                     ) : (
@@ -677,7 +678,7 @@ export default function MonthlyActivityPlan({
                                   <p className="text-xs font-bold text-on-surface">
                                     {comment.author?.name || "Unknown"}
                                   </p>
-                                  <span className="text-[10px] text-slate-400">
+                                  <span className="text-[11px] text-on-surface-variant">
                                     {formatDate(comment.createdAt)}
                                   </span>
                                 </div>
@@ -730,37 +731,41 @@ export default function MonthlyActivityPlan({
       </div>
 
       {showModal && (
-        <div
-          className="fixed inset-0 bg-black/50 z-[110] flex items-center justify-center p-4"
-          onClick={() => !saving && setShowModal(false)}
-        >
-          <div
-            className="bg-white dark:bg-slate-900 rounded-xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-4 sm:p-6 shadow-2xl space-y-4 border border-outline-variant/10 text-on-surface"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="flex justify-between items-start gap-3">
-              <div>
-                <h3 className="text-lg font-bold">{editing ? "Edit Activity" : "Plan Monthly Activity"}</h3>
-                <p className="text-xs text-on-surface-variant mt-0.5">{monthLabel(month)}</p>
-              </div>
+        <Modal
+          title={editing ? "Edit Activity" : "Plan Monthly Activity"}
+          subtitle={monthLabel(month)}
+          onClose={() => !saving && setShowModal(false)}
+          size="sm"
+          footer={
+            <div className="flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setShowModal(false)}
                 disabled={saving}
-                className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full cursor-pointer border-none bg-transparent"
+                className="px-4 py-2 rounded-full border border-outline-variant text-on-surface text-xs font-semibold cursor-pointer bg-transparent"
               >
-                <span className="material-symbols-outlined font-bold">close</span>
+                Close
+              </button>
+              <button
+                type="submit"
+                form="activity-form"
+                disabled={saving}
+                className="px-4 py-2 rounded-full bg-primary text-white text-xs font-semibold hover:bg-primary-container transition-colors cursor-pointer border-none disabled:opacity-60"
+              >
+                {saving ? "Saving..." : editing ? "Save Changes" : "Add Activity"}
               </button>
             </div>
-
-            <form onSubmit={handleSave} className="space-y-3 text-sm">
+          }
+        >
+            <form id="activity-form" onSubmit={handleSave} className="space-y-3 text-sm">
               <div className="flex flex-col gap-1">
-                <label className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">
+                <label className="text-[11px] font-bold uppercase tracking-widest text-on-surface-variant">
                   Activity title <span className="text-error">*</span>
                 </label>
                 <input
                   type="text"
                   required
+                  maxLength={90}
                   value={form.title}
                   onChange={(event) => setField("title", event.target.value)}
                   placeholder="e.g. Distribute seeds to enrolled farmers"
@@ -770,7 +775,7 @@ export default function MonthlyActivityPlan({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1">
-                  <label className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">
+                  <label className="text-[11px] font-bold uppercase tracking-widest text-on-surface-variant">
                     Start date <span className="text-error">*</span>
                   </label>
                   <DateInput
@@ -781,7 +786,7 @@ export default function MonthlyActivityPlan({
                   />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">
+                  <label className="text-[11px] font-bold uppercase tracking-widest text-on-surface-variant">
                     End date
                   </label>
                   <DateInput
@@ -796,13 +801,13 @@ export default function MonthlyActivityPlan({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {components.length > 0 && (
                   <div className="flex flex-col gap-1">
-                    <label className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">
+                    <label className="text-[11px] font-bold uppercase tracking-widest text-on-surface-variant">
                       Activity type
                     </label>
                     <select
                       value={form.componentTypeKey}
                       onChange={(event) => setField("componentTypeKey", event.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-outline-variant/25 bg-transparent text-on-surface focus:outline-none focus:border-primary cursor-pointer"
+                      className="w-full px-3 py-2 pr-9 rounded-lg border border-outline-variant/25 bg-transparent text-on-surface focus:outline-none focus:border-primary cursor-pointer"
                     >
                       <option value="">No specific type</option>
                       {components.map((component) => (
@@ -815,13 +820,13 @@ export default function MonthlyActivityPlan({
                 )}
 
                 <div className="flex flex-col gap-1">
-                  <label className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">
+                  <label className="text-[11px] font-bold uppercase tracking-widest text-on-surface-variant">
                     Status
                   </label>
                   <select
                     value={form.status}
                     onChange={(event) => setField("status", event.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-outline-variant/25 bg-transparent text-on-surface focus:outline-none focus:border-primary cursor-pointer"
+                    className="w-full px-3 py-2 pr-9 rounded-lg border border-outline-variant/25 bg-transparent text-on-surface focus:outline-none focus:border-primary cursor-pointer"
                   >
                     {LIVELIHOOD_ACTIVITY_STATUSES.map((status) => (
                       <option key={status} value={status}>{status}</option>
@@ -831,38 +836,25 @@ export default function MonthlyActivityPlan({
               </div>
 
               <div className="flex flex-col gap-1">
-                <label className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">
-                  Details
-                </label>
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-[11px] font-bold uppercase tracking-widest text-on-surface-variant">
+                    Details
+                  </label>
+                  <span className="text-[11px] font-semibold text-on-surface-variant tabular-nums">
+                    {form.description.length}/400
+                  </span>
+                </div>
                 <textarea
                   value={form.description}
                   onChange={(event) => setField("description", event.target.value)}
                   rows={3}
+                  maxLength={400}
                   placeholder="What needs to be done, who is involved, any notes..."
                   className="w-full px-3 py-2 rounded-lg border border-outline-variant/25 bg-transparent text-on-surface text-sm resize-none focus:outline-none focus:border-primary"
                 />
               </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowModal(false)}
-                  disabled={saving}
-                  className="px-4 py-2 rounded-full border border-outline-variant text-on-surface text-xs font-semibold cursor-pointer bg-transparent"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="px-4 py-2 rounded-full bg-primary text-white text-xs font-semibold hover:bg-primary-container transition-colors cursor-pointer border-none disabled:opacity-60"
-                >
-                  {saving ? "Saving..." : editing ? "Save Changes" : "Add Activity"}
-                </button>
-              </div>
             </form>
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/lib/useAuth";
+import { useConfirm } from "@/context/ConfirmContext";
 import { formatDate, formatDateTime } from "@/lib/date";
 import { formatISTTime, getISTDateKey } from "@/lib/time";
 import {
@@ -26,6 +27,7 @@ import {
 } from "@/lib/geolocation";
 import AttendanceTimer from "@/components/AttendanceTimer";
 import AttendanceLocation from "@/components/AttendanceLocation";
+import DateInput from "@/components/ui/DateInput";
 import SelfieCaptureModal from "@/components/attendance/SelfieCaptureModal";
 import FilePreviewLink from "@/components/files/FilePreviewLink";
 import FilePreviewImage from "@/components/files/FilePreviewImage";
@@ -110,6 +112,7 @@ function TaskCommentsModal({ task, onClose, token, commentsBase = "/api/tasks" }
 
 export default function AttendanceModal({ isOpen, onClose, onStatusChange }) {
   const { token, user, can } = useAuth();
+  const confirm = useConfirm();
 
   const isFellow = user?.roleName === "FELLOW";
   const canWrite = can("self-attendance", "WRITE");
@@ -136,6 +139,7 @@ export default function AttendanceModal({ isOpen, onClose, onStatusChange }) {
   const [tasks, setTasks] = useState([]);
   const [newTask, setNewTask] = useState("");
   const [newTaskSlot, setNewTaskSlot] = useState(() => defaultTaskTimeSlot());
+  const [newTaskDeadline, setNewTaskDeadline] = useState(() => getISTDateKey());
   
   const [showToast, setShowToast] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
@@ -474,10 +478,17 @@ export default function AttendanceModal({ isOpen, onClose, onStatusChange }) {
   const addTask = async () => {
     if (newTask.trim() === "") return;
     if (!tasksBase) return;
+    const today = getISTDateKey();
+    if (!newTaskDeadline) {
+      triggerToast("Deadline is required");
+      return;
+    }
+    if (newTaskDeadline < today) {
+      triggerToast("Deadline cannot be before today");
+      return;
+    }
 
     try {
-      const today = getISTDateKey();
-
       const res = await fetch(tasksBase, {
         method: "POST",
         headers: {
@@ -487,15 +498,21 @@ export default function AttendanceModal({ isOpen, onClose, onStatusChange }) {
         body: JSON.stringify({
           title: newTask,
           plannedDate: today,
+          deadline: newTaskDeadline,
           timeSlot: newTaskSlot,
           isPlanned: false // Unplanned task added on the day
         })
       });
       const data = await res.json();
+      if (!res.ok) {
+        triggerToast(data.error || "Failed to add task");
+        return;
+      }
       if (data.success) {
         setTasks([...tasks, data.data]);
         setNewTask("");
         setNewTaskSlot(defaultTaskTimeSlot());
+        setNewTaskDeadline(today);
       }
     } catch (e) {
       console.error(e);
@@ -586,6 +603,13 @@ export default function AttendanceModal({ isOpen, onClose, onStatusChange }) {
 
   const handleRemoveFile = async (fileIndex) => {
     if (!currentLog) return;
+    const confirmed = await confirm({
+      title: "Remove Lesson Plan File",
+      message: "Remove this file from the lesson plan? This cannot be undone.",
+      confirmText: "Remove",
+      variant: "danger",
+    });
+    if (!confirmed) return;
     try {
       const res = await fetch(`/api/attendance/lesson-plan?logId=${currentLog.id}&fileIndex=${fileIndex}`, {
         method: "DELETE",
@@ -1009,7 +1033,7 @@ export default function AttendanceModal({ isOpen, onClose, onStatusChange }) {
                     className="w-full min-w-0 px-4 py-2 border rounded-lg focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-transparent text-sm text-on-surface"
                     onKeyPress={(e) => e.key === 'Enter' && addTask()}
                   />
-                  <div className="flex gap-2 w-full min-w-0">
+                  <div className="flex flex-col gap-2 w-full min-w-0 sm:flex-row sm:flex-wrap">
                     <select
                       value={newTaskSlot}
                       onChange={(e) => setNewTaskSlot(e.target.value)}
@@ -1020,6 +1044,15 @@ export default function AttendanceModal({ isOpen, onClose, onStatusChange }) {
                         <option key={slot} value={slot}>{TASK_TIME_SLOT_LABELS[slot]}</option>
                       ))}
                     </select>
+                    <DateInput
+                      value={newTaskDeadline}
+                      min={todayKey}
+                      onChange={(e) => setNewTaskDeadline(e.target.value)}
+                      placeholder="Deadline"
+                      aria-label="Task deadline"
+                      className="min-w-0 flex-1 px-3 py-2 border rounded-lg bg-white dark:bg-slate-900 text-xs font-semibold text-on-surface focus:outline-none focus:border-primary"
+                      required
+                    />
                     <button onClick={addTask} className="shrink-0 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 cursor-pointer text-sm font-bold shadow-md shadow-blue-600/20 transition-colors">
                       Add
                     </button>

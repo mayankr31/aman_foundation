@@ -55,23 +55,23 @@ export default function HubKpiStrip({ group }) {
   if (!isLoading && !error && visible.length === 0) return null;
 
   return (
-    <section className="mb-10">
+    <section className="mb-5 sm:mb-6">
       {isLoading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, index) => (
             <div
               key={index}
-              className="bg-surface-container-lowest rounded-xl border border-outline-variant/10 h-[132px] animate-pulse"
+              className="h-[112px] animate-pulse rounded-xl border border-outline-variant/10 bg-surface-container-lowest"
             />
           ))}
         </div>
       ) : error ? (
-        <div className="bg-error-container/30 border border-error/20 rounded-xl p-4 text-sm text-on-surface flex items-center gap-3">
+        <div className="flex items-center gap-3 rounded-xl border border-error/20 bg-error-container/30 p-4 text-sm text-on-surface">
           <span className="material-symbols-outlined text-error">error</span>
           {error}
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {visible.map((kpi) => (
             <KpiCard
               key={kpi.key}

@@ -34,22 +34,22 @@ export default function SectionCard({ section }) {
   const tone = TONES[section.tone] || TONES.emerald;
 
   return (
-    <div className="bg-surface-container-lowest rounded-xl p-6 shadow-[0_8px_24px_rgba(25,28,29,0.04)] border border-outline-variant/10 flex flex-col gap-4">
-      <div className="flex items-center gap-3">
-        <span className={`w-9 h-9 shrink-0 rounded-full flex items-center justify-center ${tone.icon}`}>
+    <div className="flex h-full flex-col gap-3 rounded-xl border border-outline-variant/10 bg-surface-container-lowest p-4 shadow-[0_8px_24px_rgba(25,28,29,0.04)] sm:p-5">
+      <div className="flex items-center gap-2.5">
+        <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${tone.icon}`}>
           <span className="material-symbols-outlined text-[18px]">{section.icon}</span>
         </span>
-        <h3 className="text-lg font-bold text-on-surface">{section.title}</h3>
+        <h3 className="text-base font-bold text-on-surface">{section.title}</h3>
       </div>
 
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-1.5">
         {section.links.map((link) => (
           <Link
             key={link.key || `${link.href}-${link.label}`}
             href={link.href}
-            className={`flex items-center justify-between gap-3 px-4 py-3 rounded-lg border border-outline-variant/20 transition-all group ${tone.hover}`}
+            className={`group flex items-center justify-between gap-3 rounded-lg border border-outline-variant/20 px-3 py-2.5 transition-all ${tone.hover}`}
           >
-            <span className="flex items-center gap-3 text-sm font-medium text-on-surface">
+            <span className="flex items-center gap-2.5 text-sm font-medium text-on-surface">
               <span className="material-symbols-outlined text-[18px] text-on-surface-variant">
                 {link.icon}
               </span>

@@ -26,10 +26,10 @@ export default function LeaveBalanceOverview({ summary, className = "" }) {
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 md:gap-6">
         <div className="bg-surface-container-lowest border border-outline-variant/10 p-5 md:p-6 rounded-2xl shadow-ambient flex items-center justify-between gap-3">
           <div>
-            <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Annual Leave Taken</p>
+            <p className="text-[11px] font-black uppercase tracking-widest text-on-surface-variant">Annual Leave Taken</p>
             <h4 className="stat-value mt-2 text-on-surface">{leavesTaken}</h4>
             {pendingLeaves > 0 && (
-              <p className="text-[10px] text-amber-700 mt-1">{pendingLeaves} day(s) pending approval</p>
+              <p className="text-[11px] text-amber-700 mt-1">{pendingLeaves} day(s) pending approval</p>
             )}
           </div>
           <div className="p-3 md:p-4 rounded-2xl bg-teal-50 text-teal-600 dark:bg-teal-900/30 dark:text-teal-400 shrink-0">
@@ -38,9 +38,9 @@ export default function LeaveBalanceOverview({ summary, className = "" }) {
         </div>
         <div className="bg-surface-container-lowest border border-outline-variant/10 p-5 md:p-6 rounded-2xl shadow-ambient flex items-center justify-between gap-3">
           <div>
-            <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Annual Leave Available</p>
+            <p className="text-[11px] font-black uppercase tracking-widest text-on-surface-variant">Annual Leave Available</p>
             <h4 className="stat-value mt-2 text-on-surface">{leavesRemaining}</h4>
-            <p className="text-[10px] text-on-surface-variant mt-1">Balances reset on 1 January</p>
+            <p className="text-[11px] text-on-surface-variant mt-1">Balances reset on 1 January</p>
           </div>
           <div className="p-3 md:p-4 rounded-2xl bg-indigo-50 text-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-400 shrink-0">
             <span className="material-symbols-outlined text-2xl md:text-3xl">event_busy</span>
@@ -48,10 +48,10 @@ export default function LeaveBalanceOverview({ summary, className = "" }) {
         </div>
         <div className="bg-surface-container-lowest border border-outline-variant/10 p-5 md:p-6 rounded-2xl shadow-ambient flex items-center justify-between gap-3 sm:col-span-2 xl:col-span-1">
           <div>
-            <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Comp Off Available</p>
+            <p className="text-[11px] font-black uppercase tracking-widest text-on-surface-variant">Comp Off Available</p>
             <h4 className="stat-value mt-2 text-on-surface">{summary?.compOff?.available ?? 0}</h4>
             {nextCompOffExpiry && (
-              <p className="text-[10px] text-on-surface-variant mt-1">
+              <p className="text-[11px] text-on-surface-variant mt-1">
                 Expires {formatDate(nextCompOffExpiry.expiresAt)}
               </p>
             )}
@@ -66,7 +66,7 @@ export default function LeaveBalanceOverview({ summary, className = "" }) {
         <div className="bg-surface-container-lowest rounded-xl p-4 sm:p-6 shadow-ambient border border-outline-variant/10">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <h3 className="font-headline font-bold text-lg text-on-surface">Quarterly Overview</h3>
-            <span className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">
+            <span className="text-[11px] font-bold uppercase tracking-widest text-on-surface-variant">
               {summary.yearLabel}
             </span>
           </div>
@@ -78,7 +78,7 @@ export default function LeaveBalanceOverview({ summary, className = "" }) {
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-bold text-on-surface">{quarter.label}</span>
-                  <span className="text-[9px] font-semibold uppercase tracking-wide text-on-surface-variant">
+                  <span className="text-[11px] font-semibold uppercase tracking-wide text-on-surface-variant">
                     {quarter.months}
                   </span>
                 </div>
@@ -86,17 +86,17 @@ export default function LeaveBalanceOverview({ summary, className = "" }) {
                   <strong className="text-on-surface">{quarter.used}</strong> day(s) taken
                 </p>
                 {quarter.pending > 0 && (
-                  <p className="text-[10px] text-amber-700">{quarter.pending} day(s) pending</p>
+                  <p className="text-[11px] text-amber-700">{quarter.pending} day(s) pending</p>
                 )}
                 {quarter.cappedTypes > 0 && (
-                  <p className="text-[10px] text-on-surface-variant mt-1">
+                  <p className="text-[11px] text-on-surface-variant mt-1">
                     Quarterly caps apply to {quarter.cappedTypes} leave type{quarter.cappedTypes === 1 ? "" : "s"}
                   </p>
                 )}
               </div>
             ))}
           </div>
-          <p className="text-[10px] text-on-surface-variant mt-3">
+          <p className="text-[11px] text-on-surface-variant mt-3">
             Quarterly figures count approved and pending leave that falls within each quarter.
           </p>
         </div>
@@ -106,9 +106,9 @@ export default function LeaveBalanceOverview({ summary, className = "" }) {
         <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div>
             <h3 className="font-headline font-bold text-lg text-on-surface">Leave Balance</h3>
-            <p className="text-[10px] text-on-surface-variant mt-1">Annual balances reset each calendar year.</p>
+            <p className="text-[11px] text-on-surface-variant mt-1">Annual balances reset each calendar year.</p>
           </div>
-          <span className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">{summary.yearLabel}</span>
+          <span className="text-[11px] font-bold uppercase tracking-widest text-on-surface-variant">{summary.yearLabel}</span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
           {Object.values(summary.types || {}).map((type) => (
@@ -119,19 +119,19 @@ export default function LeaveBalanceOverview({ summary, className = "" }) {
                     {type.name}
                     {type.code ? <span className="text-on-surface-variant font-medium"> ({type.code})</span> : null}
                   </p>
-                  <p className="text-[10px] text-on-surface-variant mt-0.5">{type.entitlementLabel}</p>
+                  <p className="text-[11px] text-on-surface-variant mt-0.5">{type.entitlementLabel}</p>
                 </div>
                 {[QUOTA_PERIODS.FINANCIAL_YEAR, QUOTA_PERIODS.CALENDAR_YEAR].includes(type.quotaPeriod) ? (
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-primary whitespace-nowrap">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-primary whitespace-nowrap">
                     {type.available} left
                   </span>
                 ) : (
-                  <span className="text-[9px] font-bold uppercase tracking-wider text-on-surface-variant bg-surface-container px-2 py-1 rounded-full whitespace-nowrap">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant bg-surface-container px-2 py-1 rounded-full whitespace-nowrap">
                     {type.quotaPeriod === QUOTA_PERIODS.UNLIMITED ? "Approval" : "Per event"}
                   </span>
                 )}
               </div>
-              <div className="flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-on-surface-variant">
+              <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-on-surface-variant">
                 <span>Used: <strong className="text-on-surface">{type.used}</strong></span>
                 {type.pending > 0 && <span>Pending: <strong className="text-amber-700">{type.pending}</strong></span>}
                 {type.quarterlyQuota != null && (
@@ -151,8 +151,8 @@ export default function LeaveBalanceOverview({ summary, className = "" }) {
                       className="rounded-md bg-surface-container/60 px-1.5 py-1 text-center"
                       title={`${quarter.months}${quarter.quota != null ? ` · ${quarter.available} of ${quarter.quota} left` : ""}`}
                     >
-                      <p className="text-[8px] font-bold uppercase tracking-wide text-on-surface-variant">{quarter.label}</p>
-                      <p className="text-[10px] font-semibold text-on-surface">
+                      <p className="text-[10px] font-bold uppercase tracking-wide text-on-surface-variant">{quarter.label}</p>
+                      <p className="text-[11px] font-semibold text-on-surface">
                         {quarter.used}
                         {quarter.quota != null ? `/${quarter.quota}` : ""}
                       </p>
@@ -163,7 +163,7 @@ export default function LeaveBalanceOverview({ summary, className = "" }) {
             </div>
           ))}
         </div>
-        <p className="text-[10px] text-on-surface-variant mt-3">
+        <p className="text-[11px] text-on-surface-variant mt-3">
           Maternity extensions are applied separately as Unpaid Leave (LWP). Compensatory leave expires 90 days after the worked date.
         </p>
       </div>

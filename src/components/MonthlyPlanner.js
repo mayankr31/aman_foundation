@@ -1,11 +1,60 @@
 "use client";
+/* eslint-disable react-hooks/set-state-in-effect */
 
-import { useState, useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/lib/useAuth";
 import { useToast } from "@/context/ToastContext";
 import { useConfirm } from "@/context/ConfirmContext";
 import { formatDate } from "@/lib/date";
+import { getISTDateKey } from "@/lib/time";
+import { validateTaskDeadline } from "@/lib/taskDeadline";
 import { canDeleteTaskRecord } from "@/lib/taskPermissions";
+import Modal from "@/components/ui/Modal";
+import TaskFormFields from "@/components/tasks/TaskFormFields";
+import {
+  TASK_TIME_SLOT_CLASSES,
+  TASK_TIME_SLOT_LABELS,
+  defaultTaskTimeSlot,
+  normalizeTaskTimeSlot,
+} from "@/lib/taskSlots";
+import {
+  TASK_TITLE_MAX_CHARS,
+  TASK_TITLE_MAX_WORDS,
+  countTaskTitleWords,
+  validateTaskTitle,
+} from "@/lib/taskTitle";
+
+const PRIORITY_CLASS = {
+  Low: "bg-slate-100 text-slate-600",
+  Medium: "bg-blue-50 text-blue-700",
+  High: "bg-amber-100 text-amber-800",
+  Urgent: "bg-rose-100 text-rose-800",
+};
+
+const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+
+const PRIMARY_BTN =
+  "inline-flex items-center justify-center gap-1.5 rounded-full bg-primary px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-primary-container disabled:cursor-not-allowed disabled:opacity-60";
+const SECONDARY_BTN =
+  "inline-flex items-center justify-center gap-1.5 rounded-full border border-outline-variant px-4 py-2 text-xs font-bold text-on-surface transition-colors hover:bg-surface-container disabled:cursor-not-allowed disabled:opacity-60";
+
+function toDateKey(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function createEmptyTaskForm(plannedDate = getISTDateKey()) {
+  return {
+    title: "",
+    description: "",
+    priority: "Medium",
+    timeSlot: defaultTaskTimeSlot(),
+    plannedDate,
+    deadline: "",
+  };
+}
 
 export default function MonthlyPlanner({
   fellowId = null,
@@ -19,12 +68,12 @@ export default function MonthlyPlanner({
   const [currentDate, setCurrentDate] = useState(new Date());
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
-  
+
   const [showDayModal, setShowDayModal] = useState(false);
-  const [showAddForm, setShowAddForm] = useState(false);
+  const [showAddModal, setShowAddModal] = useState(false);
   const [selectedDate, setSelectedDate] = useState("");
-  const [newTaskTitle, setNewTaskTitle] = useState("");
-  const [newTaskDesc, setNewTaskDesc] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState(() => createEmptyTaskForm(getISTDateKey()));
 
   const taskEndpoint = fellowId
     ? `/api/fellows/${fellowId}/tasks`
@@ -46,13 +95,13 @@ export default function MonthlyPlanner({
     setLoading(true);
     try {
       const year = currentDate.getFullYear();
-      const month = String(currentDate.getMonth() + 1).padStart(2, '0');
+      const month = String(currentDate.getMonth() + 1).padStart(2, "0");
       const res = await fetch(`${taskEndpoint}?month=${year}-${month}`, {
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();
       if (data.success) {
-        setTasks(data.data);
+        setTasks(data.data || []);
       }
     } catch (err) {
       console.error(err);
@@ -62,123 +111,175 @@ export default function MonthlyPlanner({
   };
 
   useEffect(() => {
-    if (taskEndpoint && token) {
+    if (!taskEndpoint) {
+      setLoading(false);
+      return;
+    }
+    if (token) {
       fetchTasks();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [taskEndpoint, currentDate, token]);
 
-  const handlePrevMonth = () => {
-    setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1));
+  const moveMonth = (offset) => {
+    setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + offset, 1));
   };
 
-  const handleNextMonth = () => {
-    setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1));
-  };
-
-  const getDaysInMonth = (year, month) => {
-    return new Date(year, month + 1, 0).getDate();
-  };
-
-  const getFirstDayOfMonth = (year, month) => {
-    return new Date(year, month, 1).getDay();
-  };
+  const goToToday = () => setCurrentDate(new Date());
 
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
-  const daysInMonth = getDaysInMonth(year, month);
-  const firstDay = getFirstDayOfMonth(year, month);
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const firstDay = new Date(year, month, 1).getDay();
+  const todayKey = toDateKey(new Date());
 
-  const days = [];
-  for (let i = 0; i < firstDay; i++) {
-    days.push(null);
-  }
-  for (let i = 1; i <= daysInMonth; i++) {
-    days.push(new Date(year, month, i));
-  }
+  const days = useMemo(() => {
+    const result = [];
+    for (let i = 0; i < firstDay; i += 1) result.push(null);
+    for (let i = 1; i <= daysInMonth; i += 1) result.push(new Date(year, month, i));
+    return result;
+  }, [firstDay, daysInMonth, year, month]);
+
+  const tasksByDay = useMemo(() => {
+    const map = new Map();
+    tasks.forEach((task) => {
+      if (!task.plannedDate) return;
+      const parsed = new Date(task.plannedDate);
+      if (Number.isNaN(parsed.getTime())) return;
+      const key = toDateKey(parsed);
+      const bucket = map.get(key);
+      if (bucket) bucket.push(task);
+      else map.set(key, [task]);
+    });
+    return map;
+  }, [tasks]);
+
+  const summary = useMemo(() => {
+    const now = new Date();
+    let completed = 0;
+    let cancelled = 0;
+    let overdue = 0;
+    tasks.forEach((task) => {
+      if (task.status === "Completed") completed += 1;
+      else if (task.status === "Cancelled") cancelled += 1;
+      else if (task.deadline && new Date(task.deadline) < now) overdue += 1;
+    });
+    return {
+      total: tasks.length,
+      completed,
+      pending: tasks.length - completed - cancelled,
+      overdue,
+    };
+  }, [tasks]);
+
+  const selectedDayTasks = tasksByDay.get(selectedDate) || [];
 
   const handleDayClick = (date) => {
     if (!date) return;
-    const yyyy = date.getFullYear();
-    const mm = String(date.getMonth() + 1).padStart(2, '0');
-    const dd = String(date.getDate()).padStart(2, '0');
-    setSelectedDate(`${yyyy}-${mm}-${dd}`);
+    const key = toDateKey(date);
+    setSelectedDate(key);
+    setForm(createEmptyTaskForm(key));
     setShowDayModal(true);
-    setShowAddForm(false);
+    setShowAddModal(false);
   };
 
-  const handleAddTask = async (e) => {
-    e.preventDefault();
-    if (!taskEndpoint || !canEdit) return;
+  const handleAddTask = async (event) => {
+    event.preventDefault();
+    if (!taskEndpoint || !canEdit || saving) return;
+    const titleError = validateTaskTitle(form.title, { required: true });
+    if (titleError) {
+      toast.error(titleError);
+      return;
+    }
+    const dateError = validateTaskDeadline(form.plannedDate || selectedDate, form.deadline);
+    if (dateError) {
+      toast.error(dateError);
+      return;
+    }
+
+    setSaving(true);
     try {
       const res = await fetch(taskEndpoint, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          title: newTaskTitle,
-          description: newTaskDesc,
-          plannedDate: selectedDate,
-          isPlanned: true
-        })
+          title: form.title.trim(),
+          description: form.description.trim(),
+          plannedDate: form.plannedDate || selectedDate,
+          deadline: form.deadline || null,
+          priority: form.priority,
+          timeSlot: form.timeSlot,
+          isPlanned: true,
+        }),
       });
       const data = await res.json();
-      if (data.success) {
-        setTasks([...tasks, data.data]);
-        setShowAddForm(false);
-        setNewTaskTitle("");
-        setNewTaskDesc("");
+      if (!res.ok || data.success === false) {
+        throw new Error(data.error || "Failed to add task");
       }
+      setTasks((prev) => [...prev, data.data]);
+      setShowAddModal(false);
+      setShowDayModal(true);
+      setForm(createEmptyTaskForm(selectedDate));
+      toast.success("Task added");
     } catch (err) {
       console.error(err);
+      toast.error(err.message);
+    } finally {
+      setSaving(false);
     }
   };
 
   const toggleTaskStatus = async (taskId, currentStatus) => {
+    if (!canEdit) return;
     const newStatus = currentStatus === "Completed" ? "Pending" : "Completed";
     const completionDate = newStatus === "Completed" ? new Date().toISOString() : null;
-    
+    const previousTasks = tasks;
+
     // Optimistic update
-    setTasks(tasks.map(t => t.id === taskId ? { ...t, status: newStatus, completionDate } : t));
+    setTasks((prev) => prev.map((task) => (task.id === taskId ? { ...task, status: newStatus, completionDate } : task)));
 
     try {
       const res = await fetch(`/api/tasks/${taskId}`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`
+          Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ status: newStatus })
+        body: JSON.stringify({ status: newStatus }),
       });
       const data = await res.json();
-      if (data.success) {
-        setTasks(prevTasks => prevTasks.map(t => t.id === taskId ? { ...t, completionDate: data.data.completionDate } : t));
-      }
-    } catch (e) {
-      console.error(e);
-      // Revert on error
-      setTasks(tasks.map(t => t.id === taskId ? { ...t, status: currentStatus, completionDate: currentStatus === "Completed" ? t.completionDate : null } : t));
+      if (!res.ok) throw new Error(data.error || "Failed to update task");
+      setTasks((prev) =>
+        prev.map((task) =>
+          task.id === taskId ? { ...task, completionDate: data.data?.completionDate ?? completionDate } : task
+        )
+      );
+    } catch (err) {
+      console.error(err);
+      setTasks(previousTasks);
+      toast.error("Could not update task");
     }
   };
 
-  const handleDeleteTask = async (taskId, e) => {
-    e.stopPropagation();
+  const handleDeleteTask = async (task, event) => {
+    event.stopPropagation();
     const confirmed = await confirm({
       title: "Delete Task",
-      message: "Are you sure you want to delete this task?",
+      message: `Delete "${task.title}" permanently? This cannot be undone.`,
       confirmText: "Delete",
       variant: "danger",
     });
     if (!confirmed) return;
     try {
-      const res = await fetch(`/api/tasks/${taskId}`, {
+      const res = await fetch(`/api/tasks/${task.id}`, {
         method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) {
-        setTasks(tasks.filter(t => t.id !== taskId));
+        setTasks((prev) => prev.filter((item) => item.id !== task.id));
         toast.success("Task deleted");
       } else {
         toast.error("Failed to delete task");
@@ -191,214 +292,294 @@ export default function MonthlyPlanner({
 
   const getIsSunday = (dateStr) => {
     if (!dateStr) return false;
-    const [y, m, d] = dateStr.split('-').map(Number);
-    const dateObj = new Date(y, m - 1, d);
-    return dateObj.getDay() === 0;
+    const [y, m, d] = dateStr.split("-").map(Number);
+    return new Date(y, m - 1, d).getDay() === 0;
   };
 
+  const monthLabel = currentDate.toLocaleString("default", { month: "long", year: "numeric" });
+  const words = countTaskTitleWords(form.title);
+  const titleOverLimit = form.title.length > TASK_TITLE_MAX_CHARS || words > TASK_TITLE_MAX_WORDS;
+  const titleError = titleOverLimit ? validateTaskTitle(form.title) : null;
+
   return (
-    <div className="bg-surface-container-lowest rounded-xl p-4 sm:p-6 shadow-ambient border border-outline-variant/10 font-sans">
-      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-6">
-        <h3 className="font-headline font-bold text-xl text-on-surface">{title}</h3>
-        <div className="flex items-center justify-between sm:justify-end gap-2 sm:gap-4">
-          <button onClick={handlePrevMonth} className="p-2 hover:bg-slate-100 rounded-full transition-colors cursor-pointer">
+    <div className="rounded-xl border border-outline-variant/20 bg-surface-container-lowest p-3 font-sans shadow-ambient sm:p-5">
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h3 className="font-headline text-lg font-bold text-on-surface sm:text-xl">{title}</h3>
+          <p className="text-[11px] text-on-surface-variant">Tap a day to view or add planned tasks.</p>
+        </div>
+        <div className="flex items-center justify-between gap-1.5 sm:justify-end sm:gap-2">
+          <button
+            type="button"
+            onClick={() => moveMonth(-1)}
+            aria-label="Previous month"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-on-surface-variant transition-colors hover:bg-surface-container cursor-pointer"
+          >
             <span className="material-symbols-outlined text-[20px]">chevron_left</span>
           </button>
-          <span className="font-bold text-on-surface w-32 text-center">
-            {currentDate.toLocaleString('default', { month: 'long', year: 'numeric' })}
-          </span>
-          <button onClick={handleNextMonth} className="p-2 hover:bg-slate-100 rounded-full transition-colors cursor-pointer">
+          <span className="min-w-[7.5rem] text-center text-sm font-bold text-on-surface">{monthLabel}</span>
+          <button
+            type="button"
+            onClick={() => moveMonth(1)}
+            aria-label="Next month"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-on-surface-variant transition-colors hover:bg-surface-container cursor-pointer"
+          >
             <span className="material-symbols-outlined text-[20px]">chevron_right</span>
+          </button>
+          <button
+            type="button"
+            onClick={goToToday}
+            className="rounded-full bg-surface-container px-2.5 py-1 text-[11px] font-bold text-on-surface-variant transition-colors hover:bg-surface-container-high cursor-pointer"
+          >
+            Today
           </button>
         </div>
       </div>
 
+      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {[
+          { label: "Pending", value: summary.pending, icon: "pending_actions", tone: "text-amber-700 bg-amber-100" },
+          { label: "Completed", value: summary.completed, icon: "task_alt", tone: "text-emerald-700 bg-emerald-100" },
+          { label: "Overdue", value: summary.overdue, icon: "warning", tone: "text-rose-700 bg-rose-100" },
+          { label: "Total", value: summary.total, icon: "checklist", tone: "text-slate-700 bg-slate-100" },
+        ].map((card) => (
+          <div
+            key={card.label}
+            className="flex items-center justify-between gap-2 rounded-lg border border-outline-variant/30 bg-surface-container-low/40 px-2.5 py-2"
+          >
+            <div className="min-w-0">
+              <p className="truncate text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">{card.label}</p>
+              <p className="text-base font-bold leading-tight text-on-surface sm:text-lg">{card.value}</p>
+            </div>
+            <span className={`material-symbols-outlined shrink-0 rounded-lg p-1.5 text-[16px] ${card.tone}`}>{card.icon}</span>
+          </div>
+        ))}
+      </div>
+
       {loading ? (
-        <div className="py-20 text-center">Loading tasks...</div>
+        <div className="py-16 text-center text-sm text-on-surface-variant">Loading tasks...</div>
       ) : (
-        <div>
-        <div className="grid grid-cols-7 gap-px bg-surface-container-high border border-surface-container-high rounded-lg overflow-hidden">
-          {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(day => (
-            <div key={day} className="bg-surface-container-low p-1.5 sm:p-2 text-center text-[10px] sm:text-xs font-bold text-on-surface-variant uppercase tracking-wider">
+        <div className="mt-3 grid grid-cols-7 gap-1 sm:gap-1.5">
+          {WEEKDAYS.map((day) => (
+            <div
+              key={day}
+              className="py-1 text-center text-[11px] font-bold uppercase tracking-wider text-on-surface-variant"
+            >
               {day}
             </div>
           ))}
-          
-          {days.map((date, i) => {
-            if (!date) return <div key={`empty-${i}`} className="bg-surface-container-lowest min-h-[72px] sm:min-h-[120px]"></div>;
-            
-            const dateStr = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-            const dayTasks = tasks.filter(t => {
-              const td = new Date(t.plannedDate);
-              return td.getFullYear() === date.getFullYear() && td.getMonth() === date.getMonth() && td.getDate() === date.getDate();
-            });
+
+          {days.map((date, index) => {
+            if (!date) {
+              return (
+                <div
+                  key={`empty-${index}`}
+                  className="min-h-[64px] rounded-lg border border-transparent sm:min-h-[92px]"
+                />
+              );
+            }
+
+            const dateKey = toDateKey(date);
+            const dayTasks = tasksByDay.get(dateKey) || [];
+            const completedCount = dayTasks.filter((task) => task.status === "Completed").length;
+            const pendingCount = dayTasks.filter(
+              (task) => task.status !== "Completed" && task.status !== "Cancelled"
+            ).length;
+            const isToday = dateKey === todayKey;
             const isSunday = date.getDay() === 0;
-            const bgClass = isSunday ? "bg-slate-50/70" : "bg-surface-container-lowest";
 
             return (
-              <div 
-                key={i} 
+              <button
+                key={dateKey}
+                type="button"
                 onClick={() => handleDayClick(date)}
-                className={`min-h-[72px] sm:min-h-[120px] p-1 sm:p-2 hover:bg-slate-50 cursor-pointer transition-colors relative group flex flex-col ${bgClass}`}
+                aria-label={`Tasks for ${formatDate(dateKey)}`}
+                className={`group flex min-h-[64px] flex-col rounded-lg border p-1 text-left transition-colors sm:min-h-[92px] sm:p-1.5 ${
+                  isToday
+                    ? "border-primary/60 bg-primary/5"
+                    : "border-outline-variant/30 hover:border-outline-variant/60 hover:bg-surface-container-low/60"
+                } ${!isToday && isSunday ? "bg-surface-container-low/40" : ""}`}
               >
-                <div className="flex justify-between items-start mb-0.5 sm:mb-2">
-                  <span className={`text-xs sm:text-sm font-semibold w-6 h-6 sm:w-7 sm:h-7 flex items-center justify-center rounded-full ${
-                    date.toDateString() === new Date().toDateString() ? 'bg-primary text-white' : 'text-on-surface'
-                  }`}>
+                <span className="flex w-full items-center justify-between gap-1">
+                  <span
+                    className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${
+                      isToday ? "bg-primary text-white" : "text-on-surface"
+                    }`}
+                  >
                     {date.getDate()}
                   </span>
                   {canEdit && !isSunday && (
-                    <button className="hidden sm:flex opacity-0 group-hover:opacity-100 text-primary hover:bg-primary/10 rounded-full w-6 h-6 items-center justify-center transition-all">
-                      <span className="material-symbols-outlined text-[16px]">add</span>
-                    </button>
+                    <span className="material-symbols-outlined hidden text-[14px] text-primary/70 group-hover:text-primary sm:inline">
+                      add
+                    </span>
                   )}
-                </div>
-                
-                <div className="flex-1 flex flex-col justify-center items-center h-full pb-1 sm:pb-2 mt-0.5 sm:mt-2 w-full">
-                  {dayTasks.length > 0 ? (() => {
-                    const completedCount = dayTasks.filter(t => t.status === "Completed").length;
-                    const pendingCount = dayTasks.length - completedCount;
-                    return (
-                      <>
-                        <div className="hidden sm:flex flex-col gap-1 w-full text-[11px] font-bold text-center">
-                          {pendingCount > 0 && (
-                            <div className="bg-rose-50 text-rose-700 border border-rose-100 dark:bg-rose-950/20 dark:text-rose-400 dark:border-rose-900/30 px-1.5 py-0.5 rounded-md">
-                              {pendingCount} Pending
-                            </div>
-                          )}
-                          {completedCount > 0 && (
-                            <div className="bg-emerald-50 text-emerald-700 border border-emerald-100 dark:bg-emerald-950/20 dark:text-emerald-400 dark:border-emerald-900/30 px-1.5 py-0.5 rounded-md">
-                              {completedCount} Completed
-                            </div>
-                          )}
-                        </div>
-                        <div className="sm:hidden flex flex-col items-center gap-0.5 text-[9px] font-bold">
-                          {pendingCount > 0 && <span className="text-rose-600">{pendingCount}P</span>}
-                          {completedCount > 0 && <span className="text-emerald-600">{completedCount}C</span>}
-                        </div>
-                      </>
-                    );
-                  })() : isSunday ? (
-                    <div className="hidden sm:block text-[9px] uppercase font-bold tracking-widest text-slate-400 text-center px-1">
-                      Weekend
-                    </div>
-                  ) : (
-                    <div className="hidden sm:block text-[10px] uppercase font-bold tracking-widest text-slate-400 text-center px-1">
-                      No task added
-                    </div>
-                  )}
-                </div>
-              </div>
+                </span>
+
+                <span className="mt-1 flex flex-1 flex-col items-stretch justify-start gap-0.5">
+                  {dayTasks.length > 0 ? (
+                    <>
+                      {pendingCount > 0 && (
+                        <span className="hidden rounded-md border border-rose-100 bg-rose-50 px-1 py-0.5 text-center text-[11px] font-bold text-rose-700 sm:block dark:border-rose-900/30 dark:bg-rose-950/20 dark:text-rose-300">
+                          {pendingCount} Pending
+                        </span>
+                      )}
+                      {completedCount > 0 && (
+                        <span className="hidden rounded-md border border-emerald-100 bg-emerald-50 px-1 py-0.5 text-center text-[11px] font-bold text-emerald-700 sm:block dark:border-emerald-900/30 dark:bg-emerald-950/20 dark:text-emerald-300">
+                          {completedCount} Completed
+                        </span>
+                      )}
+                      <span className="flex items-center justify-center gap-1 text-[11px] font-bold sm:hidden">
+                        {pendingCount > 0 && <span className="text-rose-600">{pendingCount}P</span>}
+                        {completedCount > 0 && <span className="text-emerald-600">{completedCount}C</span>}
+                      </span>
+                    </>
+                  ) : isSunday ? (
+                    <span className="hidden text-[11px] font-medium text-on-surface-variant/70 sm:block">Weekend</span>
+                  ) : null}
+                </span>
+              </button>
             );
           })}
-        </div>
         </div>
       )}
 
       {showDayModal && (
-        <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-md w-full p-4 sm:p-6 shadow-2xl space-y-6 max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center">
-              <h3 className="text-lg font-bold text-on-surface">Tasks for {formatDate(selectedDate)}</h3>
-              <button onClick={() => setShowDayModal(false)} className="text-slate-400 hover:text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-full p-2 transition-colors cursor-pointer">
-                <span className="material-symbols-outlined text-[16px] leading-none">close</span>
-              </button>
-            </div>
-            
-            <div className="space-y-2 max-h-[40vh] overflow-y-auto pr-2 no-scrollbar">
-              {tasks.filter(t => {
-                const td = new Date(t.plannedDate);
-                const sd = new Date(selectedDate);
-                return td.getFullYear() === sd.getFullYear() && td.getMonth() === sd.getMonth() && td.getDate() === sd.getDate();
-              }).map(task => (
-                <div key={task.id} className="p-3 bg-surface-container rounded-lg border border-slate-200 flex justify-between items-center group/taskitem">
-                  <div className="flex items-center gap-3 flex-1">
+        <Modal
+          title={`Tasks for ${formatDate(selectedDate)}`}
+          subtitle={`${selectedDayTasks.length} task${selectedDayTasks.length === 1 ? "" : "s"} planned`}
+          icon={<span className="material-symbols-outlined text-[20px]">calendar_month</span>}
+          size="md"
+          onClose={() => setShowDayModal(false)}
+          footer={
+            !canEdit ? (
+              <p className="text-center text-xs font-semibold text-on-surface-variant">
+                You can view this planner but cannot change its tasks.
+              </p>
+            ) : getIsSunday(selectedDate) ? (
+              <p className="text-center text-xs font-semibold text-on-surface-variant">
+                Task addition is disabled on Sunday (weekend/holiday).
+              </p>
+            ) : (
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowDayModal(false);
+                    setShowAddModal(true);
+                  }}
+                  className={PRIMARY_BTN}
+                >
+                  <span className="material-symbols-outlined text-[18px]">add</span> Add Task
+                </button>
+              </div>
+            )
+          }
+        >
+          <div className="space-y-2">
+            {selectedDayTasks.length === 0 ? (
+              <p className="py-4 text-center text-sm text-on-surface-variant">No tasks planned for this day.</p>
+            ) : (
+              selectedDayTasks.map((task) => {
+                const slot = normalizeTaskTimeSlot(task.timeSlot);
+                return (
+                  <div
+                    key={task.id}
+                    className="group/taskitem flex items-start gap-2.5 rounded-lg border border-outline-variant/40 bg-surface-container-low/50 p-2.5"
+                  >
                     <input
                       type="checkbox"
                       checked={task.status === "Completed"}
                       onChange={() => toggleTaskStatus(task.id, task.status)}
                       disabled={!canEdit}
-                      className="w-4 h-4 rounded text-primary focus:ring-primary cursor-pointer border-slate-300 disabled:cursor-not-allowed"
+                      aria-label={`Mark ${task.title} as ${task.status === "Completed" ? "pending" : "completed"}`}
+                      className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-outline-variant text-primary focus:ring-primary disabled:cursor-not-allowed"
                     />
-                    <div>
-                      <div className={`text-sm font-semibold ${task.status === "Completed" ? 'line-through text-slate-400 font-normal' : 'text-on-surface font-semibold'}`}>{task.title}</div>
-                      {task.status === "Completed" && task.completionDate && (
-                        <div className="text-[10px] text-emerald-600 font-medium mt-0.5">
-                          Completed on {formatDate(task.completionDate)}
-                        </div>
+                    <div className="min-w-0 flex-1">
+                      <p
+                        className={`text-sm font-semibold break-words ${
+                          task.status === "Completed"
+                            ? "font-normal text-on-surface-variant line-through"
+                            : "text-on-surface"
+                        }`}
+                      >
+                        {task.title}
+                      </p>
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                        <span className={`rounded px-1.5 py-0.5 text-[11px] font-bold uppercase ${PRIORITY_CLASS[task.priority] || PRIORITY_CLASS.Medium}`}>
+                          {task.priority || "Medium"}
+                        </span>
+                        <span className={`rounded px-1.5 py-0.5 text-[11px] font-bold uppercase ${TASK_TIME_SLOT_CLASSES[slot]}`}>
+                          {TASK_TIME_SLOT_LABELS[slot]}
+                        </span>
+                      </div>
+                      {task.description && (
+                        <p className="mt-1 text-xs text-on-surface-variant">{task.description}</p>
                       )}
-                      {task.description && <div className="text-xs text-slate-500 mt-1">{task.description}</div>}
+                      {task.status === "Completed" && task.completionDate && (
+                        <p className="mt-1 text-[11px] font-medium text-emerald-600">
+                          Completed on {formatDate(task.completionDate)}
+                        </p>
+                      )}
                     </div>
+                    {canEdit && canDelete(task) && (
+                      <button
+                        type="button"
+                        onClick={(event) => handleDeleteTask(task, event)}
+                        title="Delete Task"
+                        aria-label={`Delete ${task.title}`}
+                        className="flex shrink-0 cursor-pointer p-1 text-rose-400 transition-colors hover:text-rose-600"
+                      >
+                        <span className="material-symbols-outlined text-[18px] leading-none">delete</span>
+                      </button>
+                    )}
                   </div>
-                  {canEdit && canDelete(task) && (
-                    <button
-                      onClick={(e) => handleDeleteTask(task.id, e)}
-                      className="text-red-400 hover:text-red-600 p-1 opacity-100 sm:opacity-0 sm:group-hover/taskitem:opacity-100 transition-opacity cursor-pointer flex shrink-0"
-                      title="Delete Task"
-                    >
-                      <span className="material-symbols-outlined text-[18px] leading-none">delete</span>
-                    </button>
-                  )}
-                </div>
-              ))}
-              {tasks.filter(t => {
-                const td = new Date(t.plannedDate);
-                const sd = new Date(selectedDate);
-                return td.getFullYear() === sd.getFullYear() && td.getMonth() === sd.getMonth() && td.getDate() === sd.getDate();
-              }).length === 0 && (
-                <p className="text-sm text-slate-500 text-center py-4">No tasks planned for this day.</p>
-              )}
-            </div>
-
-            {!canEdit ? (
-              <div className="bg-slate-50 border border-slate-200 text-slate-500 rounded-lg p-4 text-center text-sm font-semibold">
-                You can view this planner but cannot change its tasks.
-              </div>
-            ) : getIsSunday(selectedDate) ? (
-              <div className="bg-slate-50 border border-slate-200 text-slate-500 rounded-lg p-4 text-center text-sm font-semibold">
-                Task addition is disabled on Sunday (Weekend/Holiday).
-              </div>
-            ) : !showAddForm ? (
-              <button 
-                onClick={() => setShowAddForm(true)} 
-                className="w-full py-3 border-2 border-dashed border-slate-300 rounded-lg text-sm font-bold text-slate-500 hover:text-primary hover:border-primary hover:bg-primary/5 transition-colors cursor-pointer flex items-center justify-center gap-2"
-              >
-                <span className="material-symbols-outlined text-[20px]">add</span> Add New Task
-              </button>
-            ) : (
-              <form onSubmit={handleAddTask} className="space-y-4 bg-slate-50 p-4 rounded-xl border border-slate-100">
-                <h4 className="font-semibold text-sm text-slate-700">Create New Task</h4>
-                <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Task Title</label>
-                  <input
-                    type="text"
-                    required
-                    value={newTaskTitle}
-                    onChange={e => setNewTaskTitle(e.target.value)}
-                    className="px-4 py-2 border rounded-lg focus:outline-none focus:border-primary text-sm bg-white"
-                  />
-                </div>
-                <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Description (Optional)</label>
-                  <textarea
-                    value={newTaskDesc}
-                    onChange={e => setNewTaskDesc(e.target.value)}
-                    className="px-4 py-2 border rounded-lg focus:outline-none focus:border-primary text-sm bg-white"
-                    rows="2"
-                  ></textarea>
-                </div>
-                <div className="flex justify-end gap-3 pt-2">
-                  <button type="button" onClick={() => setShowAddForm(false)} className="px-4 py-2 text-sm font-medium rounded-full border hover:bg-slate-200 cursor-pointer transition-colors">
-                    Cancel
-                  </button>
-                  <button type="submit" className="px-4 py-2 text-sm font-medium rounded-full bg-primary text-white cursor-pointer hover:bg-primary-container shadow-md shadow-primary/20 transition-all">
-                    Save Task
-                  </button>
-                </div>
-              </form>
+                );
+              })
             )}
           </div>
-        </div>
+        </Modal>
+      )}
+
+      {showAddModal && (
+        <Modal
+          title="Add Task"
+          subtitle={form.plannedDate ? `Planned for ${formatDate(form.plannedDate)}` : undefined}
+          icon={<span className="material-symbols-outlined text-[20px]">add_task</span>}
+          size="md"
+          onClose={() => {
+            if (!saving) {
+              setShowAddModal(false);
+              setShowDayModal(true);
+            }
+          }}
+          footer={
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowAddModal(false);
+                  setShowDayModal(true);
+                }}
+                disabled={saving}
+                className={SECONDARY_BTN}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                form="planner-task-form"
+                disabled={saving || titleOverLimit || Boolean(titleError)}
+                className={PRIMARY_BTN}
+              >
+                {saving ? "Saving..." : "Save Task"}
+              </button>
+            </div>
+          }
+        >
+          <form id="planner-task-form" onSubmit={handleAddTask} className="space-y-3">
+            <TaskFormFields form={form} setForm={setForm} titleLabel="Task Title" />
+          </form>
+        </Modal>
       )}
     </div>
   );

@@ -3,12 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/lib/useAuth";
 import { useToast } from "@/context/ToastContext";
+import { useConfirm } from "@/context/ConfirmContext";
 import ResilienceSurveyForm from "@/components/ResilienceSurveyForm";
 import { buildKyrProfilePrefill, KYR_PROFILE_QUESTION_IDS } from "@/lib/kyrFormSchema";
 import DateInput from "@/components/ui/DateInput";
 import Avatar from "@/components/ui/Avatar";
 import SelfieCaptureModal from "@/components/attendance/SelfieCaptureModal";
 import BeneficiaryDocumentsFields from "@/components/documents/BeneficiaryDocumentsFields";
+import Modal from "@/components/ui/Modal";
+import SearchableSelect from "@/components/ui/SearchableSelect";
 import useBodyScrollLock from "@/lib/useBodyScrollLock";
 import { INDIA_STATES, getDistrictsForState, withCurrentOption } from "@/lib/indiaLocations";
 import { PRIMARY_INCOME_CATEGORIES, DEFAULT_PRIMARY_INCOME } from "@/lib/incomeCategories";
@@ -46,6 +49,7 @@ export const emptyAddForm = {
   block: "",
   ward: "",
   village: "",
+  pincode: "",
   landmark: "",
   primaryIncomeType: DEFAULT_PRIMARY_INCOME,
   primaryIncomeOther: "",
@@ -79,6 +83,7 @@ export default function AddBeneficiaryModal({
   const { token, can } = useAuth();
   const heading = title || (studentId ? "Add Parents Details" : "Add New Participant");
   const toast = useToast();
+  const confirm = useConfirm();
   const canUploadPhoto = can("participants", "WRITE");
 
   // Keep the page behind the modal from scrolling while it is open.
@@ -154,12 +159,17 @@ export default function AddBeneficiaryModal({
     };
   }, [token, allPrograms]);
 
-  const farmPrograms = livelihoodPrograms.filter((p) => p.category === "FARM");
-  const nonFarmPrograms = livelihoodPrograms.filter((p) => p.category === "NON_FARM");
-  const mixedPrograms = livelihoodPrograms.filter((p) => p.category === "MIXED");
-
   const stateOptions = withCurrentOption(INDIA_STATES.map((state) => state.name), form.state);
   const districtOptions = withCurrentOption(getDistrictsForState(form.state), form.district);
+  const stateSelectOptions = stateOptions.map((state) => ({ value: state, label: state }));
+  const districtSelectOptions = districtOptions.map((district) => ({
+    value: district,
+    label: district,
+  }));
+  const programSelectOptions = livelihoodPrograms.map((program) => ({
+    value: program.id,
+    label: program.name,
+  }));
   const parsedMonthlyIncome = parseFloat(form.monthlyIncome);
   const annualIncome = Number.isFinite(parsedMonthlyIncome) ? parsedMonthlyIncome * 12 : "";
 
@@ -244,6 +254,10 @@ export default function AddBeneficiaryModal({
       if (otherIncomeError) validationErrors.primaryIncomeOther = otherIncomeError;
     }
 
+    if (form.pincode && !/^\d{6}$/.test(form.pincode)) {
+      validationErrors.pincode = "Pincode must be exactly 6 digits";
+    }
+
     const validators = [
       ["mobNumber", validateMobile(form.mobNumber, { required: true })],
       ["emergencyContact", validateMobile(form.emergencyContact, { required: true })],
@@ -297,7 +311,7 @@ export default function AddBeneficiaryModal({
       const enrolmentId = `BEN-${randomNum}-${randomLetter}`;
 
       const composedAddress =
-        [form.village, form.landmark, form.ward, form.block, form.district, form.state]
+        [form.village, form.landmark, form.ward, form.block, form.district, form.state, form.pincode]
           .map((value) => (value || "").trim())
           .filter(Boolean)
           .join(", ") || null;
@@ -448,35 +462,57 @@ export default function AddBeneficiaryModal({
   const inputClass =
     "w-full px-4 py-2 border rounded-full focus:outline-none focus:ring-2 focus:ring-primary border-outline-variant bg-transparent text-on-surface text-base sm:text-sm";
   const fieldClass = (key) => `${inputClass}${errors[key] ? " ring-1 ring-error" : ""}`;
+  const selectClass = (key) => `${fieldClass(key)} pr-9`;
   const fieldError = (key) =>
     errors[key] ? (
       <p data-add-error className="text-[11px] font-semibold text-error">{errors[key]}</p>
     ) : null;
   const labelClass = "text-xs font-semibold text-on-surface-variant uppercase tracking-wider";
 
-  return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4 animate-fade-in">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-3xl w-full p-4 sm:p-6 shadow-2xl space-y-6 font-sans border border-outline-variant/10 text-on-surface max-h-[90vh] overflow-y-auto">
-        <div className="flex justify-between items-center border-b border-surface-container pb-4">
-          <div>
-            <h3 className="text-xl font-bold">{heading}</h3>
-            <p className="text-xs text-on-surface-variant mt-1">
-              {step === "details"
-                ? studentId
-                  ? "Step 1 of 2 — Basic details, documents and program assignment for the parent/guardian."
-                  : "Step 1 of 2 — Basic details, documents and program assignment."
-                : "Step 2 of 2 — Fill the KYR form for this household."}
-            </p>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors cursor-pointer"
-          >
-            <span className="material-symbols-outlined">close</span>
-          </button>
-        </div>
+  const stepSubtitle =
+    step === "details"
+      ? studentId
+        ? "Step 1 of 2 — Basic details, documents and program assignment for the parent/guardian."
+        : "Step 1 of 2 — Basic details, documents and program assignment."
+      : "Step 2 of 2 — Fill the KYR form for this household.";
 
-        <div className="flex items-center gap-3 text-xs font-bold uppercase tracking-wider">
+  return (
+    <>
+      <Modal
+        title={heading}
+        subtitle={stepSubtitle}
+        onClose={onClose}
+        size="lg"
+        footer={
+          step === "details" ? (
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 sm:gap-3">
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-full sm:w-auto px-4 py-2 rounded-full border border-outline-variant hover:bg-surface-container transition-colors font-medium cursor-pointer bg-transparent"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleCreateWithoutKyr}
+                className="w-full sm:w-auto px-4 py-2 rounded-full border border-primary/30 text-primary hover:bg-primary/10 transition-colors font-semibold cursor-pointer flex items-center justify-center gap-2 bg-transparent"
+              >
+                Save &amp; Fill KYR Later
+              </button>
+              <button
+                type="submit"
+                form="add-beneficiary-form"
+                className="w-full sm:w-auto px-4 py-2 rounded-full bg-primary text-white hover:bg-primary/95 shadow-glow transition-all font-semibold cursor-pointer flex items-center justify-center gap-2"
+              >
+                Next: KYR Form
+                <span className="material-symbols-outlined text-sm">arrow_forward</span>
+              </button>
+            </div>
+          ) : null
+        }
+      >
+        <div className="flex items-center gap-3 text-xs font-bold uppercase tracking-wider mb-4">
           <span className={step === "details" ? "text-primary" : "text-on-surface-variant"}>
             1. Basic Details
           </span>
@@ -487,7 +523,7 @@ export default function AddBeneficiaryModal({
         </div>
 
         {step === "details" && (
-          <form onSubmit={handleNext} noValidate className="space-y-4 text-sm">
+          <form id="add-beneficiary-form" onSubmit={handleNext} noValidate className="space-y-4 text-sm">
             <p className="text-[11px] font-semibold text-on-surface-variant">
               Basic details are required. Identity proofs and bank details are optional — select
               <span className="font-bold"> Yes</span> only for the documents the participant has.
@@ -532,7 +568,15 @@ export default function AddBeneficiaryModal({
                     {photoFile && (
                       <button
                         type="button"
-                        onClick={() => setSelectedPhoto(null)}
+                        onClick={async () => {
+                          const confirmed = await confirm({
+                            title: "Remove Photo",
+                            message: "Remove the selected participant photo?",
+                            confirmText: "Remove",
+                            variant: "danger",
+                          });
+                          if (confirmed) setSelectedPhoto(null);
+                        }}
                         disabled={uploadingPhoto}
                         className="inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/20 transition-colors cursor-pointer disabled:opacity-60"
                       >
@@ -587,7 +631,7 @@ export default function AddBeneficiaryModal({
                 <label className={labelClass}><RequiredLabel>Gender</RequiredLabel></label>
                 <select
                   required
-                  className={fieldClass("gender")}
+                  className={selectClass("gender")}
                   value={form.gender}
                   onChange={(e) => updateField("gender", e.target.value)}
                 >
@@ -643,6 +687,7 @@ export default function AddBeneficiaryModal({
                   type="text"
                   required
                   placeholder="e.g. General, SC, ST"
+                  maxLength={40}
                   className={fieldClass("caste")}
                   value={form.caste}
                   onChange={(e) => updateField("caste", e.target.value)}
@@ -656,6 +701,7 @@ export default function AddBeneficiaryModal({
                   type="text"
                   required
                   placeholder="e.g. Islam, Hinduism"
+                  maxLength={40}
                   className={fieldClass("religion")}
                   value={form.religion}
                   onChange={(e) => updateField("religion", e.target.value)}
@@ -665,12 +711,9 @@ export default function AddBeneficiaryModal({
 
               <div className="flex flex-col gap-1.5">
                 <label className={labelClass}><RequiredLabel>State</RequiredLabel></label>
-                <select
-                  required
-                  className={fieldClass("state")}
+                <SearchableSelect
                   value={form.state}
-                  onChange={(e) => {
-                    const state = e.target.value;
+                  onChange={(state) => {
                     setForm((prev) => ({ ...prev, state, district: "" }));
                     setErrors((prev) => {
                       if (!prev.state && !prev.district) return prev;
@@ -680,29 +723,28 @@ export default function AddBeneficiaryModal({
                       return next;
                     });
                   }}
-                >
-                  <option value="">— Select State —</option>
-                  {stateOptions.map((state) => (
-                    <option key={state} value={state}>{state}</option>
-                  ))}
-                </select>
+                  options={stateSelectOptions}
+                  placeholder="— Select State —"
+                  searchPlaceholder="Search states..."
+                  className="w-full"
+                  buttonClassName={`rounded-full py-2 ${errors.state ? "border-error" : ""}`}
+                />
                 {fieldError("state")}
               </div>
 
               <div className="flex flex-col gap-1.5">
                 <label className={labelClass}><RequiredLabel>District</RequiredLabel></label>
-                <select
-                  required
-                  className={fieldClass("district")}
+                <SearchableSelect
                   value={form.district}
+                  onChange={(district) => updateField("district", district)}
+                  options={districtSelectOptions}
+                  placeholder={form.state ? "— Select District —" : "Select state first"}
+                  searchPlaceholder="Search districts..."
+                  emptyText="No districts found"
                   disabled={!form.state}
-                  onChange={(e) => updateField("district", e.target.value)}
-                >
-                  <option value="">{form.state ? "— Select District —" : "Select state first"}</option>
-                  {districtOptions.map((district) => (
-                    <option key={district} value={district}>{district}</option>
-                  ))}
-                </select>
+                  className="w-full"
+                  buttonClassName={`rounded-full py-2 ${errors.district ? "border-error" : ""}`}
+                />
                 {fieldError("district")}
               </div>
 
@@ -712,6 +754,7 @@ export default function AddBeneficiaryModal({
                   type="text"
                   required
                   placeholder="e.g. Kalgachia"
+                  maxLength={60}
                   className={fieldClass("block")}
                   value={form.block}
                   onChange={(e) => updateField("block", e.target.value)}
@@ -725,11 +768,31 @@ export default function AddBeneficiaryModal({
                   type="text"
                   required
                   placeholder="e.g. Ward 2"
+                  maxLength={40}
                   className={fieldClass("ward")}
                   value={form.ward}
                   onChange={(e) => updateField("ward", e.target.value)}
                 />
                 {fieldError("ward")}
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className={labelClass}>Pincode</label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  pattern="[0-9]{6}"
+                  title="Pincode must be exactly 6 digits."
+                  placeholder="e.g. 781319"
+                  className={fieldClass("pincode")}
+                  value={form.pincode}
+                  onChange={(e) =>
+                    updateField("pincode", e.target.value.replace(/\D/g, "").slice(0, 6))
+                  }
+                />
+                {fieldError("pincode")}
+                <span className="text-[11px] text-on-surface-variant">6 digits (optional)</span>
               </div>
 
               <div className="flex flex-col gap-1.5 sm:col-span-2">
@@ -738,6 +801,7 @@ export default function AddBeneficiaryModal({
                   type="text"
                   required
                   placeholder="e.g. Bartari"
+                  maxLength={80}
                   className={fieldClass("village")}
                   value={form.village}
                   onChange={(e) => updateField("village", e.target.value)}
@@ -751,6 +815,7 @@ export default function AddBeneficiaryModal({
                   type="text"
                   required
                   placeholder="e.g. Near Kalgachia College"
+                  maxLength={120}
                   className={fieldClass("landmark")}
                   value={form.landmark}
                   onChange={(e) => updateField("landmark", e.target.value)}
@@ -762,7 +827,7 @@ export default function AddBeneficiaryModal({
                 <label className={labelClass}><RequiredLabel>Primary Income Category</RequiredLabel></label>
                 <select
                   required
-                  className={fieldClass("primaryIncomeType")}
+                  className={selectClass("primaryIncomeType")}
                   value={form.primaryIncomeType}
                   onChange={(e) => updateField("primaryIncomeType", e.target.value)}
                 >
@@ -780,6 +845,7 @@ export default function AddBeneficiaryModal({
                     type="text"
                     required
                     placeholder="e.g. Fishing, Pension"
+                    maxLength={60}
                     className={fieldClass("primaryIncomeOther")}
                     value={form.primaryIncomeOther}
                     onChange={(e) => updateField("primaryIncomeOther", e.target.value)}
@@ -792,7 +858,7 @@ export default function AddBeneficiaryModal({
                 <label className={labelClass}><RequiredLabel>Socio-Economic Tier</RequiredLabel></label>
                 <select
                   required
-                  className={fieldClass("tier")}
+                  className={selectClass("tier")}
                   value={form.tier}
                   onChange={(e) => updateField("tier", e.target.value)}
                 >
@@ -922,35 +988,16 @@ export default function AddBeneficiaryModal({
 
             <div className="pt-2">
               <label className={labelClass}><RequiredLabel>Livelihood Program</RequiredLabel></label>
-              <select
-                required
-                className={`${fieldClass("programId")} w-full mt-1.5`}
+              <SearchableSelect
                 value={form.programId}
-                onChange={(e) => updateField("programId", e.target.value)}
-              >
-                <option value="">— Select a program —</option>
-                {farmPrograms.length > 0 && (
-                  <optgroup label="Farm Programs">
-                    {farmPrograms.map((program) => (
-                      <option key={program.id} value={program.id}>{program.name}</option>
-                    ))}
-                  </optgroup>
-                )}
-                {nonFarmPrograms.length > 0 && (
-                  <optgroup label="Non-Farm Programs">
-                    {nonFarmPrograms.map((program) => (
-                      <option key={program.id} value={program.id}>{program.name}</option>
-                    ))}
-                  </optgroup>
-                )}
-                {mixedPrograms.length > 0 && (
-                  <optgroup label="Integrated Programs">
-                    {mixedPrograms.map((program) => (
-                      <option key={program.id} value={program.id}>{program.name}</option>
-                    ))}
-                  </optgroup>
-                )}
-              </select>
+                onChange={(programId) => updateField("programId", programId)}
+                options={programSelectOptions}
+                placeholder="— Select a program —"
+                searchPlaceholder="Search programs..."
+                emptyText="No programs found"
+                className="w-full mt-1.5"
+                buttonClassName={`rounded-full py-2 ${errors.programId ? "border-error" : ""}`}
+              />
               {errors.programId && (
                 <p data-add-error className="text-[11px] font-semibold text-error mt-1">{errors.programId}</p>
               )}
@@ -959,29 +1006,6 @@ export default function AddBeneficiaryModal({
               </p>
             </div>
 
-            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-4 border-t border-surface-container mt-6">
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-4 py-2 rounded-full border border-outline-variant hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors font-medium cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleCreateWithoutKyr}
-                className="px-4 py-2 rounded-full border border-primary/30 text-primary hover:bg-primary/10 transition-colors font-semibold cursor-pointer flex items-center justify-center gap-2"
-              >
-                Save &amp; Fill KYR Later
-              </button>
-              <button
-                type="submit"
-                className="px-4 py-2 rounded-full bg-primary text-white hover:bg-primary/95 shadow-glow transition-all font-semibold cursor-pointer flex items-center justify-center gap-2"
-              >
-                Next: KYR Form
-                <span className="material-symbols-outlined text-sm">arrow_forward</span>
-              </button>
-            </div>
           </form>
         )}
 
@@ -994,7 +1018,7 @@ export default function AddBeneficiaryModal({
             onSubmit={(surveyPayload) => createBeneficiary(surveyPayload)}
           />
         )}
-      </div>
+      </Modal>
 
       <SelfieCaptureModal
         open={showCamera}
@@ -1008,6 +1032,6 @@ export default function AddBeneficiaryModal({
         onClose={() => setShowCamera(false)}
         onUse={handleCameraPhoto}
       />
-    </div>
+    </>
   );
 }

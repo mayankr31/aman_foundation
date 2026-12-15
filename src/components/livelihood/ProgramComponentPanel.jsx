@@ -69,18 +69,18 @@ export default function ProgramComponentPanel({
 
   return (
     <div className="bg-surface-container-lowest rounded-lg shadow-ambient border border-outline-variant/10 overflow-hidden">
-      <div className="p-6 border-b border-outline-variant/10 flex flex-wrap items-start justify-between gap-3">
+      <div className="p-4 sm:p-5 border-b border-outline-variant/10 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-lg font-bold text-on-surface flex items-center gap-2">
+          <h3 className="text-base font-bold text-on-surface flex items-center gap-2">
             <span className="material-symbols-outlined text-primary">{config?.icon || "category"}</span>
             {config?.label || component.typeKey}
           </h3>
-          <p className="text-xs text-on-surface-variant mt-1">
+          <p className="text-[11px] text-on-surface-variant mt-0.5">
             {assignments.length} enrolled
             {component.target ? ` · Target ${component.target} ${config?.programTargetUnit || "units"}` : ""}
           </p>
         </div>
-        <span className="px-2.5 py-0.5 rounded text-[9px] uppercase tracking-wider font-bold bg-surface-container-high text-on-surface-variant">
+        <span className="px-2.5 py-0.5 rounded text-[10px] uppercase tracking-wider font-bold bg-surface-container-high text-on-surface-variant">
           {config?.category === "FARM" ? "Farm" : "Non-Farm"}
         </span>
       </div>
@@ -97,7 +97,7 @@ export default function ProgramComponentPanel({
 
             return (
               <div key={kpi.key} className="bg-surface-container-low rounded-lg p-4 border border-outline-variant/10">
-                <span className="font-label text-[10px] uppercase tracking-[0.05em] text-on-surface-variant mb-2 block font-bold">
+                <span className="font-label text-[11px] uppercase tracking-[0.05em] text-on-surface-variant mb-2 block font-bold">
                   {kpi.label}
                 </span>
                 <span className="text-xl font-bold text-on-surface">{display}</span>
@@ -127,7 +127,7 @@ export default function ProgramComponentPanel({
           <tbody>
             {assignments.length === 0 ? (
               <tr>
-                <td colSpan={columnCount} className="px-6 py-12 text-center text-sm text-slate-400 italic">
+                <td colSpan={columnCount} className="px-6 py-12 text-center text-sm text-on-surface-variant italic">
                   No participants enrolled in this activity yet.
                 </td>
               </tr>
@@ -142,7 +142,7 @@ export default function ProgramComponentPanel({
                       data-list-item-key={assign.id}
                       className={`hover:bg-surface-container-low transition-colors ${idx % 2 === 0 ? "bg-white dark:bg-slate-900" : "bg-surface-container-lowest"}`}
                     >
-                      <td data-label="#" className="px-4 py-3 font-mono text-xs text-slate-400">{rowNumber}</td>
+                      <td data-label="#" className="px-4 py-3 font-mono text-xs text-on-surface-variant">{rowNumber}</td>
                       <td data-label="" className="px-6 py-3">
                         <div className="flex items-center gap-3 min-w-0">
                           <div className="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center text-xs font-bold text-on-surface shrink-0">
@@ -150,7 +150,7 @@ export default function ProgramComponentPanel({
                           </div>
                           <div className="min-w-0">
                             <p className="font-semibold text-on-surface text-sm break-words">{b.name || "—"}</p>
-                            <p className="text-xs text-slate-400 break-words">
+                            <p className="text-xs text-on-surface-variant break-words">
                               {b.enrolmentId || ""} {b.address ? `· ${b.address}` : ""}
                             </p>
                           </div>
@@ -179,7 +179,7 @@ export default function ProgramComponentPanel({
                           </td>
                         );
                       })}
-                      <td data-label="Enrolled" className="px-4 py-3 text-xs text-slate-400">
+                      <td data-label="Enrolled" className="px-4 py-3 text-xs text-on-surface-variant">
                         {formatDate(assign.enrolledAt)}
                       </td>
                       <td data-label="Actions" className="px-6 py-3 text-right">
@@ -232,7 +232,7 @@ export default function ProgramComponentPanel({
                           <div className="space-y-2">
                             <p className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider">Events</p>
                             {(assign.events || []).length === 0 ? (
-                              <p className="text-xs text-slate-400 italic">No events logged yet.</p>
+                              <p className="text-xs text-on-surface-variant italic">No events logged yet.</p>
                             ) : (
                               <div className="grid gap-2">
                                 {(assign.events || []).map((ev) => (
@@ -243,7 +243,7 @@ export default function ProgramComponentPanel({
                                     <span className={`px-2 py-0.5 rounded font-semibold ${eventBadgeClass(ev.eventType)}`}>
                                       {ev.eventType}
                                     </span>
-                                    <span className="text-slate-400">{formatDate(ev.eventDate)}</span>
+                                    <span className="text-on-surface-variant">{formatDate(ev.eventDate)}</span>
                                     {ev.quantity != null && <span className="font-semibold">x{ev.quantity}</span>}
                                     {ev.notes && <span className="text-slate-500 truncate max-w-xs">{ev.notes}</span>}
                                     {ev.photoUrl && (

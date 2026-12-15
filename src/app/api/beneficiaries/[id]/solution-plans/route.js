@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireBeneficiaryAccess } from "@/lib/beneficiaryApiAuth";
+import { syncSolutionPlanNotificationsForBeneficiary } from "@/lib/solutionPlanNotifications";
 
 export async function GET(req, { params }) {
   const { id: beneficiaryId } = await params;
@@ -40,6 +41,8 @@ export async function POST(req, { params }) {
         planData,
       },
     });
+
+    await syncSolutionPlanNotificationsForBeneficiary(beneficiaryId);
 
     return NextResponse.json({ success: true, data: plan }, { status: 201 });
   } catch (error) {
@@ -83,6 +86,8 @@ export async function PATCH(req, { params }) {
       where: { id: planId },
       data: { planData }
     });
+
+    await syncSolutionPlanNotificationsForBeneficiary(beneficiaryId);
 
     return NextResponse.json({ success: true, data: plan });
   } catch (error) {

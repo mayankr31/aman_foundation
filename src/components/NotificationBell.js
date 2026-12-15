@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/useAuth";
+import { useConfirm } from "@/context/ConfirmContext";
 import { formatDate } from "@/lib/date";
 
 function relativeTime(value) {
@@ -22,6 +23,7 @@ function relativeTime(value) {
 
 export default function NotificationBell() {
   const { token } = useAuth();
+  const confirm = useConfirm();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
@@ -117,6 +119,13 @@ export default function NotificationBell() {
 
   const handleDeleteOne = async (e, notification) => {
     e.stopPropagation();
+    const confirmed = await confirm({
+      title: "Delete Notification",
+      message: "Delete this notification?",
+      confirmText: "Delete",
+      variant: "danger",
+    });
+    if (!confirmed) return;
     setNotifications((prev) => prev.filter((n) => n.id !== notification.id));
     if (!notification.read) setUnreadCount((c) => Math.max(0, c - 1));
     try {
@@ -144,6 +153,13 @@ export default function NotificationBell() {
   };
 
   const handleDeleteAll = async () => {
+    const confirmed = await confirm({
+      title: "Delete All Notifications",
+      message: "Delete all notifications? This cannot be undone.",
+      confirmText: "Delete All",
+      variant: "danger",
+    });
+    if (!confirmed) return;
     setNotifications([]);
     setUnreadCount(0);
     try {

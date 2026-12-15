@@ -17,8 +17,11 @@ import ResilienceSurveyForm from "@/components/ResilienceSurveyForm";
 import { buildKyrProfilePrefill } from "@/lib/kyrFormSchema";
 import DateInput from "@/components/ui/DateInput";
 import Avatar from "@/components/ui/Avatar";
+import Modal from "@/components/ui/Modal";
+import SearchableSelect from "@/components/ui/SearchableSelect";
 import BeneficiaryDocumentsFields from "@/components/documents/BeneficiaryDocumentsFields";
 import { formatDate } from "@/lib/date";
+import { formatPriorityBreakdown, summarizeSolutionPlans } from "@/lib/solutionPlanStatus";
 import { INDIA_STATES, getDistrictsForState, withCurrentOption, normalizeStateName } from "@/lib/indiaLocations";
 import { PRIMARY_INCOME_CATEGORIES, isKnownIncomeCategory, MONTH_OPTIONS, getIncomePeriod, formatIncomePeriod } from "@/lib/incomeCategories";
 import { useLivelihoodTypes } from "@/lib/useLivelihoodTypes";
@@ -127,7 +130,7 @@ function ImpactProgramCard({ program }) {
                 {component.typeLabel || "Program activity"}
               </span>
               {component.enrolledAt && (
-                <span className="text-[10px] text-slate-400">
+                <span className="text-[10px] text-on-surface-variant">
                   Enrolled {formatDate(component.enrolledAt)}
                 </span>
               )}
@@ -137,7 +140,7 @@ function ImpactProgramCard({ program }) {
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mt-3">
                 {component.kpis.map((kpi) => (
                   <div key={kpi.key} className="p-3 rounded-lg bg-surface-container-lowest border border-outline-variant/10">
-                    <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">{kpi.label}</p>
+                    <p className="text-[9px] font-bold uppercase tracking-wider text-on-surface-variant">{kpi.label}</p>
                     <p className="text-sm font-bold text-on-surface mt-1 break-words">{kpi.formatted}</p>
                   </div>
                 ))}
@@ -227,6 +230,7 @@ function BeneficiaryProfileDetailContent() {
   const [block, setBlock] = useState("");
   const [ward, setWard] = useState("");
   const [village, setVillage] = useState("");
+  const [pincode, setPincode] = useState("");
   const [householdSize, setHouseholdSize] = useState(4);
   const [primaryIncomeType, setPrimaryIncomeType] = useState("");
   const [primaryIncomeOther, setPrimaryIncomeOther] = useState("");
@@ -235,6 +239,8 @@ function BeneficiaryProfileDetailContent() {
   
   // Document registry
   const [documents, setDocuments] = useState(() => createEmptyDocumentsState());
+  const [missingDocsOpen, setMissingDocsOpen] = useState(false);
+  const [supportDocsOpen, setSupportDocsOpen] = useState(false);
 
   // Bank details
   const [bankName, setBankName] = useState("");
@@ -248,6 +254,7 @@ function BeneficiaryProfileDetailContent() {
   // Livelihood programs & assignments
   const [livelihoodPrograms, setLivelihoodPrograms] = useState([]);
   const [selectedProgramIds, setSelectedProgramIds] = useState([]);
+  const [programSearch, setProgramSearch] = useState("");
   const [originalAssignments, setOriginalAssignments] = useState({});
   // Resilience Surveys
   const [surveys, setSurveys] = useState([]);
@@ -320,6 +327,9 @@ function BeneficiaryProfileDetailContent() {
         setBlock(b.block || "");
         setWard(b.ward || "");
         setVillage(b.village || "");
+        const addressText = (b.address || "").trim();
+        const pinMatch = /(?:^|,\s*)(\d{6})\s*$/.exec(addressText);
+        setPincode(pinMatch ? pinMatch[1] : "");
         setHouseholdSize(b.householdSize || 4);
         const loadedIncomeType = b.primaryIncomeType || "";
         if (loadedIncomeType && !isKnownIncomeCategory(loadedIncomeType)) {
@@ -586,6 +596,9 @@ function BeneficiaryProfileDetailContent() {
       validateIfsc(bankIfsc),
       validateAmount(monthlyIncome, { min: 0 }),
       validateInteger(householdSize, { min: 1, max: 20 }),
+      pincode && !/^\d{6}$/.test(pincode)
+        ? "Pincode must be exactly 6 digits"
+        : null,
       ...activeMembers.map((m) => validatePersonName(m.name, { required: true })),
       ...activeMembers.map((m) => validateMobile(m.contactInfo)),
     ]);
@@ -621,7 +634,7 @@ function BeneficiaryProfileDetailContent() {
         caste,
         religion,
         address:
-          [village, landmark, ward, block, district, stateName]
+          [village, landmark, ward, block, district, stateName, pincode]
             .map((s) => (s || "").trim())
             .filter(Boolean)
             .join(", ") || address,
@@ -1057,7 +1070,14 @@ function BeneficiaryProfileDetailContent() {
     setFamilyMembers([...familyMembers, { name: "", relation: "Spouse", dob: "", contactInfo: "" }]);
   };
 
-  const removeFamilyMemberRow = (idx) => {
+  const removeFamilyMemberRow = async (idx) => {
+    const confirmed = await confirm({
+      title: "Remove Family Member",
+      message: "Remove this family member from the household registry?",
+      confirmText: "Remove",
+      variant: "danger",
+    });
+    if (!confirmed) return;
     setFamilyMembers(familyMembers.filter((_, i) => i !== idx));
   };
 
@@ -1071,7 +1091,14 @@ function BeneficiaryProfileDetailContent() {
     setLivestock([...livestock, { tagNumber: "", animalType: "Goat", breed: "", ageMonths: "", healthStatus: "Healthy" }]);
   };
 
-  const removeLivestockRow = (idx) => {
+  const removeLivestockRow = async (idx) => {
+    const confirmed = await confirm({
+      title: "Remove Livestock Asset",
+      message: "Remove this animal from the participant's livestock inventory?",
+      confirmText: "Remove",
+      variant: "danger",
+    });
+    if (!confirmed) return;
     setLivestock(livestock.filter((_, i) => i !== idx));
   };
 
@@ -1232,6 +1259,11 @@ function BeneficiaryProfileDetailContent() {
   const recordedMonths = new Set(incomeYearRecords.map(({ period }) => period.month)).size;
   const monthlyAverageIncome = recordedMonths > 0 ? annualTrackedIncome / recordedMonths : 0;
 
+  const solutionPlanSummary = summarizeSolutionPlans(solutionPlans);
+  const solutionPlanBannerTone = solutionPlanSummary.totalOverdue > 0
+    ? "border-rose-200 bg-rose-50 text-rose-900"
+    : "border-amber-200 bg-amber-50 text-amber-900";
+
   const editingIncomeRecord = incomeRecords.find((record) => record.id === editIncomeId) || null;
   const duplicateIncomeRecord =
     incomeForm.month && incomeForm.year
@@ -1261,7 +1293,7 @@ function BeneficiaryProfileDetailContent() {
       </Link>
 
       {/* Header */}
-      <header className="mb-8 md:mb-12 flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <header className="mb-5 md:mb-6 flex flex-col md:flex-row md:items-end justify-between gap-3">
         <div>
           <p className="text-label-md text-on-surface-variant mb-2 font-sans font-bold uppercase tracking-widest text-[10px]">
             {canBrowseDirectory ? "Livelihood Management" : "Family Profile"}
@@ -1317,19 +1349,46 @@ function BeneficiaryProfileDetailContent() {
         </div>
       )}
 
+      {solutionPlanSummary.hasIssues && (
+        <div className={`mb-6 rounded-xl border px-4 py-3 flex flex-col sm:flex-row sm:items-start justify-between gap-3 font-sans ${solutionPlanBannerTone}`}>
+          <div className="flex items-start gap-2.5 min-w-0">
+            <span className="material-symbols-outlined text-[20px] shrink-0">warning</span>
+            <div className="min-w-0">
+              <p className="font-bold text-sm">Solution Plan needs attention</p>
+              <p className="text-xs sm:text-sm mt-0.5 leading-relaxed">
+                {solutionPlanSummary.totalPending} pending activit{solutionPlanSummary.totalPending === 1 ? "y" : "ies"}
+                {solutionPlanSummary.totalOverdue > 0 && (
+                  <>, including <strong>{solutionPlanSummary.totalOverdue} with timeline exceeded</strong></>
+                )}
+                {" — "}
+                {formatPriorityBreakdown(solutionPlanSummary.priorityBreakdown)}
+              </p>
+            </div>
+          </div>
+          <Link
+            href={`/participants/${id}?tab=solution-board-planning`}
+            scroll={false}
+            className="shrink-0 self-start text-xs font-bold px-3 py-2 rounded-full bg-white/70 border border-current/20 hover:bg-white transition-colors whitespace-nowrap"
+          >
+            View Solution Board
+          </Link>
+        </div>
+      )}
+
       {/* Bento Grid Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Top Profile Section */}
-        <div className="lg:col-span-8 bg-surface-container-lowest rounded-xl p-6 lg:p-8 shadow-ambient border border-outline-variant/10 relative overflow-hidden group">
+        <div className="lg:col-span-8 bg-surface-container-lowest rounded-xl p-4 sm:p-6 lg:p-8 shadow-ambient border border-outline-variant/10 relative overflow-hidden group">
           <div className="absolute top-0 right-0 w-64 h-64 bg-primary-container/5 rounded-full blur-3xl -mr-20 -mt-20 transition-transform group-hover:scale-110 duration-700"></div>
-          <div className="flex flex-col md:flex-row gap-8 items-start relative z-10">
+          <div className="relative z-10">
+          <div className="flex items-start gap-4 sm:gap-6">
             <div className="relative shrink-0">
-              <div className="w-32 h-32 md:w-40 md:h-40 rounded-full overflow-hidden border-4 border-surface shadow-md bg-primary/10 text-primary flex items-center justify-center font-bold text-4xl">
+              <div className="w-20 h-20 sm:w-28 sm:h-28 md:w-36 md:h-36 rounded-full overflow-hidden border-4 border-surface shadow-md bg-primary/10 text-primary flex items-center justify-center font-bold text-3xl sm:text-4xl">
                 <Avatar
                   src={beneficiary.photoUrl}
                   name={beneficiary.name}
                   className="w-full h-full object-cover cursor-pointer"
-                  fallbackClassName="text-4xl font-bold"
+                  fallbackClassName="text-3xl sm:text-4xl font-bold"
                   onClick={() => setLightboxPhoto(beneficiary.photoUrl)}
                 />
               </div>
@@ -1354,23 +1413,28 @@ function BeneficiaryProfileDetailContent() {
                 onChange={handlePhotoUpload}
               />
             </div>
-            <div className="flex-grow pt-2 min-w-0">
-              <div className="flex flex-col md:flex-row md:items-center gap-3 mb-1">
-                <h2 className="text-2xl sm:text-3xl font-bold text-on-surface tracking-tight capitalize font-headline break-words">{beneficiary.name}</h2>
-                <span className="bg-primary-fixed text-on-primary-fixed text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-full whitespace-nowrap w-fit">
-                  Active Participant
-                </span>
-                {beneficiary.isMigrated && (
-                  <span className="bg-surface-variant text-on-surface-variant text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-full whitespace-nowrap w-fit">
-                    Migrated
+            <div className="min-w-0 flex-1 pt-1">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-1">
+                <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-on-surface tracking-tight capitalize font-headline break-words">{beneficiary.name}</h2>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="bg-primary-fixed text-on-primary-fixed text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-full whitespace-nowrap w-fit">
+                    Active Participant
                   </span>
-                )}
+                  {beneficiary.isMigrated && (
+                    <span className="bg-surface-variant text-on-surface-variant text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-full whitespace-nowrap w-fit">
+                      Migrated
+                    </span>
+                  )}
+                </div>
               </div>
-              <p className="text-on-surface-variant text-sm mb-6 max-w-md font-sans">
+              <p className="text-on-surface-variant text-sm max-w-3xl font-sans">
                 {profileDescription}
               </p>
-              
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-y-6 gap-x-4 font-sans text-sm">
+            </div>
+          </div>
+
+          <div className="mt-5 border-t border-outline-variant/10 pt-5">
+              <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-y-5 gap-x-4 font-sans text-sm">
                 <div>
                   <p className="text-xs text-on-surface-variant mb-1 uppercase font-bold tracking-wider">Location</p>
                   <p className="text-on-surface font-bold">{profileAddress}</p>
@@ -1428,85 +1492,124 @@ function BeneficiaryProfileDetailContent() {
               {canBrowseDirectory && (missingIdProofs.length > 0 || supportDocuments.length > 0) && (
                 <div className="mt-5 space-y-3 font-sans">
                   {missingIdProofs.length > 0 && (
-                    <div className="rounded-xl border border-error/20 bg-error-container/10 px-3 py-3 sm:px-4">
-                      <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
-                        <div className="flex min-w-0 items-start gap-2">
+                    <div className="overflow-hidden rounded-xl border border-error/20 bg-error-container/10">
+                      <div className="flex flex-col gap-2 px-3 py-3 sm:flex-row sm:items-center sm:px-4">
+                        <button
+                          type="button"
+                          onClick={() => setMissingDocsOpen((open) => !open)}
+                          aria-expanded={missingDocsOpen}
+                          className="flex min-w-0 flex-1 items-center gap-2 text-left cursor-pointer"
+                        >
                           <span className="material-symbols-outlined text-error text-[18px] shrink-0">report</span>
-                          <div className="min-w-0 flex-1">
-                            <p className="text-xs font-bold text-error">Missing documents</p>
-                            <div className="mt-2 space-y-2">
-                              {BENEFICIARY_DOCUMENT_SECTIONS.map((section) => {
-                                const sectionMissing = missingIdProofs.filter(
-                                  (document) => document.section === section.key
-                                );
-                                if (sectionMissing.length === 0) return null;
-
-                                return (
-                                  <div key={section.key}>
-                                    <p className="text-[9px] font-bold uppercase tracking-wider text-error/70">
-                                      {section.label}
-                                    </p>
-                                    <div className="mt-1 flex flex-wrap gap-1.5">
-                                      {sectionMissing.map((document) => (
-                                        <span
-                                          key={document.type}
-                                          className="max-w-full break-words rounded-full bg-error-container/60 px-2 py-0.5 text-[10px] font-semibold text-on-error-container"
-                                        >
-                                          {document.label}
-                                        </span>
-                                      ))}
-                                    </div>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        </div>
+                          <span className="text-xs font-bold text-error">Missing documents</span>
+                          <span className="rounded-full bg-error-container/70 px-2 py-0.5 text-[10px] font-bold text-on-error-container">
+                            {missingIdProofs.length}
+                          </span>
+                          <span className={`material-symbols-outlined ml-auto text-[20px] text-error transition-transform ${missingDocsOpen ? "rotate-180" : ""}`}>
+                            expand_more
+                          </span>
+                        </button>
                         {canEditParticipant && (
-                          <Link
-                            href={`/participants/${id}?tab=${slugFromLabel("ID Proofs & Bank Details")}`}
-                            className="shrink-0 self-end text-[11px] font-bold text-primary hover:underline sm:ml-auto sm:self-auto"
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditTab("IDBank");
+                              setShowEditModal(true);
+                            }}
+                            className="shrink-0 self-end text-[11px] font-bold text-primary hover:underline sm:self-auto cursor-pointer bg-transparent border-none p-0"
                           >
                             Add details
-                          </Link>
+                          </button>
                         )}
                       </div>
+                      {missingDocsOpen && (
+                        <div className="border-t border-error/15 px-3 py-3 sm:px-4">
+                          <div className="space-y-2">
+                            {BENEFICIARY_DOCUMENT_SECTIONS.map((section) => {
+                              const sectionMissing = missingIdProofs.filter(
+                                (document) => document.section === section.key
+                              );
+                              if (sectionMissing.length === 0) return null;
+
+                              return (
+                                <div key={section.key}>
+                                  <p className="text-[10px] font-bold uppercase tracking-wider text-error/70">
+                                    {section.label}
+                                  </p>
+                                  <div className="mt-1 flex flex-wrap gap-1.5">
+                                    {sectionMissing.map((document) => (
+                                      <span
+                                        key={document.type}
+                                        className="max-w-full break-words rounded-full bg-error-container/60 px-2 py-0.5 text-[11px] font-semibold text-on-error-container"
+                                      >
+                                        {document.label}
+                                      </span>
+                                    ))}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
 
                   {supportDocuments.length > 0 && (
-                    <div className="rounded-xl border border-amber-300/60 bg-amber-50 px-3 py-3 sm:px-4 dark:bg-amber-900/10">
-                      <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
-                        <div className="flex min-w-0 items-start gap-2">
+                    <div className="overflow-hidden rounded-xl border border-amber-300/60 bg-amber-50 dark:bg-amber-900/10">
+                      <div className="flex flex-col gap-2 px-3 py-3 sm:flex-row sm:items-center sm:px-4">
+                        <button
+                          type="button"
+                          onClick={() => setSupportDocsOpen((open) => !open)}
+                          aria-expanded={supportDocsOpen}
+                          className="flex min-w-0 flex-1 items-center gap-2 text-left cursor-pointer"
+                        >
                           <span className="material-symbols-outlined text-amber-600 text-[18px] shrink-0">support_agent</span>
-                          <div className="min-w-0 flex-1">
-                            <p className="text-xs font-bold text-amber-800 dark:text-amber-300">
-                              Documents needing support
-                            </p>
-                            <div className="mt-1 flex flex-wrap gap-1.5">
-                              {supportDocuments.map((document) => (
-                                <span
-                                  key={document.type}
-                                  className="max-w-full break-words rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-900/30 dark:text-amber-200"
-                                >
-                                  {document.label} —{" "}
-                                  {document.supportType === DOCUMENT_SUPPORT_TYPES.CORRECTION
-                                    ? "Needs correction"
-                                    : "Needs support obtaining"}
-                                </span>
-                              ))}
-                            </div>
-                          </div>
-                        </div>
+                          <span className="text-xs font-bold text-amber-800 dark:text-amber-300">
+                            Documents needing support
+                          </span>
+                          <span className="rounded-full bg-amber-200/70 px-2 py-0.5 text-[10px] font-bold text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">
+                            {supportDocuments.length}
+                          </span>
+                          <span className={`material-symbols-outlined ml-auto text-[20px] text-amber-700 transition-transform ${supportDocsOpen ? "rotate-180" : ""}`}>
+                            expand_more
+                          </span>
+                        </button>
                         {canEditParticipant && (
-                          <Link
-                            href={`/participants/${id}?tab=${slugFromLabel("ID Proofs & Bank Details")}`}
-                            className="shrink-0 self-end text-[11px] font-bold text-primary hover:underline sm:ml-auto sm:self-auto"
+                          <button
+                            type="button"
+                            onClick={() => {
+                              router.replace(`/participants/${id}?tab=${slugFromLabel("ID Proofs & Bank Details")}`, { scroll: false });
+                              requestAnimationFrame(() => {
+                                document.getElementById("participant-tab-content")?.scrollIntoView({
+                                  behavior: "smooth",
+                                  block: "start",
+                                });
+                              });
+                            }}
+                            className="shrink-0 self-end text-[11px] font-bold text-primary hover:underline sm:self-auto cursor-pointer bg-transparent border-none p-0"
                           >
                             Review documents
-                          </Link>
+                          </button>
                         )}
                       </div>
+                      {supportDocsOpen && (
+                        <div className="border-t border-amber-200/70 px-3 py-3 sm:px-4 dark:border-amber-900/30">
+                          <div className="flex flex-wrap gap-1.5">
+                            {supportDocuments.map((document) => (
+                              <span
+                                key={document.type}
+                                className="max-w-full break-words rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-900/30 dark:text-amber-200"
+                              >
+                                {document.label} —{" "}
+                                {document.supportType === DOCUMENT_SUPPORT_TYPES.CORRECTION
+                                  ? "Needs correction"
+                                  : "Needs support obtaining"}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -1517,7 +1620,7 @@ function BeneficiaryProfileDetailContent() {
         </div>
 
         {/* Resilience Score Dial */}
-        <div className="lg:col-span-4 bg-surface-container-lowest rounded-xl p-6 shadow-ambient flex flex-col items-center justify-center relative overflow-hidden border border-outline-variant/10">
+        <div className="lg:col-span-4 self-start bg-surface-container-lowest rounded-xl p-4 sm:p-6 shadow-ambient flex flex-col items-center justify-center relative overflow-hidden border border-outline-variant/10">
           <div className="absolute inset-0 bg-gradient-to-br from-surface-container-lowest to-surface-container-low opacity-50"></div>
           <h3 className="text-xs uppercase tracking-widest text-on-surface-variant text-center w-full relative z-10 mb-6 font-sans font-bold">
             Resilience Index Score
@@ -1558,12 +1661,7 @@ function BeneficiaryProfileDetailContent() {
               )}
             </div>
           </div>
-          {score !== null ? (
-            <div className="mt-6 flex items-center gap-2 text-primary bg-primary-container/10 px-3 py-1.5 rounded-full relative z-10 font-sans">
-              <span className="material-symbols-outlined text-[16px]">trending_up</span>
-              <span className="text-xs font-bold uppercase tracking-wider">Updated Realtime</span>
-            </div>
-          ) : (
+          {score === null && (
             <div className="mt-6 flex items-center gap-2 text-on-surface-variant bg-surface-container-high px-3 py-1.5 rounded-full relative z-10 font-sans">
               <span className="material-symbols-outlined text-[16px]">pending</span>
               <span className="text-xs font-bold uppercase tracking-wider">Not calculated yet</span>
@@ -1607,7 +1705,7 @@ function BeneficiaryProfileDetailContent() {
                     value={item.sel?.id || ""}
                     onChange={(e) => setCalcSelection(prev => ({ ...prev, [item.key]: e.target.value || null }))}
                     disabled={item.list.length === 0}
-                    className="w-full bg-surface-container border border-outline-variant/30 rounded px-2 py-1.5 text-xs outline-none focus:ring-1 focus:ring-primary cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-full bg-surface-container border border-outline-variant/30 rounded px-2 py-1.5 pr-8 text-xs outline-none focus:ring-1 focus:ring-primary cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {item.list.length === 0 && <option value="">No submissions</option>}
                     {item.list.map(s => (
@@ -1649,7 +1747,7 @@ function BeneficiaryProfileDetailContent() {
             id="beneficiary-tab"
             value={activeTab}
             onChange={(e) => router.replace(`/participants/${id}?tab=${slugFromLabel(e.target.value)}`, { scroll: false })}
-            className="w-full rounded-xl border border-outline-variant bg-surface-container-lowest px-3 py-2.5 text-sm font-semibold text-on-surface outline-none focus:border-primary"
+            className="w-full rounded-xl border border-outline-variant bg-surface-container-lowest px-3 py-2.5 pr-9 text-sm font-semibold text-on-surface outline-none focus:border-primary"
           >
             {visibleTabs.map(({ label: tab }) => (
               <option key={tab} value={tab}>{tab}</option>
@@ -1684,21 +1782,21 @@ function BeneficiaryProfileDetailContent() {
         </div>
 
         {/* Dynamic Tab Contents */}
-        <div className="lg:col-span-12 min-w-0">
+        <div id="participant-tab-content" className="lg:col-span-12 min-w-0 scroll-mt-24">
           {activeTab === "Program History" && (
-            <div className="space-y-6">
-              <div className="bg-primary-container/10 border border-primary/20 rounded-xl p-4 text-xs font-sans text-on-surface-variant flex gap-3 items-start leading-relaxed">
-                <span className="material-symbols-outlined text-primary shrink-0">info</span>
+            <div className="space-y-4">
+              <div className="bg-primary-container/10 border border-primary/20 rounded-xl px-3 py-2.5 text-xs font-sans text-on-surface-variant flex gap-2.5 items-start leading-relaxed">
+                <span className="material-symbols-outlined text-primary shrink-0 text-[18px]">info</span>
                 <div>
-                  <p className="font-bold text-primary mb-1">How Program History is Added</p>
+                  <p className="font-bold text-primary">How Program History is Added</p>
                   <p>Program enrollment history is generated dynamically from the participant&apos;s database linkage. You can assign or remove programs by clicking <strong>Edit Profile</strong> above and opening the <strong>Programs</strong> tab.</p>
                 </div>
               </div>
 
               {/* Active Scheme Enrollments */}
-              <div className="bg-surface-container-lowest rounded-xl p-6 lg:p-8 shadow-ambient border border-outline-variant/10 font-sans">
-                <h3 className="text-lg font-bold text-on-surface mb-6 flex items-center gap-2">
-                  <span className="material-symbols-outlined text-primary">history</span>
+              <div className="bg-surface-container-lowest rounded-xl p-4 lg:p-5 shadow-ambient border border-outline-variant/10 font-sans">
+                <h3 className="text-base font-bold text-on-surface mb-3 flex items-center gap-2">
+                  <span className="material-symbols-outlined text-primary text-[20px]">history</span>
                   Active Livelihood Programs
                 </h3>
 
@@ -1707,21 +1805,21 @@ function BeneficiaryProfileDetailContent() {
                  (!beneficiary.sugarcaneDetails || beneficiary.sugarcaneDetails.length === 0) ? (
                   <p className="text-sm text-on-surface-variant italic">No program enrollments found. Enroll this participant through a program detail page.</p>
                 ) : (
-                  <div className="space-y-6">
+                  <div className="space-y-4">
                     {/* New Unified Livelihood Details — grouped per program */}
                     {livelihoodGroups.length > 0 && (
-                      <div className="space-y-4">
-                        <p className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider border-b border-surface-container-high pb-2">
+                      <div className="space-y-3">
+                        <p className="text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider border-b border-surface-container-high pb-1.5">
                           {livelihoodCategoryLabels} Programs
                         </p>
                         {livelihoodGroups.map((group) => (
-                          <div key={group.programId} className="bg-surface p-5 rounded-lg border border-surface-container-high">
-                            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 mb-4">
+                          <div key={group.programId} className="bg-surface p-4 rounded-lg border border-surface-container-high">
+                            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 mb-2.5">
                               <div className="min-w-0">
-                                <h4 className="font-bold text-on-surface text-base break-words">
+                                <h4 className="font-bold text-on-surface text-base break-words" title={group.program?.name || ""}>
                                   {group.program?.name || "Unknown Program"}
                                 </h4>
-                                <p className="text-xs text-on-surface-variant mt-1">
+                                <p className="text-[11px] text-on-surface-variant mt-0.5">
                                   {group.category === "FARM"
                                     ? "Farm"
                                     : group.category === "NON_FARM"
@@ -1731,12 +1829,12 @@ function BeneficiaryProfileDetailContent() {
                                   {group.components.length === 1 ? "activity" : "activities"}
                                 </p>
                               </div>
-                              <span className="text-xs font-bold text-primary bg-primary-container/10 px-2 py-1 rounded shrink-0 w-fit">
+                              <span className="text-[11px] font-bold text-primary bg-primary-container/10 px-2 py-0.5 rounded shrink-0 w-fit">
                                 Enrolled {formatDate(group.enrolledAt)}
                               </span>
                             </div>
 
-                            <div className="space-y-4">
+                            <div className="space-y-3">
                               {group.components.map((detail) => (
                                 <div
                                   key={detail.id}
@@ -1746,7 +1844,7 @@ function BeneficiaryProfileDetailContent() {
                                     <span className="px-2 py-0.5 rounded bg-primary/10 text-primary text-[10px] font-bold uppercase tracking-wider">
                                       {detail.typeLabel}
                                     </span>
-                                    <span className="text-[10px] text-slate-400">
+                                    <span className="text-[10px] text-on-surface-variant">
                                       Enrolled {formatDate(detail.enrolledAt)}
                                     </span>
                                   </div>
@@ -1765,14 +1863,14 @@ function BeneficiaryProfileDetailContent() {
                                       }
                                       return (
                                         <div key={key}>
-                                          <p className="text-slate-400 font-semibold uppercase tracking-wider text-[9px]">{label}</p>
+                                          <p className="text-on-surface-variant font-semibold uppercase tracking-wider text-[9px]">{label}</p>
                                           <p className="text-on-surface font-bold text-sm mt-0.5">{display}</p>
                                         </div>
                                       );
                                     })}
                                     {detail.notes && (
                                       <div className="col-span-full border-t border-surface-container-high pt-2 mt-1">
-                                        <p className="text-slate-400 font-semibold uppercase tracking-wider text-[9px]">Notes</p>
+                                        <p className="text-on-surface-variant font-semibold uppercase tracking-wider text-[9px]">Notes</p>
                                         <p className="text-on-surface-variant text-sm mt-0.5">{detail.notes}</p>
                                       </div>
                                     )}
@@ -1780,7 +1878,7 @@ function BeneficiaryProfileDetailContent() {
 
                                   {detail.events && detail.events.length > 0 && (
                                     <div className="mt-3 border-t border-surface-container-high pt-3">
-                                      <p className="text-slate-400 font-semibold uppercase tracking-wider text-[10px] mb-2">Events</p>
+                                      <p className="text-on-surface-variant font-semibold uppercase tracking-wider text-[10px] mb-2">Events</p>
                                       <div className="space-y-2">
                                         {detail.events.map((evt) => (
                                           <div key={evt.id} className="flex flex-wrap items-start gap-2 p-2 bg-surface-container-low rounded border border-outline-variant/10 text-xs">
@@ -1809,15 +1907,15 @@ function BeneficiaryProfileDetailContent() {
                     {/* Legacy Goat Rearing Details */}
                     {beneficiary.goatRearingDetails && beneficiary.goatRearingDetails.length > 0 && (
                       <div className="space-y-4">
-                        <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider border-b border-surface-container-high pb-2">Legacy — Goat Rearing</p>
+                        <p className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider border-b border-surface-container-high pb-2">Legacy — Goat Rearing</p>
                         {beneficiary.goatRearingDetails.map((detail, idx) => (
                           <div key={detail.id || idx} className="bg-surface p-5 rounded-lg border border-surface-container-high">
                             <h4 className="font-bold text-on-surface text-sm mb-3">{detail.goatRearingProgram?.name || "Unassigned"}</h4>
                             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 text-xs p-3 bg-surface-container-lowest rounded-lg">
-                              <div><p className="text-slate-400 font-semibold uppercase tracking-wider text-[9px]">Goats</p><p className="text-on-surface font-bold text-sm mt-0.5">{detail.goatsAssigned}</p></div>
-                              <div><p className="text-slate-400 font-semibold uppercase tracking-wider text-[9px]">Investment</p><p className="text-on-surface font-bold text-sm mt-0.5">₹{detail.investment?.toLocaleString() || "N/A"}</p></div>
-                              <div><p className="text-slate-400 font-semibold uppercase tracking-wider text-[9px]">Returns</p><p className="text-on-surface font-bold text-sm mt-0.5">₹{detail.returnsAmount?.toLocaleString() || "N/A"}</p></div>
-                              <div><p className="text-slate-400 font-semibold uppercase tracking-wider text-[9px]">ROI</p><p className="text-primary font-bold text-sm mt-0.5">{detail.roiPercentage != null ? `${detail.roiPercentage}%` : "N/A"}</p></div>
+                              <div><p className="text-on-surface-variant font-semibold uppercase tracking-wider text-[9px]">Goats</p><p className="text-on-surface font-bold text-sm mt-0.5">{detail.goatsAssigned}</p></div>
+                              <div><p className="text-on-surface-variant font-semibold uppercase tracking-wider text-[9px]">Investment</p><p className="text-on-surface font-bold text-sm mt-0.5">₹{detail.investment?.toLocaleString() || "N/A"}</p></div>
+                              <div><p className="text-on-surface-variant font-semibold uppercase tracking-wider text-[9px]">Returns</p><p className="text-on-surface font-bold text-sm mt-0.5">₹{detail.returnsAmount?.toLocaleString() || "N/A"}</p></div>
+                              <div><p className="text-on-surface-variant font-semibold uppercase tracking-wider text-[9px]">ROI</p><p className="text-primary font-bold text-sm mt-0.5">{detail.roiPercentage != null ? `${detail.roiPercentage}%` : "N/A"}</p></div>
                             </div>
                           </div>
                         ))}
@@ -1827,16 +1925,16 @@ function BeneficiaryProfileDetailContent() {
                     {/* Legacy Sugarcane Details */}
                     {beneficiary.sugarcaneDetails && beneficiary.sugarcaneDetails.length > 0 && (
                       <div className="space-y-4">
-                        <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider border-b border-surface-container-high pb-2">Legacy — Sugarcane</p>
+                        <p className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider border-b border-surface-container-high pb-2">Legacy — Sugarcane</p>
                         {beneficiary.sugarcaneDetails.map((detail, idx) => (
                           <div key={detail.id || idx} className="bg-surface p-5 rounded-lg border border-surface-container-high">
                             <h4 className="font-bold text-on-surface text-sm mb-3">{detail.sugarcaneProgram?.name || "Unassigned"}</h4>
                             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 text-xs p-3 bg-surface-container-lowest rounded-lg">
-                              <div><p className="text-slate-400 font-semibold uppercase tracking-wider text-[9px]">Land</p><p className="text-on-surface font-bold text-sm mt-0.5">{detail.hectaresAllotted} Ha</p></div>
-                              <div><p className="text-slate-400 font-semibold uppercase tracking-wider text-[9px]">Soil / Water</p><p className="text-on-surface font-bold text-sm mt-0.5">{detail.soilType || "N/A"} / {detail.waterSource || "N/A"}</p></div>
-                              <div><p className="text-slate-400 font-semibold uppercase tracking-wider text-[9px]">Stage</p><p className="text-secondary font-bold text-sm mt-0.5 uppercase">{detail.cropStage}</p></div>
-                              <div><p className="text-slate-400 font-semibold uppercase tracking-wider text-[9px]">Yield (Est/Actual)</p><p className="text-on-surface font-bold text-sm mt-0.5">{detail.estimatedYieldTons}/{detail.actualYieldTons || "—"} T</p></div>
-                              <div><p className="text-slate-400 font-semibold uppercase tracking-wider text-[9px]">Revenue (Est/Actual)</p><p className="text-on-surface font-bold text-sm mt-0.5">₹{detail.estimatedRevenue?.toLocaleString() || "N/A"} / {detail.actualRevenue ? `₹${detail.actualRevenue.toLocaleString()}` : "N/A"}</p></div>
+                              <div><p className="text-on-surface-variant font-semibold uppercase tracking-wider text-[9px]">Land</p><p className="text-on-surface font-bold text-sm mt-0.5">{detail.hectaresAllotted} Ha</p></div>
+                              <div><p className="text-on-surface-variant font-semibold uppercase tracking-wider text-[9px]">Soil / Water</p><p className="text-on-surface font-bold text-sm mt-0.5">{detail.soilType || "N/A"} / {detail.waterSource || "N/A"}</p></div>
+                              <div><p className="text-on-surface-variant font-semibold uppercase tracking-wider text-[9px]">Stage</p><p className="text-secondary font-bold text-sm mt-0.5 uppercase">{detail.cropStage}</p></div>
+                              <div><p className="text-on-surface-variant font-semibold uppercase tracking-wider text-[9px]">Yield (Est/Actual)</p><p className="text-on-surface font-bold text-sm mt-0.5">{detail.estimatedYieldTons}/{detail.actualYieldTons || "—"} T</p></div>
+                              <div><p className="text-on-surface-variant font-semibold uppercase tracking-wider text-[9px]">Revenue (Est/Actual)</p><p className="text-on-surface font-bold text-sm mt-0.5">₹{detail.estimatedRevenue?.toLocaleString() || "N/A"} / {detail.actualRevenue ? `₹${detail.actualRevenue.toLocaleString()}` : "N/A"}</p></div>
                             </div>
                           </div>
                         ))}
@@ -1847,9 +1945,9 @@ function BeneficiaryProfileDetailContent() {
               </div>
 
               {/* Livestock Assets Card */}
-              <div className="bg-surface-container-lowest rounded-xl p-6 lg:p-8 shadow-ambient border border-outline-variant/10 font-sans">
-                <h3 className="text-lg font-bold text-on-surface mb-6 flex items-center gap-2">
-                  <span className="material-symbols-outlined text-primary">pets</span>
+              <div className="bg-surface-container-lowest rounded-xl p-4 lg:p-5 shadow-ambient border border-outline-variant/10 font-sans">
+                <h3 className="text-base font-bold text-on-surface mb-3 flex items-center gap-2">
+                  <span className="material-symbols-outlined text-primary text-[20px]">pets</span>
                   Livestock Assets inventory
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -2220,6 +2318,31 @@ function BeneficiaryProfileDetailContent() {
                 </div>
               </div>
 
+              {solutionPlanSummary.hasIssues && (
+                <div className={`rounded-xl border p-4 font-sans ${solutionPlanBannerTone}`}>
+                  <p className="font-bold text-sm flex items-center gap-2 mb-2">
+                    <span className="material-symbols-outlined text-[18px]">warning</span>
+                    Activities requiring follow-up
+                  </p>
+                  <ul className="space-y-1.5 text-xs sm:text-sm">
+                    {solutionPlanSummary.priorityBreakdown.map((item, index) => (
+                      <li key={`${item.planId}-${index}`} className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                        <span className="font-semibold">{item.priorityName}</span>
+                        <span>
+                          — {item.pending} pending
+                          {item.overdue > 0 && (
+                            <strong className="text-rose-700"> ({item.overdue} overdue)</strong>
+                          )}
+                        </span>
+                        {item.planCreatedAt && (
+                          <span className="text-[10px] opacity-70">Plan {formatDate(item.planCreatedAt)}</span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
               <div>
                 <h4 className="font-bold text-on-surface mb-4">Saved Solution Plans</h4>
                 <div className="space-y-4">
@@ -2292,7 +2415,7 @@ function BeneficiaryProfileDetailContent() {
                     <select
                       value={incomeYearFilter}
                       onChange={(event) => setIncomeYearFilter(Number(event.target.value))}
-                      className="px-3 py-2 rounded-full border border-outline-variant bg-surface-container-lowest text-sm font-semibold text-on-surface outline-none cursor-pointer"
+                      className="px-3 py-2 pr-8 rounded-full border border-outline-variant bg-surface-container-lowest text-sm font-semibold text-on-surface outline-none cursor-pointer"
                     >
                       {incomeYearOptions.map((year) => (
                         <option key={year} value={year}>{year}</option>
@@ -2381,11 +2504,11 @@ function BeneficiaryProfileDetailContent() {
                           </div>
                           <div className="grid grid-cols-2 gap-2 mt-2 text-xs">
                             <div>
-                              <p className="text-slate-400 font-semibold uppercase tracking-wider text-[9px]">Income Period</p>
+                              <p className="text-on-surface-variant font-semibold uppercase tracking-wider text-[9px]">Income Period</p>
                               <p className="text-on-surface font-medium">{formatIncomePeriod(period.month, period.year)}</p>
                             </div>
                             <div>
-                              <p className="text-slate-400 font-semibold uppercase tracking-wider text-[9px]">Submitted On</p>
+                              <p className="text-on-surface-variant font-semibold uppercase tracking-wider text-[9px]">Submitted On</p>
                               <p className="text-on-surface font-medium">{formatDate(record.createdAt)}</p>
                             </div>
                           </div>
@@ -2461,18 +2584,18 @@ function BeneficiaryProfileDetailContent() {
                         <p className="font-bold text-on-surface text-sm">{record.destination}</p>
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-2 text-xs">
                           <div>
-                            <p className="text-slate-400 font-semibold uppercase tracking-wider text-[9px]">Migration Date</p>
+                            <p className="text-on-surface-variant font-semibold uppercase tracking-wider text-[9px]">Migration Date</p>
                             <p className="text-on-surface font-medium">{formatDate(record.migrationDate, "N/A")}</p>
                           </div>
                           {record.expectedReturnDate && (
                             <div>
-                              <p className="text-slate-400 font-semibold uppercase tracking-wider text-[9px]">Expected Return</p>
+                              <p className="text-on-surface-variant font-semibold uppercase tracking-wider text-[9px]">Expected Return</p>
                               <p className="text-on-surface font-medium">{formatDate(record.expectedReturnDate)}</p>
                             </div>
                           )}
                           {record.actualReturnDate && (
                             <div>
-                              <p className="text-slate-400 font-semibold uppercase tracking-wider text-[9px]">Actual Return</p>
+                              <p className="text-on-surface-variant font-semibold uppercase tracking-wider text-[9px]">Actual Return</p>
                               <p className="text-on-surface font-medium">{formatDate(record.actualReturnDate)}</p>
                             </div>
                           )}
@@ -2534,19 +2657,19 @@ function BeneficiaryProfileDetailContent() {
                     <div key={m.id} className="p-4 border border-surface-container-highest rounded-lg flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 font-sans bg-surface-container-low/20">
                       <div>
                         <h4 className="font-bold text-sm text-on-surface capitalize">{m.name}</h4>
-                        <p className="text-xs text-slate-400 mt-1">
+                        <p className="text-xs text-on-surface-variant mt-1">
                           Relationship: <span className="font-semibold text-on-surface-variant">{m.relation}</span>
                         </p>
                       </div>
                       <div className="grid grid-cols-2 gap-x-6 text-xs sm:text-right font-medium">
                         <div>
-                          <p className="text-slate-400 font-bold uppercase tracking-wider text-[9px]">Age / DOB</p>
+                          <p className="text-on-surface-variant font-bold uppercase tracking-wider text-[9px]">Age / DOB</p>
                           <p className="text-on-surface font-semibold mt-0.5">
                             {m.dob ? `${calculateAge(m.dob)} (${formatDate(m.dob)})` : "N/A"}
                           </p>
                         </div>
                         <div>
-                          <p className="text-slate-400 font-bold uppercase tracking-wider text-[9px]">Contact Mobile</p>
+                          <p className="text-on-surface-variant font-bold uppercase tracking-wider text-[9px]">Contact Mobile</p>
                           <p className="text-on-surface font-semibold mt-0.5 font-mono">{m.contactInfo || "N/A"}</p>
                         </div>
                       </div>
@@ -2659,7 +2782,7 @@ function BeneficiaryProfileDetailContent() {
                                       key={item.id}
                                       className="p-4 border border-surface-container-highest rounded-lg font-sans bg-surface-container-low/10"
                                     >
-                                      <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider break-words">
+                                      <p className="text-[10px] text-on-surface-variant font-bold uppercase tracking-wider break-words">
                                         {item.label || "Other document"}
                                       </p>
                                       <p className="font-bold text-sm text-on-surface mt-1 font-mono tracking-wide break-words">
@@ -2713,7 +2836,7 @@ function BeneficiaryProfileDetailContent() {
                               key={document.type}
                               className="p-4 border border-surface-container-highest rounded-lg font-sans bg-surface-container-low/10"
                             >
-                              <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
+                              <p className="text-[10px] text-on-surface-variant font-bold uppercase tracking-wider">
                                 {document.label}
                               </p>
 
@@ -2725,7 +2848,7 @@ function BeneficiaryProfileDetailContent() {
                                         key={index}
                                         className="text-[11px] font-mono tracking-wide text-on-surface break-words"
                                       >
-                                        <span className="font-sans font-bold uppercase text-[9px] text-slate-400">
+                                        <span className="font-sans font-bold uppercase text-[9px] text-on-surface-variant">
                                           {INSURANCE_CATEGORIES.find(
                                             (category) => category.value === policy.category
                                           )?.label || policy.category}
@@ -2747,13 +2870,13 @@ function BeneficiaryProfileDetailContent() {
                               ) : document.hasSecondaryIdentifier ? (
                                 <div className="mt-1 space-y-0.5">
                                   <p className="text-[11px] text-on-surface break-words">
-                                    <span className="font-bold uppercase text-[9px] text-slate-400">
+                                    <span className="font-bold uppercase text-[9px] text-on-surface-variant">
                                       {document.identifierLabel}:
                                     </span>{" "}
                                     <span className="font-mono">{entry.identifier || "Not provided"}</span>
                                   </p>
                                   <p className="text-[11px] text-on-surface break-words">
-                                    <span className="font-bold uppercase text-[9px] text-slate-400">
+                                    <span className="font-bold uppercase text-[9px] text-on-surface-variant">
                                       {document.identifier2Label}:
                                     </span>{" "}
                                     <span className="font-mono">{entry.identifier2 || "Not provided"}</span>
@@ -2802,15 +2925,15 @@ function BeneficiaryProfileDetailContent() {
                 )}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 font-sans text-xs">
                   <div className="p-4 border border-surface-container-highest rounded-lg bg-surface-container-low/10">
-                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Bank Name</p>
+                    <p className="text-[10px] text-on-surface-variant font-bold uppercase tracking-wider">Bank Name</p>
                     <p className="font-bold text-sm text-on-surface mt-1">{beneficiary.bankName || "Not Seeded"}</p>
                   </div>
                   <div className="p-4 border border-surface-container-highest rounded-lg bg-surface-container-low/10">
-                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Account Number</p>
+                    <p className="text-[10px] text-on-surface-variant font-bold uppercase tracking-wider">Account Number</p>
                     <p className="font-bold text-sm text-on-surface mt-1 font-mono">{beneficiary.bankAccountNo || "Not Seeded"}</p>
                   </div>
                   <div className="p-4 border border-surface-container-highest rounded-lg bg-surface-container-low/10">
-                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">IFSC Code</p>
+                    <p className="text-[10px] text-on-surface-variant font-bold uppercase tracking-wider">IFSC Code</p>
                     <p className="font-bold text-sm text-on-surface mt-1 font-mono uppercase">{beneficiary.bankIfsc || "Not Seeded"}</p>
                   </div>
                 </div>
@@ -2999,61 +3122,68 @@ function BeneficiaryProfileDetailContent() {
 
       {/* master edit profile modal */}
       {showEditModal && (
-        <div className="fixed inset-0 bg-black/60 z-[100] flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-slate-900 rounded-xl max-w-4xl w-full p-4 sm:p-6 shadow-2xl flex flex-col max-h-[90vh] font-sans border border-outline-variant/10 text-on-surface">
-            
-            {/* Modal Header */}
-            <div className="flex justify-between items-start gap-3 border-b border-surface-container-high pb-4 mb-4">
-              <div className="min-w-0">
-                <h3 className="text-lg sm:text-xl font-bold text-on-surface">Edit Master Participant Profile</h3>
-                <p className="text-xs text-on-surface-variant">Update demographic info, bank accounts, identities, and nested items.</p>
-              </div>
+        <Modal
+          title="Edit Master Participant Profile"
+          subtitle="Update demographic info, bank accounts, identities, and nested items."
+          onClose={() => setShowEditModal(false)}
+          size="lg"
+          footer={
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 sm:gap-3 text-xs font-sans">
               <button
+                type="button"
                 onClick={() => setShowEditModal(false)}
-                className="p-1.5 shrink-0 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors cursor-pointer border-none bg-transparent"
+                className="w-full sm:w-auto px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer font-bold uppercase tracking-wider bg-transparent"
               >
-                <span className="material-symbols-outlined">close</span>
+                Close
+              </button>
+              <button
+                type="submit"
+                form="edit-participant-form"
+                className="w-full sm:w-auto px-4 py-2 rounded-full bg-primary text-white hover:bg-primary/95 transition-colors cursor-pointer border-none font-bold uppercase tracking-wider shadow-glow"
+              >
+                Save Profile Updates
               </button>
             </div>
+          }
+        >
+          {/* Edit Sub-tabs */}
+          <div className="flex border-b border-surface-container-high mb-4 overflow-x-auto no-scrollbar tabs-mobile-wrap font-sans text-xs">
+            {[
+              { key: "Personal", label: "Personal & Income" },
+              { key: "IDBank", label: "IDs & Bank Details" },
+              { key: "Family", label: "Family Registry" },
+              { key: "Livestock", label: "Livestock Inventory" },
+              { key: "Programs", label: "Programs" }
+            ].map(tab => (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setEditTab(tab.key)}
+                className={`px-4 py-2 border-none bg-transparent cursor-pointer font-bold uppercase tracking-wider whitespace-nowrap ${
+                  editTab === tab.key ? "text-primary border-b-2 border-primary" : "text-on-surface-variant hover:text-on-surface"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
 
-            {/* Edit Sub-tabs */}
-            <div className="flex border-b border-surface-container-high mb-4 overflow-x-auto no-scrollbar tabs-mobile-wrap font-sans text-xs">
-              {[
-                { key: "Personal", label: "Personal & Income" },
-                { key: "IDBank", label: "IDs & Bank Details" },
-                { key: "Family", label: "Family Registry" },
-                { key: "Livestock", label: "Livestock Inventory" },
-                { key: "Programs", label: "Programs" }
-              ].map(tab => (
-                <button
-                  key={tab.key}
-                  type="button"
-                  onClick={() => setEditTab(tab.key)}
-                  className={`px-4 py-2 border-none bg-transparent cursor-pointer font-bold uppercase tracking-wider whitespace-nowrap ${
-                    editTab === tab.key ? "text-primary border-b-2 border-primary" : "text-slate-400 hover:text-slate-600"
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-
-            {/* Modal Form */}
-            <form onSubmit={handleUpdateProfile} className="flex-grow overflow-y-auto pr-2 space-y-4">
+          {/* Modal Form */}
+          <form id="edit-participant-form" onSubmit={handleUpdateProfile} className="space-y-4">
               
               {editTab === "Personal" && (
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
                   <div className="flex flex-col gap-1">
-                    <label className="font-semibold uppercase tracking-wider text-slate-400">Full Name</label>
+                    <label className="font-semibold uppercase tracking-wider text-on-surface-variant">Full Name</label>
                     <input type="text" required maxLength={60} value={name} onChange={e => setName(toPersonNameInput(e.target.value))} className="px-3 py-2 border rounded bg-transparent border-outline-variant text-on-surface" />
                   </div>
                   <div className="flex flex-col gap-1">
-                    <label className="font-semibold uppercase tracking-wider text-slate-400">DOB</label>
+                    <label className="font-semibold uppercase tracking-wider text-on-surface-variant">DOB</label>
                     <DateInput max={new Date().toISOString().slice(0, 10)} value={dob} onChange={e => setDob(e.target.value)} className="px-3 py-2 border rounded bg-transparent border-outline-variant text-on-surface" />
                   </div>
                   <div className="flex flex-col gap-1">
-                    <label className="font-semibold uppercase tracking-wider text-slate-400">Gender</label>
-                    <select value={gender} onChange={e => setGender(e.target.value)} className="px-3 py-2 border rounded bg-transparent dark:bg-slate-900 border-outline-variant text-on-surface">
+                    <label className="font-semibold uppercase tracking-wider text-on-surface-variant">Gender</label>
+                    <select value={gender} onChange={e => setGender(e.target.value)} className="px-3 py-2 pr-9 border rounded bg-transparent dark:bg-slate-900 border-outline-variant text-on-surface">
                       <option value="">— Select —</option>
                       <option value="Male">Male</option>
                       <option value="Female">Female</option>
@@ -3062,24 +3192,24 @@ function BeneficiaryProfileDetailContent() {
                     </select>
                   </div>
                   <div className="flex flex-col gap-1">
-                    <label className="font-semibold uppercase tracking-wider text-slate-400">Mobile Number</label>
+                    <label className="font-semibold uppercase tracking-wider text-on-surface-variant">Mobile Number</label>
                     <input type="tel" inputMode="numeric" maxLength={10} pattern="[0-9]{10}" title="Enter exactly 10 digits, without +91 or spaces." value={mobNumber} onChange={e => setMobNumber(toMobileInput(e.target.value))} className="px-3 py-2 border rounded bg-transparent border-outline-variant text-on-surface" />
                   </div>
                   <div className="flex flex-col gap-1">
-                    <label className="font-semibold uppercase tracking-wider text-slate-400">Emergency Contact Number</label>
+                    <label className="font-semibold uppercase tracking-wider text-on-surface-variant">Emergency Contact Number</label>
                     <input type="tel" inputMode="numeric" maxLength={10} pattern="[0-9]{10}" title="Enter exactly 10 digits, without +91 or spaces." value={emergencyContact} onChange={e => setEmergencyContact(toMobileInput(e.target.value))} className="px-3 py-2 border rounded bg-transparent border-outline-variant text-on-surface" />
                   </div>
                   <div className="flex flex-col gap-1">
-                    <label className="font-semibold uppercase tracking-wider text-slate-400">Caste</label>
+                    <label className="font-semibold uppercase tracking-wider text-on-surface-variant">Caste</label>
                     <input type="text" placeholder="e.g. General, OBC, SC, ST" value={caste} onChange={e => setCaste(e.target.value)} className="px-3 py-2 border rounded bg-transparent border-outline-variant text-on-surface" />
                   </div>
                   <div className="flex flex-col gap-1">
-                    <label className="font-semibold uppercase tracking-wider text-slate-400">Religion</label>
+                    <label className="font-semibold uppercase tracking-wider text-on-surface-variant">Religion</label>
                     <input type="text" placeholder="e.g. Hinduism, Islam" value={religion} onChange={e => setReligion(e.target.value)} className="px-3 py-2 border rounded bg-transparent border-outline-variant text-on-surface" />
                   </div>
                   <div className="flex flex-col gap-1">
-                    <label className="font-semibold uppercase tracking-wider text-slate-400">Primary Income Category</label>
-                    <select value={primaryIncomeType} onChange={e => setPrimaryIncomeType(e.target.value)} className="px-3 py-2 border rounded bg-transparent dark:bg-slate-900 border-outline-variant text-on-surface">
+                    <label className="font-semibold uppercase tracking-wider text-on-surface-variant">Primary Income Category</label>
+                    <select value={primaryIncomeType} onChange={e => setPrimaryIncomeType(e.target.value)} className="px-3 py-2 pr-9 border rounded bg-transparent dark:bg-slate-900 border-outline-variant text-on-surface">
                       <option value="">— Select —</option>
                       {PRIMARY_INCOME_CATEGORIES.map((category) => (
                         <option key={category} value={category}>{category}</option>
@@ -3088,61 +3218,73 @@ function BeneficiaryProfileDetailContent() {
                   </div>
                   {primaryIncomeType === "Other" && (
                     <div className="flex flex-col gap-1">
-                      <label className="font-semibold uppercase tracking-wider text-slate-400">Specify Income Category</label>
+                      <label className="font-semibold uppercase tracking-wider text-on-surface-variant">Specify Income Category</label>
                       <input type="text" placeholder="e.g. Fishing, Pension" value={primaryIncomeOther} onChange={e => setPrimaryIncomeOther(e.target.value)} className="px-3 py-2 border rounded bg-transparent border-outline-variant text-on-surface" />
                     </div>
                   )}
                   <div className="flex flex-col gap-1">
-                    <label className="font-semibold uppercase tracking-wider text-slate-400">Monthly Income (₹)</label>
+                    <label className="font-semibold uppercase tracking-wider text-on-surface-variant">Monthly Income (₹)</label>
                     <input type="number" min="0" step="0.01" value={monthlyIncome} onChange={e => setMonthlyIncome(e.target.value)} className="px-3 py-2 border rounded bg-transparent border-outline-variant text-on-surface" />
                   </div>
                   <div className="flex flex-col gap-1">
-                    <label className="font-semibold uppercase tracking-wider text-slate-400">Annual Income (₹) — Auto-calculated</label>
+                    <label className="font-semibold uppercase tracking-wider text-on-surface-variant">Annual Income (₹) — Auto-calculated</label>
                     <input type="number" readOnly tabIndex={-1} value={editAnnualIncome} placeholder="Calculated from monthly income" className="px-3 py-2 border rounded bg-surface-container/50 border-outline-variant text-on-surface cursor-not-allowed" />
                   </div>
                   <div className="flex flex-col gap-1">
-                    <label className="font-semibold uppercase tracking-wider text-slate-400">Household Size</label>
+                    <label className="font-semibold uppercase tracking-wider text-on-surface-variant">Household Size</label>
                     <input type="number" min="1" max="20" step="1" value={householdSize} onChange={e => setHouseholdSize(e.target.value)} className="px-3 py-2 border rounded bg-transparent border-outline-variant text-on-surface" />
                   </div>
                   <div className="flex flex-col gap-1">
-                    <label className="font-semibold uppercase tracking-wider text-slate-400">Socio-Economic Tier</label>
-                    <select value={tier} onChange={e => setTier(e.target.value)} className="px-3 py-2 border rounded bg-transparent dark:bg-slate-900 border-outline-variant text-on-surface">
+                    <label className="font-semibold uppercase tracking-wider text-on-surface-variant">Socio-Economic Tier</label>
+                    <select value={tier} onChange={e => setTier(e.target.value)} className="px-3 py-2 pr-9 border rounded bg-transparent dark:bg-slate-900 border-outline-variant text-on-surface">
                       <option value="Tier 1">Tier 1 (Lowest Income)</option>
                       <option value="Tier 2">Tier 2 (Marginal Income)</option>
                       <option value="Tier 3">Tier 3 (Developing)</option>
                     </select>
                   </div>
                   <div className="col-span-1 md:col-span-3">
-                    <label className="font-semibold uppercase tracking-wider text-slate-400">Address / Location</label>
+                    <label className="font-semibold uppercase tracking-wider text-on-surface-variant">Address / Location</label>
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 mt-1">
-                      <select
+                      <SearchableSelect
                         value={stateName}
-                        onChange={e => {
-                          setStateName(e.target.value);
+                        onChange={(value) => {
+                          setStateName(value);
                           setDistrict("");
                         }}
-                        className="px-3 py-2 border rounded bg-transparent dark:bg-slate-900 border-outline-variant text-on-surface"
-                      >
-                        <option value="">— Select State —</option>
-                        {editStateOptions.map((state) => (
-                          <option key={state} value={state}>{state}</option>
-                        ))}
-                      </select>
-                      <select
+                        options={editStateOptions}
+                        placeholder="— Select State —"
+                        searchPlaceholder="Search states..."
+                        className="w-full"
+                        buttonClassName="text-xs px-3 py-2"
+                      />
+                      <SearchableSelect
                         value={district}
-                        onChange={e => setDistrict(e.target.value)}
+                        onChange={(value) => setDistrict(value)}
+                        options={editDistrictOptions}
+                        placeholder={stateName ? "— Select District —" : "Select state first"}
+                        searchPlaceholder="Search districts..."
                         disabled={!stateName}
-                        className="px-3 py-2 border rounded bg-transparent dark:bg-slate-900 border-outline-variant text-on-surface disabled:opacity-60"
-                      >
-                        <option value="">{stateName ? "— Select District —" : "Select state first"}</option>
-                        {editDistrictOptions.map((districtName) => (
-                          <option key={districtName} value={districtName}>{districtName}</option>
-                        ))}
-                      </select>
+                        className="w-full"
+                        buttonClassName="text-xs px-3 py-2"
+                      />
                       <input type="text" placeholder="Block" value={block} onChange={e => setBlock(e.target.value)} className="px-3 py-2 border rounded bg-transparent border-outline-variant text-on-surface" />
                       <input type="text" placeholder="Ward / GP" value={ward} onChange={e => setWard(e.target.value)} className="px-3 py-2 border rounded bg-transparent border-outline-variant text-on-surface" />
                       <input type="text" placeholder="Village" value={village} onChange={e => setVillage(e.target.value)} className="px-3 py-2 border rounded bg-transparent border-outline-variant text-on-surface" />
                       <input type="text" placeholder="Nearby Landmark" value={landmark} onChange={e => setLandmark(e.target.value)} className="px-3 py-2 border rounded bg-transparent border-outline-variant text-on-surface" />
+                      <div className="flex flex-col gap-1">
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={6}
+                          pattern="[0-9]{6}"
+                          title="Pincode must be exactly 6 digits."
+                          placeholder="Pincode (6 digits)"
+                          value={pincode}
+                          onChange={e => setPincode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                          className="px-3 py-2 border rounded bg-transparent border-outline-variant text-on-surface"
+                        />
+                        <span className="text-[11px] text-on-surface-variant">6-digit PIN code</span>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -3166,15 +3308,15 @@ function BeneficiaryProfileDetailContent() {
                   <p className="text-[10px] text-on-surface-variant">Optional. Leave blank if the participant does not have a bank account.</p>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div className="flex flex-col gap-1">
-                      <label className="font-semibold uppercase tracking-wider text-slate-400">Bank Name</label>
+                      <label className="font-semibold uppercase tracking-wider text-on-surface-variant">Bank Name</label>
                       <input type="text" placeholder="e.g. State Bank of India" value={bankName} onChange={e => setBankName(e.target.value)} className="px-3 py-2 border rounded bg-transparent border-outline-variant text-on-surface" />
                     </div>
                     <div className="flex flex-col gap-1">
-                      <label className="font-semibold uppercase tracking-wider text-slate-400">Account Number</label>
+                      <label className="font-semibold uppercase tracking-wider text-on-surface-variant">Account Number</label>
                       <input type="text" inputMode="numeric" maxLength={18} pattern="[0-9]{9,18}" title="Bank account number must be 9 to 18 digits." value={bankAccountNo} onChange={e => setBankAccountNo(toBankAccountInput(e.target.value))} className="px-3 py-2 border rounded bg-transparent border-outline-variant text-on-surface" />
                     </div>
                     <div className="flex flex-col gap-1">
-                      <label className="font-semibold uppercase tracking-wider text-slate-400">IFSC Code</label>
+                      <label className="font-semibold uppercase tracking-wider text-on-surface-variant">IFSC Code</label>
                       <input type="text" maxLength={11} pattern="[A-Z]{4}0[A-Z0-9]{6}" title="IFSC must be in the format SBIN0007421." placeholder="SBIN000XXXX" value={bankIfsc} onChange={e => setBankIfsc(toIfscInput(e.target.value))} className="px-3 py-2 border rounded bg-transparent border-outline-variant text-on-surface" />
                     </div>
                   </div>
@@ -3211,19 +3353,19 @@ function BeneficiaryProfileDetailContent() {
                     {familyMembers.map((m, idx) => (
                       <div key={idx} className="flex flex-wrap md:flex-nowrap gap-3 items-end p-3 border border-surface-container-high bg-surface-container-low/20 rounded-lg">
                         <div className="flex-1 min-w-[150px] flex flex-col gap-1">
-                          <label className="font-semibold text-slate-400 text-[9px] uppercase tracking-wider">Full Name</label>
+                          <label className="font-semibold text-on-surface-variant text-[11px] uppercase tracking-wider">Full Name</label>
                           <input type="text" required maxLength={60} value={m.name} onChange={e => updateFamilyMemberRow(idx, "name", toPersonNameInput(e.target.value))} className="px-2 py-1.5 border rounded bg-transparent border-outline-variant text-on-surface text-xs" />
                         </div>
                         <div className="w-32 flex flex-col gap-1">
-                          <label className="font-semibold text-slate-400 text-[9px] uppercase tracking-wider">Relation</label>
+                          <label className="font-semibold text-on-surface-variant text-[11px] uppercase tracking-wider">Relation</label>
                           <input type="text" required value={m.relation} onChange={e => updateFamilyMemberRow(idx, "relation", e.target.value)} className="px-2 py-1.5 border rounded bg-transparent border-outline-variant text-on-surface text-xs" />
                         </div>
                         <div className="w-40 flex flex-col gap-1">
-                          <label className="font-semibold text-slate-400 text-[9px] uppercase tracking-wider">DOB</label>
+                          <label className="font-semibold text-on-surface-variant text-[11px] uppercase tracking-wider">DOB</label>
                           <DateInput max={new Date().toISOString().slice(0, 10)} value={m.dob} onChange={e => updateFamilyMemberRow(idx, "dob", e.target.value)} className="px-2 py-1.5 border rounded bg-transparent border-outline-variant text-on-surface text-xs" />
                         </div>
                         <div className="w-44 flex flex-col gap-1">
-                          <label className="font-semibold text-slate-400 text-[9px] uppercase tracking-wider">Contact Mobile</label>
+                          <label className="font-semibold text-on-surface-variant text-[11px] uppercase tracking-wider">Contact Mobile</label>
                           <input type="tel" inputMode="numeric" maxLength={10} pattern="[0-9]{10}" title="Enter exactly 10 digits, without +91 or spaces." value={m.contactInfo} onChange={e => updateFamilyMemberRow(idx, "contactInfo", toMobileInput(e.target.value))} className="px-2 py-1.5 border rounded bg-transparent border-outline-variant text-on-surface text-xs" />
                         </div>
                         <button
@@ -3259,26 +3401,26 @@ function BeneficiaryProfileDetailContent() {
                     {livestock.map((l, idx) => (
                       <div key={idx} className="flex flex-wrap md:flex-nowrap gap-3 items-end p-3 border border-surface-container-high bg-surface-container-low/20 rounded-lg">
                         <div className="w-48 flex flex-col gap-1">
-                          <label className="font-semibold text-slate-400 text-[9px] uppercase tracking-wider">Animal ID (Auto-generated)</label>
+                          <label className="font-semibold text-on-surface-variant text-[11px] uppercase tracking-wider">Animal ID (Auto-generated)</label>
                           <div className="px-2 py-1.5 border rounded bg-surface-container/50 border-outline-variant text-on-surface text-xs font-mono flex items-center min-h-[34px]">
                             {l.tagNumber || "Generated on save"}
                           </div>
                         </div>
                         <div className="w-32 flex flex-col gap-1">
-                          <label className="font-semibold text-slate-400 text-[9px] uppercase tracking-wider">Animal Type</label>
+                          <label className="font-semibold text-on-surface-variant text-[11px] uppercase tracking-wider">Animal Type</label>
                           <input type="text" required value={l.animalType} onChange={e => updateLivestockRow(idx, "animalType", e.target.value)} className="px-2 py-1.5 border rounded bg-transparent border-outline-variant text-on-surface text-xs" />
                         </div>
                         <div className="flex-1 min-w-[120px] flex flex-col gap-1">
-                          <label className="font-semibold text-slate-400 text-[9px] uppercase tracking-wider">Breed Name</label>
+                          <label className="font-semibold text-on-surface-variant text-[11px] uppercase tracking-wider">Breed Name</label>
                           <input type="text" value={l.breed} onChange={e => updateLivestockRow(idx, "breed", e.target.value)} className="px-2 py-1.5 border rounded bg-transparent border-outline-variant text-on-surface text-xs" />
                         </div>
                         <div className="w-24 flex flex-col gap-1">
-                          <label className="font-semibold text-slate-400 text-[9px] uppercase tracking-wider">Age (Months)</label>
+                          <label className="font-semibold text-on-surface-variant text-[11px] uppercase tracking-wider">Age (Months)</label>
                           <input type="number" value={l.ageMonths} onChange={e => updateLivestockRow(idx, "ageMonths", e.target.value)} className="px-2 py-1.5 border rounded bg-transparent border-outline-variant text-on-surface text-xs" />
                         </div>
                         <div className="w-36 flex flex-col gap-1">
-                          <label className="font-semibold text-slate-400 text-[9px] uppercase tracking-wider">Health Status</label>
-                          <select value={l.healthStatus} onChange={e => updateLivestockRow(idx, "healthStatus", e.target.value)} className="px-2 py-1.5 border rounded bg-transparent dark:bg-slate-900 border-outline-variant text-on-surface text-xs">
+                          <label className="font-semibold text-on-surface-variant text-[11px] uppercase tracking-wider">Health Status</label>
+                          <select value={l.healthStatus} onChange={e => updateLivestockRow(idx, "healthStatus", e.target.value)} className="px-2 py-1.5 pr-8 border rounded bg-transparent dark:bg-slate-900 border-outline-variant text-on-surface text-xs">
                             <option value="Healthy">Healthy</option>
                             <option value="Needs Check">Needs Check</option>
                             <option value="Sick">Sick</option>
@@ -3302,7 +3444,17 @@ function BeneficiaryProfileDetailContent() {
               )}
 
               {editTab === "Programs" && (
-                <div className="space-y-6 text-xs">
+                <div className="space-y-5 text-xs">
+                  <div className="flex flex-col gap-1">
+                    <label className="font-semibold uppercase tracking-wider text-on-surface-variant">Filter Programs</label>
+                    <input
+                      type="search"
+                      value={programSearch}
+                      onChange={(e) => setProgramSearch(e.target.value)}
+                      placeholder="Search programs by name..."
+                      className="px-3 py-2 border rounded bg-transparent border-outline-variant text-on-surface"
+                    />
+                  </div>
                   {["FARM", "NON_FARM", "MIXED"].map((category) => {
                     const label =
                       category === "FARM"
@@ -3310,7 +3462,12 @@ function BeneficiaryProfileDetailContent() {
                         : category === "NON_FARM"
                           ? "Non-Farm Programs"
                           : "Integrated Programs";
-                    const programs = livelihoodPrograms.filter((p) => p.category === category);
+                    const query = programSearch.trim().toLowerCase();
+                    const programs = livelihoodPrograms.filter(
+                      (p) =>
+                        p.category === category &&
+                        (!query || (p.name || "").toLowerCase().includes(query))
+                    );
                     if (programs.length === 0) return null;
                     return (
                       <div key={category} className="p-4 border border-outline-variant/10 bg-surface-container-low/20 rounded-xl space-y-3">
@@ -3319,7 +3476,7 @@ function BeneficiaryProfileDetailContent() {
                           {programs.map((p) => {
                             const checked = selectedProgramIds.includes(p.id);
                             return (
-                              <label key={p.id} className="flex items-center gap-2 cursor-pointer text-sm font-medium">
+                              <label key={p.id} className="flex items-start gap-2 cursor-pointer text-sm font-medium min-w-0">
                                 <input
                                   type="checkbox"
                                   checked={checked}
@@ -3330,9 +3487,9 @@ function BeneficiaryProfileDetailContent() {
                                       setSelectedProgramIds((prev) => prev.filter((pid) => pid !== p.id));
                                     }
                                   }}
-                                  className="rounded border-outline-variant text-primary focus:ring-primary w-4 h-4"
+                                  className="mt-0.5 rounded border-outline-variant text-primary focus:ring-primary w-4 h-4 shrink-0"
                                 />
-                                <span>{p.name}</span>
+                                <span className="min-w-0 break-words" title={p.name}>{p.name}</span>
                               </label>
                             );
                           })}
@@ -3344,6 +3501,11 @@ function BeneficiaryProfileDetailContent() {
                   {livelihoodPrograms.length === 0 && (
                     <p className="text-center text-on-surface-variant italic">No livelihood programs available.</p>
                   )}
+                  {livelihoodPrograms.length > 0 && programSearch.trim() && (
+                    <p className="text-[11px] text-on-surface-variant italic">
+                      Showing programs matching &ldquo;{programSearch.trim()}&rdquo;.
+                    </p>
+                  )}
 
                   <p className="text-sm text-on-surface-variant italic p-4 bg-surface-container-low/20 rounded-xl border border-outline-variant/10">
                     Program assignments are applied when you click &quot;Save Profile Updates&quot;.
@@ -3351,79 +3513,58 @@ function BeneficiaryProfileDetailContent() {
                 </div>
               )}
 
-            </form>
-
-            {/* Modal Actions */}
-            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 sm:gap-3 border-t border-surface-container-high pt-4 mt-4 text-xs font-sans">
-              <button
-                type="button"
-                onClick={() => setShowEditModal(false)}
-                className="w-full sm:w-auto px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-slate-50 transition-colors cursor-pointer font-bold uppercase tracking-wider"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleUpdateProfile}
-                className="w-full sm:w-auto px-4 py-2 rounded-full bg-primary text-white hover:bg-primary/95 transition-colors cursor-pointer border-none font-bold uppercase tracking-wider shadow-glow"
-              >
-                Save Profile Updates
-              </button>
-            </div>
-
-          </div>
-        </div>
+          </form>
+        </Modal>
       )}
 
       {/* Edit KYR Survey Modal */}
       {editingSurvey && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-3xl w-full p-6 shadow-2xl space-y-4 font-sans border border-outline-variant/10 text-on-surface max-h-[92vh] overflow-y-auto">
-            <div className="flex justify-between items-center border-b border-surface-container pb-4">
-              <div>
-                <h3 className="text-xl font-bold">Edit Submitted KYR Form</h3>
-                <p className="text-xs text-on-surface-variant mt-1">
-                  Update the responses submitted on {formatDate(editingSurvey.surveyDate)}.
-                </p>
-              </div>
-              <button
-                onClick={() => setEditingSurvey(null)}
-                className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors cursor-pointer border-none bg-transparent"
-              >
-                <span className="material-symbols-outlined">close</span>
-              </button>
-            </div>
-            <ResilienceSurveyForm
-              key={editingSurvey.id}
-              mode="embedded"
-              prefill={{ ...(editingSurvey.responses || {}), ...kyrProfileFields.prefill }}
-              lockQuestionIds={kyrProfileFields.locks}
-              submitLabel="Update Survey"
-              title="Edit KYR Form"
-              onBack={() => setEditingSurvey(null)}
-              onSubmit={handleUpdateSurvey}
-            />
-          </div>
-        </div>
+        <Modal
+          title="Edit Submitted KYR Form"
+          subtitle={`Update the responses submitted on ${formatDate(editingSurvey.surveyDate)}.`}
+          onClose={() => setEditingSurvey(null)}
+          size="lg"
+        >
+          <ResilienceSurveyForm
+            key={editingSurvey.id}
+            mode="embedded"
+            prefill={{ ...(editingSurvey.responses || {}), ...kyrProfileFields.prefill }}
+            lockQuestionIds={kyrProfileFields.locks}
+            submitLabel="Update Survey"
+            title="Edit KYR Form"
+            onBack={() => setEditingSurvey(null)}
+            onSubmit={handleUpdateSurvey}
+          />
+        </Modal>
       )}
 
       {/* Income Form Modal */}
       {showIncomeModal && (
-        <div className="fixed inset-0 bg-black/60 z-[100] flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-slate-900 rounded-xl max-w-xl w-full p-6 shadow-2xl flex flex-col max-h-[90vh] font-sans border border-outline-variant/10 text-on-surface">
-            <div className="flex justify-between items-center border-b border-surface-container-high pb-4 mb-4">
-              <h3 className="text-xl font-bold text-on-surface">
-                {editIncomeId ? "Edit Income Record" : "Add Income Record"}
-              </h3>
+        <Modal
+          title={editIncomeId ? "Edit Income Record" : "Add Income Record"}
+          subtitle="One income entry per month."
+          onClose={handleCloseIncomeForm}
+          size="sm"
+          footer={
+            <div className="flex justify-end gap-3 text-xs font-sans">
               <button
+                type="button"
                 onClick={handleCloseIncomeForm}
-                className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors cursor-pointer border-none bg-transparent"
+                className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer font-bold uppercase tracking-wider bg-transparent"
               >
-                <span className="material-symbols-outlined">close</span>
+                Cancel
+              </button>
+              <button
+                type="submit"
+                form="income-form"
+                className="px-4 py-2 rounded-full bg-primary text-white hover:bg-primary/95 transition-colors cursor-pointer border-none font-bold uppercase tracking-wider shadow-glow"
+              >
+                {editIncomeId ? "Update Record" : duplicateIncomeRecord ? "Update Existing Entry" : "Save Record"}
               </button>
             </div>
-
-            <form onSubmit={handleIncomeSave} className="flex-grow overflow-y-auto pr-2 space-y-4 text-xs">
+          }
+        >
+            <form id="income-form" onSubmit={handleIncomeSave} className="space-y-4 text-xs">
               <div className="rounded-lg border border-primary/15 bg-primary-container/10 p-3 flex items-start gap-2">
                 <span className="material-symbols-outlined text-primary text-[18px]">schedule</span>
                 <p className="text-[11px] text-on-surface-variant leading-relaxed">
@@ -3437,12 +3578,12 @@ function BeneficiaryProfileDetailContent() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold uppercase tracking-wider text-slate-400">Month</label>
+                  <label className="font-semibold uppercase tracking-wider text-on-surface-variant">Month</label>
                   <select
                     required
                     value={incomeForm.month}
                     onChange={e => setIncomeForm({ ...incomeForm, month: e.target.value })}
-                    className="px-3 py-2 border rounded bg-transparent dark:bg-slate-900 border-outline-variant text-on-surface"
+                    className="px-3 py-2 pr-9 border rounded bg-transparent dark:bg-slate-900 border-outline-variant text-on-surface"
                   >
                     <option value="">Select month</option>
                     {MONTH_OPTIONS.map((month) => (
@@ -3452,12 +3593,12 @@ function BeneficiaryProfileDetailContent() {
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold uppercase tracking-wider text-slate-400">Year</label>
+                  <label className="font-semibold uppercase tracking-wider text-on-surface-variant">Year</label>
                   <select
                     required
                     value={incomeForm.year}
                     onChange={e => setIncomeForm({ ...incomeForm, year: e.target.value })}
-                    className="px-3 py-2 border rounded bg-transparent dark:bg-slate-900 border-outline-variant text-on-surface"
+                    className="px-3 py-2 pr-9 border rounded bg-transparent dark:bg-slate-900 border-outline-variant text-on-surface"
                   >
                     <option value="">Select year</option>
                     {incomeFormYearOptions.map((year) => (
@@ -3480,7 +3621,7 @@ function BeneficiaryProfileDetailContent() {
               )}
 
               <div className="flex flex-col gap-1">
-                <label className="font-semibold uppercase tracking-wider text-slate-400">Amount (₹)</label>
+                <label className="font-semibold uppercase tracking-wider text-on-surface-variant">Amount (₹)</label>
                 <input
                   type="number"
                   required
@@ -3494,11 +3635,11 @@ function BeneficiaryProfileDetailContent() {
               </div>
 
               <div className="flex flex-col gap-1">
-                <label className="font-semibold uppercase tracking-wider text-slate-400">Income Source</label>
+                <label className="font-semibold uppercase tracking-wider text-on-surface-variant">Income Source</label>
                 <select
                   value={incomeForm.source}
                   onChange={e => setIncomeForm({ ...incomeForm, source: e.target.value })}
-                  className="px-3 py-2 border rounded bg-transparent dark:bg-slate-900 border-outline-variant text-on-surface"
+                  className="px-3 py-2 pr-9 border rounded bg-transparent dark:bg-slate-900 border-outline-variant text-on-surface"
                 >
                   <option value="">Select source</option>
                   {PRIMARY_INCOME_CATEGORIES.map((category) => (
@@ -3509,7 +3650,7 @@ function BeneficiaryProfileDetailContent() {
 
               {incomeForm.source === "Other" && (
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold uppercase tracking-wider text-slate-400">Specify Other Source</label>
+                  <label className="font-semibold uppercase tracking-wider text-on-surface-variant">Specify Other Source</label>
                   <input
                     type="text"
                     required
@@ -3522,7 +3663,7 @@ function BeneficiaryProfileDetailContent() {
               )}
 
               <div className="flex flex-col gap-1">
-                <label className="font-semibold uppercase tracking-wider text-slate-400">Notes</label>
+                <label className="font-semibold uppercase tracking-wider text-on-surface-variant">Notes</label>
                 <textarea
                   rows="3"
                   value={incomeForm.notes}
@@ -3532,50 +3673,42 @@ function BeneficiaryProfileDetailContent() {
                 />
               </div>
             </form>
-
-            <div className="flex justify-end gap-3 border-t border-surface-container-high pt-4 mt-4 text-xs font-sans">
-              <button
-                type="button"
-                onClick={handleCloseIncomeForm}
-                className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-slate-50 transition-colors cursor-pointer font-bold uppercase tracking-wider"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleIncomeSave}
-                className="px-4 py-2 rounded-full bg-primary text-white hover:bg-primary/95 transition-colors cursor-pointer border-none font-bold uppercase tracking-wider shadow-glow"
-              >
-                {editIncomeId ? "Update Record" : duplicateIncomeRecord ? "Update Existing Entry" : "Save Record"}
-              </button>
-            </div>
-          </div>
-        </div>
+        </Modal>
       )}
 
       {/* Migration Form Modal */}
       {showMigrationModal && (
-        <div className="fixed inset-0 bg-black/60 z-[100] flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-slate-900 rounded-xl max-w-xl w-full p-6 shadow-2xl flex flex-col max-h-[90vh] font-sans border border-outline-variant/10 text-on-surface">
-            <div className="flex justify-between items-center border-b border-surface-container-high pb-4 mb-4">
-              <h3 className="text-xl font-bold text-on-surface">
-                {editMigrationId ? "Edit Migration Record" : "Add Migration Record"}
-              </h3>
+        <Modal
+          title={editMigrationId ? "Edit Migration Record" : "Add Migration Record"}
+          subtitle="Track seasonal and permanent migration for this household."
+          onClose={handleCloseMigrationForm}
+          size="sm"
+          footer={
+            <div className="flex justify-end gap-3 text-xs font-sans">
               <button
+                type="button"
                 onClick={handleCloseMigrationForm}
-                className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors cursor-pointer border-none bg-transparent"
+                className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer font-bold uppercase tracking-wider bg-transparent"
               >
-                <span className="material-symbols-outlined">close</span>
+                Cancel
+              </button>
+              <button
+                type="submit"
+                form="migration-form"
+                className="px-4 py-2 rounded-full bg-primary text-white hover:bg-primary/95 transition-colors cursor-pointer border-none font-bold uppercase tracking-wider shadow-glow"
+              >
+                {editMigrationId ? "Update Record" : "Save Record"}
               </button>
             </div>
-
-            <form onSubmit={handleMigrationSave} className="flex-grow overflow-y-auto pr-2 space-y-4 text-xs">
+          }
+        >
+            <form id="migration-form" onSubmit={handleMigrationSave} className="space-y-4 text-xs">
               <div className="flex flex-col gap-1">
-                <label className="font-semibold uppercase tracking-wider text-slate-400">Migration Type</label>
+                <label className="font-semibold uppercase tracking-wider text-on-surface-variant">Migration Type</label>
                 <select
                   value={migrationForm.migrationType}
                   onChange={e => setMigrationForm({ ...migrationForm, migrationType: e.target.value })}
-                  className="px-3 py-2 border rounded bg-transparent dark:bg-slate-900 border-outline-variant text-on-surface"
+                  className="px-3 py-2 pr-9 border rounded bg-transparent dark:bg-slate-900 border-outline-variant text-on-surface"
                 >
                   <option value="SEASONAL">Seasonal</option>
                   <option value="PERMANENT">Permanent</option>
@@ -3583,7 +3716,7 @@ function BeneficiaryProfileDetailContent() {
               </div>
 
               <div className="flex flex-col gap-1">
-                <label className="font-semibold uppercase tracking-wider text-slate-400">Destination</label>
+                <label className="font-semibold uppercase tracking-wider text-on-surface-variant">Destination</label>
                 <input
                   type="text"
                   required
@@ -3595,7 +3728,7 @@ function BeneficiaryProfileDetailContent() {
               </div>
 
               <div className="flex flex-col gap-1">
-                <label className="font-semibold uppercase tracking-wider text-slate-400">Migration Date</label>
+                <label className="font-semibold uppercase tracking-wider text-on-surface-variant">Migration Date</label>
                 <DateInput
                   required
                   value={migrationForm.migrationDate}
@@ -3607,7 +3740,7 @@ function BeneficiaryProfileDetailContent() {
               {migrationForm.migrationType === "SEASONAL" && (
                 <>
                   <div className="flex flex-col gap-1">
-                    <label className="font-semibold uppercase tracking-wider text-slate-400">Expected Return Date</label>
+                    <label className="font-semibold uppercase tracking-wider text-on-surface-variant">Expected Return Date</label>
                     <DateInput
                       value={migrationForm.expectedReturnDate}
                       onChange={e => setMigrationForm({ ...migrationForm, expectedReturnDate: e.target.value })}
@@ -3616,7 +3749,7 @@ function BeneficiaryProfileDetailContent() {
                   </div>
 
                   <div className="flex flex-col gap-1">
-                    <label className="font-semibold uppercase tracking-wider text-slate-400">Actual Return Date</label>
+                    <label className="font-semibold uppercase tracking-wider text-on-surface-variant">Actual Return Date</label>
                     <DateInput
                       value={migrationForm.actualReturnDate}
                       onChange={e => setMigrationForm({ ...migrationForm, actualReturnDate: e.target.value })}
@@ -3627,7 +3760,7 @@ function BeneficiaryProfileDetailContent() {
               )}
 
               <div className="flex flex-col gap-1">
-                <label className="font-semibold uppercase tracking-wider text-slate-400">Notes</label>
+                <label className="font-semibold uppercase tracking-wider text-on-surface-variant">Notes</label>
                 <textarea
                   rows="3"
                   value={migrationForm.notes}
@@ -3637,44 +3770,31 @@ function BeneficiaryProfileDetailContent() {
                 />
               </div>
             </form>
-
-            <div className="flex justify-end gap-3 border-t border-surface-container-high pt-4 mt-4 text-xs font-sans">
-              <button
-                type="button"
-                onClick={handleCloseMigrationForm}
-                className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-slate-50 transition-colors cursor-pointer font-bold uppercase tracking-wider"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleMigrationSave}
-                className="px-4 py-2 rounded-full bg-primary text-white hover:bg-primary/95 transition-colors cursor-pointer border-none font-bold uppercase tracking-wider shadow-glow"
-              >
-                {editMigrationId ? "Update Record" : "Save Record"}
-              </button>
-            </div>
-          </div>
-        </div>
+        </Modal>
       )}
 
       {/* Link Student Modal */}
       {showLinkStudentModal && (
-        <div className="fixed inset-0 bg-black/60 z-[100] flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-slate-900 rounded-xl max-w-xl w-full p-6 shadow-2xl flex flex-col max-h-[90vh] font-sans border border-outline-variant/10 text-on-surface">
-            <div className="flex justify-between items-center border-b border-surface-container-high pb-4 mb-4">
-              <h3 className="text-xl font-bold text-on-surface">Link Student to Household</h3>
+        <Modal
+          title="Link Student to Household"
+          subtitle="Search for a student and link them to this participant."
+          onClose={() => setShowLinkStudentModal(false)}
+          size="sm"
+          footer={
+            <div className="flex justify-end text-xs font-sans">
               <button
+                type="button"
                 onClick={() => setShowLinkStudentModal(false)}
-                className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors cursor-pointer border-none bg-transparent"
+                className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer font-bold uppercase tracking-wider bg-transparent"
               >
-                <span className="material-symbols-outlined">close</span>
+                Close
               </button>
             </div>
-
-            <div className="flex-grow overflow-y-auto pr-2 space-y-4">
+          }
+        >
+            <div className="space-y-4">
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold uppercase tracking-wider text-slate-400">Search Students</label>
+                <label className="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Search Students</label>
                 <input
                   type="text"
                   value={studentSearch}
@@ -3694,7 +3814,7 @@ function BeneficiaryProfileDetailContent() {
                       <div key={student.id} className="p-3 border border-surface-container-highest rounded-lg flex items-center justify-between gap-3 bg-surface-container-low/20">
                         <div>
                           <p className="font-bold text-on-surface text-sm capitalize">{student.name}</p>
-                          <p className="text-slate-400 text-[10px] mt-0.5">
+                          <p className="text-on-surface-variant text-[10px] mt-0.5">
                             ID: {student.studentId || student.id} {student.grade ? `| Grade: ${student.grade}` : ""}
                           </p>
                         </div>
@@ -3725,7 +3845,7 @@ function BeneficiaryProfileDetailContent() {
                       <div key={student.id} className="p-2 border border-surface-container-highest rounded-lg flex items-center justify-between gap-3 bg-surface-container-low/20">
                         <div>
                           <p className="font-semibold text-on-surface text-xs capitalize">{student.name}</p>
-                          <p className="text-slate-400 text-[9px]">ID: {student.studentId || student.id}</p>
+                          <p className="text-on-surface-variant text-[9px]">ID: {student.studentId || student.id}</p>
                         </div>
                         <button
                           onClick={() => handleUnlinkStudent(student.id)}
@@ -3739,18 +3859,7 @@ function BeneficiaryProfileDetailContent() {
                 </div>
               )}
             </div>
-
-            <div className="flex justify-end gap-3 border-t border-surface-container-high pt-4 mt-4 text-xs font-sans">
-              <button
-                type="button"
-                onClick={() => setShowLinkStudentModal(false)}
-                className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-slate-50 transition-colors cursor-pointer font-bold uppercase tracking-wider"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
+        </Modal>
       )}
 
       <PhotoSourceModal

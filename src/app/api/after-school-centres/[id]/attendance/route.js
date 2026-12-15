@@ -35,6 +35,47 @@ export async function GET(req, context) {
     }
 
     const { searchParams } = new URL(req.url);
+    const monthParam = searchParams.get("month");
+    const yearParam = searchParams.get("year");
+    if (monthParam !== null && yearParam !== null) {
+      const month = parseInt(monthParam, 10);
+      const year = parseInt(yearParam, 10);
+      if (isNaN(month) || isNaN(year) || month < 1 || month > 12) {
+        return NextResponse.json({ error: "Invalid month or year" }, { status: 400 });
+      }
+
+      const startOfMonth = new Date(year, month - 1, 1, 0, 0, 0, 0);
+      const endOfMonth = new Date(year, month, 0, 23, 59, 59, 999);
+      const logs = await prisma.afterSchoolStudentAttendanceDayLog.findMany({
+        where: {
+          date: { gte: startOfMonth, lte: endOfMonth },
+          log: { student: { centreId } }
+        },
+        select: { date: true, status: true }
+      });
+
+      const dailyStats = {};
+      logs.forEach((log) => {
+        const dateStr = `${log.date.getFullYear()}-${String(log.date.getMonth() + 1).padStart(2, "0")}-${String(log.date.getDate()).padStart(2, "0")}`;
+        if (!dailyStats[dateStr]) dailyStats[dateStr] = { total: 0, present: 0 };
+        dailyStats[dateStr].total += 1;
+        if (log.status === "Present" || log.status === "Late" || log.status === "Excused") {
+          dailyStats[dateStr].present += 1;
+        }
+      });
+
+      const calendarData = Object.keys(dailyStats).map((date) => ({
+        date,
+        present: dailyStats[date].present,
+        total: dailyStats[date].total,
+        percentage: dailyStats[date].total > 0
+          ? Math.round((dailyStats[date].present / dailyStats[date].total) * 100)
+          : 0
+      }));
+
+      return NextResponse.json({ success: true, data: calendarData });
+    }
+
     const dateStr = searchParams.get("date");
     if (!dateStr) {
       return NextResponse.json({ error: "Date is required" }, { status: 400 });

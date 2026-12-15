@@ -9,6 +9,15 @@ import Pagination from "@/components/ui/Pagination";
 import usePagination from "@/lib/usePagination";
 import { formatDate } from "@/lib/date";
 import FilePreviewLink from "@/components/files/FilePreviewLink";
+import Modal from "@/components/ui/Modal";
+import SearchableSelect from "@/components/ui/SearchableSelect";
+
+const SORT_OPTIONS = [
+  { value: "newest", label: "Newest first" },
+  { value: "oldest", label: "Oldest first" },
+  { value: "travelDate", label: "Travel date" },
+  { value: "destination", label: "Destination A–Z" },
+];
 
 export default function TravelManagePage() {
   const { token, user, isInitializing, can, canDeleteRecords } = useAuth();
@@ -24,6 +33,7 @@ export default function TravelManagePage() {
   const [revertReason, setRevertReason] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [staffFilter, setStaffFilter] = useState("All");
+  const [sortBy, setSortBy] = useState("newest");
 
   const staffOptions = useMemo(
     () => Array.from(new Set(requests.map(r => r.user?.name).filter(Boolean))).sort(),
@@ -31,7 +41,7 @@ export default function TravelManagePage() {
   );
   const filteredRequests = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return requests.filter(r => {
+    const filtered = requests.filter(r => {
       const matchesSearch =
         !q ||
         (r.destination || "").toLowerCase().includes(q) ||
@@ -40,7 +50,17 @@ export default function TravelManagePage() {
       const matchesStaff = staffFilter === "All" || r.user?.name === staffFilter;
       return matchesSearch && matchesStaff;
     });
-  }, [requests, searchQuery, staffFilter]);
+    switch (sortBy) {
+      case "oldest":
+        return filtered.sort((a, b) => new Date(a.createdAt || 0) - new Date(b.createdAt || 0));
+      case "travelDate":
+        return filtered.sort((a, b) => new Date(a.startDate || 0) - new Date(b.startDate || 0));
+      case "destination":
+        return filtered.sort((a, b) => (a.destination || "").localeCompare(b.destination || ""));
+      default:
+        return filtered.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+    }
+  }, [requests, searchQuery, staffFilter, sortBy]);
   const { pageItems: pagedRequests, currentPage, setCurrentPage } = usePagination(filteredRequests, 10);
 
   const triggerToast = (msg, type = "success") => toast[type](msg);
@@ -202,7 +222,7 @@ export default function TravelManagePage() {
       COMPLETED: "bg-blue-100 text-blue-800"
     };
     return (
-      <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded ${colors[status] || "bg-gray-100 text-gray-800"}`}>
+      <span className={`text-[11px] font-bold uppercase px-2 py-0.5 rounded ${colors[status] || "bg-gray-100 text-gray-800"}`}>
         {status}
       </span>
     );
@@ -219,64 +239,73 @@ export default function TravelManagePage() {
   const pendingCount = requests.filter(r => r.status === "PENDING").length;
 
   return (
-    <div className="p-4 sm:p-6 md:p-10 pb-24 max-w-7xl mx-auto w-full font-sans">
-      <div className="mb-8">
-        <h2 className="page-title text-on-surface mb-2">Travel Management</h2>
-        <div className="flex items-center gap-4">
-          <p className="text-sm text-on-surface-variant">
+    <div className="p-4 sm:p-6 md:p-8 pb-24 max-w-7xl mx-auto w-full font-sans">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-5">
+        <div>
+          <h2 className="page-title text-on-surface">Travel Management</h2>
+          <p className="text-sm text-on-surface-variant mt-1">
             {user?.roleName === "ADMIN"
               ? "Review and approve travel requests across the organisation."
               : "Review travel requests from your reporting team."}
           </p>
-          {pendingCount > 0 && (
-            <span className="bg-yellow-100 text-yellow-800 text-xs font-bold px-3 py-1 rounded-full">
-              {pendingCount} Pending
-            </span>
-          )}
         </div>
+        {pendingCount > 0 && (
+          <span className="bg-yellow-100 text-yellow-800 text-xs font-bold px-3 py-1 rounded-full w-fit">
+            {pendingCount} Pending
+          </span>
+        )}
       </div>
 
-      <div className="flex flex-wrap items-end gap-3 mb-6">
-        <div className="flex-1 min-w-[220px]">
-          <label className="block text-xs font-semibold text-on-surface-variant uppercase tracking-wide mb-2">Search</label>
-          <div className="relative">
+      <section className="rounded-xl border border-outline-variant/10 bg-surface-container-lowest shadow-ambient overflow-hidden">
+        <div className="flex flex-col gap-3 border-b border-outline-variant/10 px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="relative flex-1 min-w-[200px]">
             <span className="material-symbols-outlined text-[20px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2">search</span>
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by destination, purpose or staff..."
+              aria-label="Search travel requests"
               className="w-full pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface text-sm"
             />
           </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <SearchableSelect
+              value={staffFilter}
+              onChange={setStaffFilter}
+              options={[{ value: "All", label: "All staff" }, ...staffOptions.map((name) => ({ value: name, label: name }))]}
+              placeholder="All staff"
+              searchPlaceholder="Search staff..."
+              ariaLabel="Filter by staff member"
+              className="w-full sm:w-56"
+            />
+            <label className="flex items-center gap-2 text-xs font-semibold text-on-surface-variant">
+              Sort
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                className="px-3 py-2 pr-8 rounded-lg border border-outline-variant bg-transparent text-xs font-semibold text-on-surface outline-none focus:border-primary cursor-pointer"
+              >
+                {SORT_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>{option.label}</option>
+                ))}
+              </select>
+            </label>
+            {(searchQuery || staffFilter !== "All") && (
+              <button
+                onClick={() => { setSearchQuery(""); setStaffFilter("All"); }}
+                className="px-4 py-2 rounded-full border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary transition-colors text-xs font-semibold cursor-pointer"
+              >
+                Clear
+              </button>
+            )}
+          </div>
         </div>
-        <div>
-          <label className="block text-xs font-semibold text-on-surface-variant uppercase tracking-wide mb-2">Staff</label>
-          <select
-            value={staffFilter}
-            onChange={(e) => setStaffFilter(e.target.value)}
-            className="px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface text-sm"
-          >
-            <option value="All">All Staff</option>
-            {staffOptions.map((name) => (
-              <option key={name} value={name}>{name}</option>
-            ))}
-          </select>
-        </div>
-        {(searchQuery || staffFilter !== "All") && (
-          <button
-            onClick={() => { setSearchQuery(""); setStaffFilter("All"); }}
-            className="px-4 py-2 rounded-full border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary transition-colors text-xs font-semibold cursor-pointer"
-          >
-            Clear
-          </button>
-        )}
-      </div>
 
-      <div className="space-y-4">
+        <div className="divide-y divide-outline-variant/10">
         {filteredRequests.length === 0 ? (
-          <div className="bg-surface-container-lowest rounded-xl p-12 text-center border border-outline-variant/10">
-            <span className="material-symbols-outlined text-5xl text-slate-300 mb-4 block">flight</span>
+          <div className="p-10 text-center">
+            <span className="material-symbols-outlined text-4xl text-slate-300 mb-3 block">flight</span>
             <p className="text-on-surface-variant font-medium">
               {user?.roleName === "ADMIN"
                 ? "No travel requests found."
@@ -285,7 +314,7 @@ export default function TravelManagePage() {
           </div>
         ) : (
           pagedRequests.map(req => (
-            <div key={req.id} className="bg-white rounded-xl p-6 shadow-sm border border-gray-200 space-y-4">
+            <div key={req.id} className="p-4 sm:p-5 space-y-3">
               <div className="flex justify-between items-start flex-wrap gap-3">
                 <div>
                   <div className="flex items-center gap-3 mb-1">
@@ -432,83 +461,81 @@ export default function TravelManagePage() {
           ))
         )}
         <Pagination currentPage={currentPage} totalItems={filteredRequests.length} itemsPerPage={10} onPageChange={setCurrentPage} />
-      </div>
+        </div>
+      </section>
 
       {/* Rejection Modal */}
       {showRejectModal && (
-        <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-xl max-w-md w-full p-4 sm:p-6 shadow-2xl space-y-6 max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center">
-              <h3 className="text-lg font-bold text-on-surface">Reject Travel Request</h3>
-              <button onClick={() => setShowRejectModal(null)} className="p-1 hover:bg-slate-100 rounded-full cursor-pointer">
-                <span className="material-symbols-outlined text-[18px]">close</span>
+        <Modal
+          title="Reject Travel Request"
+          subtitle="The requester will see your reason."
+          icon={<span className="material-symbols-outlined text-[20px]">cancel</span>}
+          onClose={() => setShowRejectModal(null)}
+          size="sm"
+          footer={
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setShowRejectModal(null)}
+                className="px-4 py-2 rounded-full border border-outline-variant text-on-surface text-xs font-bold uppercase tracking-wider hover:bg-surface-container-low transition-colors cursor-pointer">
+                Cancel
+              </button>
+              <button type="submit" form="travel-reject-form"
+                className="px-4 py-2 rounded-full bg-rose-600 text-white text-xs font-bold uppercase tracking-wider hover:bg-rose-700 transition-colors cursor-pointer">
+                Confirm Rejection
               </button>
             </div>
-            <form onSubmit={handleReject} className="space-y-4 text-sm">
-              <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-slate-500 uppercase">Rejection Reason</label>
-                <textarea
-                  required
-                  rows={4}
-                  placeholder="Provide a reason for rejection..."
-                  value={rejectionReason}
-                  onChange={e => setRejectionReason(e.target.value)}
-                  className="px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface"
-                />
-              </div>
-              <div className="flex justify-end gap-3 pt-2">
-                <button type="button" onClick={() => setShowRejectModal(null)}
-                  className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-slate-100 transition-colors cursor-pointer">
-                  Cancel
-                </button>
-                <button type="submit"
-                  className="px-4 py-2 rounded-full bg-rose-600 text-white font-semibold hover:bg-rose-700 transition-colors cursor-pointer">
-                  Confirm Rejection
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+          }
+        >
+          <form id="travel-reject-form" onSubmit={handleReject} className="space-y-3 text-sm">
+            <div className="flex flex-col gap-1">
+              <label className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Rejection Reason</label>
+              <textarea
+                required
+                rows={4}
+                placeholder="Provide a reason for rejection..."
+                value={rejectionReason}
+                onChange={e => setRejectionReason(e.target.value)}
+                className="px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface"
+              />
+            </div>
+          </form>
+        </Modal>
       )}
 
       {/* Revert for Changes Modal */}
       {showRevertModal && (
-        <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-xl max-w-md w-full p-4 sm:p-6 shadow-2xl space-y-6 max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center">
-              <h3 className="text-lg font-bold text-on-surface">Send Back for Changes</h3>
-              <button onClick={() => setShowRevertModal(null)} className="p-1 hover:bg-slate-100 rounded-full cursor-pointer">
-                <span className="material-symbols-outlined text-[18px]">close</span>
+        <Modal
+          title="Send Back for Changes"
+          subtitle="The requester can edit the details and resubmit."
+          icon={<span className="material-symbols-outlined text-[20px]">undo</span>}
+          onClose={() => setShowRevertModal(null)}
+          size="sm"
+          footer={
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+              <button type="button" onClick={() => setShowRevertModal(null)}
+                className="px-4 py-2 rounded-full border border-outline-variant text-on-surface text-xs font-bold uppercase tracking-wider hover:bg-surface-container-low transition-colors cursor-pointer">
+                Cancel
+              </button>
+              <button type="submit" form="travel-revert-form"
+                className="px-4 py-2 rounded-full bg-amber-600 text-white text-xs font-bold uppercase tracking-wider hover:bg-amber-700 transition-colors cursor-pointer">
+                Send Back
               </button>
             </div>
-            <p className="text-xs text-slate-500">
-              The requester can edit these details and resubmit for approval.
-            </p>
-            <form onSubmit={handleRevert} className="space-y-4 text-sm">
-              <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-slate-500 uppercase">What needs to change?</label>
-                <textarea
-                  required
-                  rows={4}
-                  placeholder="e.g. Please reduce the expected expenses and attach the invitation letter."
-                  value={revertReason}
-                  onChange={e => setRevertReason(e.target.value)}
-                  className="px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface"
-                />
-              </div>
-              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-2">
-                <button type="button" onClick={() => setShowRevertModal(null)}
-                  className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-slate-100 transition-colors cursor-pointer">
-                  Cancel
-                </button>
-                <button type="submit"
-                  className="px-4 py-2 rounded-full bg-amber-600 text-white font-semibold hover:bg-amber-700 transition-colors cursor-pointer">
-                  Send Back
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+          }
+        >
+          <form id="travel-revert-form" onSubmit={handleRevert} className="space-y-3 text-sm">
+            <div className="flex flex-col gap-1">
+              <label className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">What needs to change?</label>
+              <textarea
+                required
+                rows={4}
+                placeholder="e.g. Please reduce the expected expenses and attach the invitation letter."
+                value={revertReason}
+                onChange={e => setRevertReason(e.target.value)}
+                className="px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface"
+              />
+            </div>
+          </form>
+        </Modal>
       )}
 
     </div>

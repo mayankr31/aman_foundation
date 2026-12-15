@@ -9,6 +9,7 @@ import { useConfirm } from "@/context/ConfirmContext";
 import { extractMapEmbedUrl, getSafeMapEmbedUrl, isValidMapEmbedUrl } from "@/lib/mapUrl";
 import { toMobileInput, toPersonNameInput, digitsOnly } from "@/lib/validation";
 import { deriveAcademicStatus, getAcademicStatusClass } from "@/lib/academicStatus";
+import Modal from "@/components/ui/Modal";
 import Pagination from "@/components/ui/Pagination";
 import usePagination from "@/lib/usePagination";
 import PhotoLightbox from "@/components/PhotoLightbox";
@@ -28,11 +29,18 @@ function InputField({ label, name, value, onChange, type = "text", required = fa
   };
   return (
     <div className="flex flex-col gap-1">
-      <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">{label}{required && <span className="text-error ml-0.5">*</span>}</label>
+      <label className="text-[11px] font-semibold text-on-surface-variant uppercase tracking-wide">{label}{required && <span className="text-error ml-0.5">*</span>}</label>
       {options ? (
-        <select name={name} value={value} onChange={handleChange} aria-invalid={Boolean(error)} className={inputClasses} {...rest}>
-          {options.map(o => <option key={o} value={o}>{o}</option>)}
-        </select>
+        <div className="relative">
+          <select name={name} value={value} onChange={handleChange} required={required} aria-invalid={Boolean(error)} className={`${inputClasses} appearance-none pr-9 cursor-pointer`} {...rest}>
+            {options.map((o) => {
+              const optValue = typeof o === "string" ? o : o.value;
+              const optLabel = typeof o === "string" ? o : o.label;
+              return <option key={optValue} value={optValue}>{optLabel}</option>;
+            })}
+          </select>
+          <span className="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-[18px] text-on-surface-variant pointer-events-none">expand_more</span>
+        </div>
       ) : type === "date" ? (
         <DateInput
           name={name}
@@ -48,22 +56,6 @@ function InputField({ label, name, value, onChange, type = "text", required = fa
       )}
       {hint && !error && <span className="text-[11px] text-on-surface-variant">{hint}</span>}
       {error && <span className="text-[11px] font-medium text-error">{error}</span>}
-    </div>
-  );
-}
-
-function Modal({ title, onClose, children }) {
-  return (
-    <div className="fixed inset-0 bg-black/60 z-[200] flex items-center justify-center p-4 backdrop-blur-sm">
-      <div className="bg-surface-container-lowest rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
-        <div className="flex justify-between items-center p-6 border-b border-outline-variant/20 sticky top-0 bg-surface-container-lowest z-10">
-          <h3 className="text-lg font-bold font-headline text-on-surface">{title}</h3>
-          <button onClick={onClose} className="p-1.5 hover:bg-surface-container rounded-full transition-colors cursor-pointer">
-            <span className="material-symbols-outlined text-on-surface-variant">close</span>
-          </button>
-        </div>
-        <div className="p-6">{children}</div>
-      </div>
     </div>
   );
 }
@@ -125,9 +117,11 @@ export default function SchoolProfileDetail() {
           udiseCode: s.udiseCode || "",
           email: s.email || "",
           phone: toMobileInput(s.phone || ""),
-          address: s.address || "",
+          addressLine: s.address || "",
           location: s.location || "",
-          status: s.status || "Active",
+          district: s.district || "",
+          state: s.state || "",
+          pincode: s.pincode || "",
           mapUrl: s.mapUrl || "",
           totalStudents: s.totalStudents ?? "",
           totalTeachers: s.totalTeachers ?? "",
@@ -216,7 +210,8 @@ export default function SchoolProfileDetail() {
 
   const loadCalendarData = useCallback(async () => {
     try {
-      const res = await fetch(`/api/schools/${id}/attendance/calendar?month=${currentMonth}&year=${currentYear}`, { headers: authHeaders() });
+      const res = await fetch(`/api/schools/${id}/attendance?month=${currentMonth}&year=${currentYear}`, { headers: authHeaders() });
+      if (!res.ok) return;
       const json = await res.json();
       if (json.success) {
         const dataMap = {};
@@ -243,9 +238,44 @@ export default function SchoolProfileDetail() {
   // ─── Handlers ────────────────────────────────────────────────────────────────
 
   async function handleEditSave(e) {
-    e.preventDefault(); setSaving(true);
+    e.preventDefault();
+    const requiredFields = [
+      [editForm.name, "School Name is required."],
+      [editForm.principalName, "Principal / Headmaster Name is required."],
+      [editForm.udiseCode, "UDISE Code is required."],
+      [editForm.phone, "Phone is required."],
+      [editForm.addressLine, "Address Line is required."],
+      [editForm.location, "Location / City is required."],
+      [editForm.district, "District is required."],
+      [editForm.state, "State is required."],
+      [editForm.pincode, "Pincode is required."],
+      [editForm.mapUrl, "Google Maps embed URL is required."],
+      [editForm.totalStudents, "Total Students is required."],
+      [editForm.totalTeachers, "Total Teachers is required."],
+    ];
+    for (const [value, message] of requiredFields) {
+      if (!String(value || "").trim()) { toast.error(message); return; }
+    }
+    if (!/^\d{6}$/.test(String(editForm.pincode).trim())) { toast.error("Pincode must be exactly 6 digits."); return; }
+    if (!isValidMapEmbedUrl(editForm.mapUrl)) { toast.error("Enter a valid Google Maps embed URL or iframe code."); return; }
+    setSaving(true);
     try {
-      const res = await fetch(`/api/schools/${id}`, { method: "PATCH", headers: authHeaders(), body: JSON.stringify(editForm) });
+      const payload = {
+        name: editForm.name.trim(),
+        principalName: editForm.principalName.trim(),
+        udiseCode: editForm.udiseCode.trim(),
+        email: editForm.email,
+        phone: editForm.phone,
+        location: editForm.location.trim(),
+        address: editForm.addressLine.trim(),
+        district: editForm.district.trim(),
+        state: editForm.state.trim(),
+        pincode: editForm.pincode.trim(),
+        mapUrl: extractMapEmbedUrl(editForm.mapUrl),
+        totalStudents: editForm.totalStudents,
+        totalTeachers: editForm.totalTeachers,
+      };
+      const res = await fetch(`/api/schools/${id}`, { method: "PATCH", headers: authHeaders(), body: JSON.stringify(payload) });
       const json = await res.json();
       if (json.success) { await loadSchool(); setModal(null); toast.success("Profile saved"); }
       else toast.error(json.error || "Failed to save");
@@ -464,11 +494,11 @@ export default function SchoolProfileDetail() {
       {/* Back */}
       <Link href="/education/schools" className="flex items-center gap-2 text-slate-500 hover:text-teal-600 transition-colors mb-4 group w-fit">
         <span className="material-symbols-outlined text-sm group-hover:-translate-x-1 transition-transform tracking-normal font-bold">arrow_back</span>
-        <span className="text-[10px] font-bold uppercase tracking-widest font-sans">Back to Schools Directory</span>
+        <span className="text-[11px] font-bold uppercase tracking-widest font-sans">Back to Schools Directory</span>
       </Link>
 
       {/* Hero Header */}
-      <header className="bg-surface-container-lowest rounded-xl p-5 sm:p-8 shadow-ambient flex flex-col lg:flex-row gap-8 items-start justify-between relative overflow-hidden group mb-8 border border-surface-container-low">
+      <header className="bg-surface-container-lowest rounded-xl p-5 sm:p-6 shadow-ambient flex flex-col lg:flex-row gap-6 items-start justify-between relative overflow-hidden group mb-6 border border-surface-container-low">
         <div className="absolute top-0 right-0 w-80 h-80 bg-primary/5 rounded-bl-full blur-3xl -mr-10 -mt-10 transition-transform group-hover:scale-110 duration-700"></div>
         <div className="flex flex-col md:flex-row gap-6 items-start relative z-10">
           <div className="relative w-24 h-24 md:w-32 md:h-32 shrink-0">
@@ -491,9 +521,6 @@ export default function SchoolProfileDetail() {
           <div className="pt-1 min-w-0">
             <div className="flex flex-wrap items-center gap-3 mb-2">
               <h2 className="page-title text-on-surface capitalize break-words">{school.name}</h2>
-              <span className={`text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${school.status === "Active" ? "bg-primary-fixed text-on-primary-fixed" : "bg-surface-container text-on-surface-variant"}`}>
-                {school.status}
-              </span>
             </div>
             <p className="text-on-surface-variant font-medium mb-3 flex items-center gap-2 break-words">
               <span className="material-symbols-outlined text-sm text-primary shrink-0">location_on</span>
@@ -515,7 +542,12 @@ export default function SchoolProfileDetail() {
                 <span className="w-1 h-1 bg-surface-container-highest rounded-full self-center"></span>
                 <div><span className="font-bold text-on-surface">Teachers:</span> {school.totalTeachers ?? "—"}</div>
               </div>
-              {school.address && <div className="break-words"><span className="font-bold text-on-surface">Address:</span> {school.address}</div>}
+              {(school.address || school.district || school.state || school.pincode) && (
+                <div className="break-words">
+                  <span className="font-bold text-on-surface">Address:</span>{" "}
+                  {[school.address, school.district, school.state, school.pincode].filter(Boolean).join(", ") || "—"}
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -539,10 +571,10 @@ export default function SchoolProfileDetail() {
       </header>
 
       {/* Main Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
         {/* Left: Map & Programs */}
-        <div className="lg:col-span-8 space-y-8">
+        <div className="lg:col-span-8 space-y-6">
 
           {/* Map */}
           {safeMapUrl && (
@@ -733,7 +765,7 @@ export default function SchoolProfileDetail() {
                         <td data-label="Student ID" className="py-3 px-3 text-on-surface-variant break-words">{s.studentId}</td>
                         <td data-label="Grade" className="py-3 px-3 text-on-surface-variant">{s.grade}</td>
                         <td data-label="Status" className="py-3 px-3">
-                          <span className={`px-2 py-0.5 rounded text-[9px] font-bold tracking-wider uppercase ${getAcademicStatusClass(deriveAcademicStatus(s.attendance))}`}>
+                          <span className={`px-2 py-0.5 rounded text-[11px] font-bold tracking-wider uppercase ${getAcademicStatusClass(deriveAcademicStatus(s.attendance))}`}>
                             {deriveAcademicStatus(s.attendance)}
                           </span>
                         </td>
@@ -744,7 +776,7 @@ export default function SchoolProfileDetail() {
                             let color = "bg-primary/10 text-primary";
                             if (att < 35) { risk = "High"; color = "bg-error/10 text-error"; }
                             else if (att < 60) { risk = "Med"; color = "bg-yellow-500/10 text-yellow-600"; }
-                            return <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${color}`}>{risk}</span>;
+                            return <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded-full ${color}`}>{risk}</span>;
                           })()}
                         </td>
                         <td data-label="Actions" className="py-3 px-3 text-right">
@@ -762,7 +794,7 @@ export default function SchoolProfileDetail() {
         </div>
 
         {/* Right: Metrics, Fellows */}
-        <div className="lg:col-span-4 space-y-8">
+        <div className="lg:col-span-4 space-y-6">
 
           {/* School Metrics */}
           <div id="metrics" className="scroll-mt-24 bg-surface-container-lowest rounded-xl p-6 shadow-ambient border border-outline-variant/10">
@@ -1205,39 +1237,64 @@ export default function SchoolProfileDetail() {
 
       {/* Edit School Profile */}
       {modal === "edit" && (
-        <Modal title="Edit School Profile" onClose={() => setModal(null)}>
-          <form onSubmit={handleEditSave} className="space-y-4">
+        <Modal
+          title="Edit School Profile"
+          subtitle="Principal name, UDISE code and location are required."
+          onClose={() => setModal(null)}
+          footer={
+            <div className="flex justify-end gap-3">
+              <button type="button" onClick={() => setModal(null)} disabled={saving} className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer text-sm disabled:opacity-50">Close</button>
+              <button type="submit" form="edit-school-form" disabled={saving} className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:opacity-90 transition-opacity cursor-pointer text-sm disabled:opacity-50">
+                {saving ? "Saving..." : "Save Changes"}
+              </button>
+            </div>
+          }
+        >
+          <form id="edit-school-form" onSubmit={handleEditSave} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <InputField label="School Name" name="name" value={editForm.name} onChange={e => setEditForm(f => ({ ...f, name: e.target.value }))} required />
-              <InputField label="Principal / Headmaster Name" name="principalName" value={editForm.principalName} onChange={e => setEditForm(f => ({ ...f, principalName: e.target.value }))} transform={toPersonNameInput} maxLength={60} />
-              <InputField label="UDISE Code" name="udiseCode" value={editForm.udiseCode} onChange={e => setEditForm(f => ({ ...f, udiseCode: e.target.value }))} inputMode="numeric" maxLength={11} transform={digitsOnly} />
+              <InputField label="Principal / Headmaster Name" name="principalName" value={editForm.principalName} onChange={e => setEditForm(f => ({ ...f, principalName: e.target.value }))} transform={toPersonNameInput} maxLength={60} required />
+              <InputField label="UDISE Code" name="udiseCode" value={editForm.udiseCode} onChange={e => setEditForm(f => ({ ...f, udiseCode: e.target.value }))} inputMode="numeric" maxLength={11} transform={digitsOnly} hint="11-digit UDISE code." required />
               <InputField label="Email" name="email" type="email" value={editForm.email} onChange={e => setEditForm(f => ({ ...f, email: e.target.value }))} autoComplete="email" />
-              <InputField label="Phone" name="phone" value={editForm.phone} onChange={e => setEditForm(f => ({ ...f, phone: e.target.value }))} type="tel" transform={toMobileInput} inputMode="numeric" maxLength={10} pattern="[0-9]{10}" title="Enter exactly 10 digits, without +91 or spaces." hint="10 digits, numbers only (no +91)." />
-              <InputField label="Location/City" name="location" value={editForm.location} onChange={e => setEditForm(f => ({ ...f, location: e.target.value }))} />
-              <InputField label="Status" name="status" value={editForm.status} onChange={e => setEditForm(f => ({ ...f, status: e.target.value }))} options={["Active", "Inactive", "Under Review"]} />
-              <InputField label="Total Students (School)" name="totalStudents" value={editForm.totalStudents} onChange={e => setEditForm(f => ({ ...f, totalStudents: e.target.value }))} inputMode="numeric" maxLength={6} transform={digitsOnly} hint={`Full school strength. Aman Foundation currently works with ${totalEnrolled} students here.`} />
-              <InputField label="Total Teachers" name="totalTeachers" value={editForm.totalTeachers} onChange={e => setEditForm(f => ({ ...f, totalTeachers: e.target.value }))} inputMode="numeric" maxLength={5} transform={digitsOnly} />
+              <InputField label="Phone" name="phone" value={editForm.phone} onChange={e => setEditForm(f => ({ ...f, phone: e.target.value }))} type="tel" transform={toMobileInput} inputMode="numeric" maxLength={10} pattern="[0-9]{10}" title="Enter exactly 10 digits, without +91 or spaces." hint="10 digits, numbers only (no +91)." required />
             </div>
-            <div className="flex flex-col gap-1">
-              <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">Address</label>
-              <textarea value={editForm.address} onChange={e => setEditForm(f => ({ ...f, address: e.target.value }))} rows="2"
-                className="px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface text-sm focus:outline-none focus:border-primary resize-none" />
+
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-widest text-on-surface-variant mb-2">Address</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="sm:col-span-2">
+                  <InputField label="Address Line" name="addressLine" value={editForm.addressLine} onChange={e => setEditForm(f => ({ ...f, addressLine: e.target.value }))} placeholder="House / street / village" maxLength={160} required />
+                </div>
+                <InputField label="City / Location" name="location" value={editForm.location} onChange={e => setEditForm(f => ({ ...f, location: e.target.value }))} required />
+                <InputField label="District" name="district" value={editForm.district} onChange={e => setEditForm(f => ({ ...f, district: e.target.value }))} maxLength={80} required />
+                <InputField label="State" name="state" value={editForm.state} onChange={e => setEditForm(f => ({ ...f, state: e.target.value }))} maxLength={80} required />
+                <InputField label="Pincode" name="pincode" value={editForm.pincode} onChange={e => setEditForm(f => ({ ...f, pincode: e.target.value }))} inputMode="numeric" maxLength={6} transform={digitsOnly} pattern="[0-9]{6}" title="Enter exactly 6 digits." hint="6 digits." required />
+              </div>
             </div>
+
             <div className="flex flex-col gap-1">
-              <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">Google Maps Embed URL or iframe code</label>
-              <input value={editForm.mapUrl} onChange={e => setEditForm(f => ({ ...f, mapUrl: extractMapEmbedUrl(e.target.value) }))}
+              <label className="text-[11px] font-semibold text-on-surface-variant uppercase tracking-wide">
+                Google Maps Embed URL or iframe code
+                <span className="text-error ml-0.5">*</span>
+              </label>
+              <input
+                value={editForm.mapUrl}
+                onChange={e => setEditForm(f => ({ ...f, mapUrl: extractMapEmbedUrl(e.target.value) }))}
+                required
                 placeholder='Paste the embed URL, or the full <iframe src="..."> code'
-                className="px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface text-sm focus:outline-none focus:border-primary" />
-              <p className="text-[11px] text-on-surface-variant">In Google Maps, click Share &rarr; Embed a map, copy the iframe, and paste it here. The URL is extracted automatically.</p>
+                className={`px-3 py-2 border rounded-lg bg-surface text-on-surface text-sm focus:outline-none focus:border-primary ${editForm.mapUrl && !isValidMapEmbedUrl(editForm.mapUrl) ? "border-error" : "border-outline-variant"}`}
+              />
+              <p className="text-[11px] text-on-surface-variant">
+                In Google Maps, click Share &rarr; Embed a map, copy the iframe, and paste it here. The URL is extracted automatically.
+              </p>
               {editForm.mapUrl && !isValidMapEmbedUrl(editForm.mapUrl) && (
                 <p className="text-[11px] font-medium text-error">Only valid Google Maps embed URLs will be shown on the school page.</p>
               )}
             </div>
-            <div className="flex justify-end gap-3 pt-4">
-              <button type="button" onClick={() => setModal(null)} className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer text-sm">Cancel</button>
-              <button type="submit" disabled={saving} className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:opacity-90 transition-opacity cursor-pointer text-sm disabled:opacity-50">
-                {saving ? "Saving..." : "Save Changes"}
-              </button>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <InputField label="Total Students (School)" name="totalStudents" value={editForm.totalStudents} onChange={e => setEditForm(f => ({ ...f, totalStudents: e.target.value }))} inputMode="numeric" maxLength={6} transform={digitsOnly} hint={`Full school strength. Aman Foundation currently works with ${totalEnrolled} students here.`} required />
+              <InputField label="Total Teachers" name="totalTeachers" value={editForm.totalTeachers} onChange={e => setEditForm(f => ({ ...f, totalTeachers: e.target.value }))} inputMode="numeric" maxLength={5} transform={digitsOnly} required />
             </div>
           </form>
         </Modal>

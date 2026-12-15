@@ -2,11 +2,12 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 
 import Link from "next/link";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useAuth } from "@/lib/useAuth";
 import { useToast } from "@/context/ToastContext";
 import { useConfirm } from "@/context/ConfirmContext";
 import Pagination from "@/components/ui/Pagination";
+import Modal from "@/components/ui/Modal";
 import usePagination from "@/lib/usePagination";
 import { formatDate } from "@/lib/date";
 import { formatRoleLabel, isProgramStaffRole } from "@/lib/roles";
@@ -15,11 +16,9 @@ import LeaveDetailsModal from "@/components/LeaveDetailsModal";
 import HolidayManagerModal from "@/components/holidays/HolidayManagerModal";
 import {
   CALENDAR_QUARTERS,
-  POLICY_FLAGS,
   QUOTA_PERIODS,
   QUOTA_PERIOD_OPTIONS,
   getCalendarYearStart,
-  getPolicyFlagLabel,
 } from "@/lib/leavePolicy";
 
 const POLICY_ADMIN_ROLES = ["ADMIN", "EXECUTIVE_DIRECTOR", "SUPER_ADMIN"];
@@ -114,6 +113,9 @@ export default function LeaveWorkflow() {
   const [balancesError, setBalancesError] = useState("");
   const [balanceSearch, setBalanceSearch] = useState("");
 
+  const [leaveSearch, setLeaveSearch] = useState("");
+  const [leaveSort, setLeaveSort] = useState({ key: "created", dir: "desc" });
+
   const triggerToast = (msg, type = "success") => toast[type](msg);
 
   const canReview = (POLICY_ADMIN_ROLES.includes(currentUser?.roleName) || currentUser?.roleName === "ADMIN" || currentUser?.roleName === "HR" || isProgramStaffRole(currentUser?.roleName));
@@ -121,7 +123,6 @@ export default function LeaveWorkflow() {
   const canManageHolidays = ["ADMIN", "HR", "EXECUTIVE_DIRECTOR", "SUPER_ADMIN"].includes(
     currentUser?.roleName
   );
-  const { pageItems: pagedLeaves, currentPage, setCurrentPage } = usePagination(leaves, 10);
 
   const balanceColumns = balances?.columns || [];
   const balanceQuery = balanceSearch.trim().toLowerCase();
@@ -131,6 +132,87 @@ export default function LeaveWorkflow() {
       .toLowerCase()
       .includes(balanceQuery);
   });
+  const {
+    pageItems: pagedBalanceRows,
+    currentPage: balancePage,
+    setCurrentPage: setBalancePage,
+  } = usePagination(balanceRows, 8, { pageParam: "balancePage" });
+
+  const toggleLeaveSort = (key) => {
+    setLeaveSort((prev) =>
+      prev.key === key
+        ? { key, dir: prev.dir === "asc" ? "desc" : "asc" }
+        : { key, dir: key === "created" ? "desc" : "asc" }
+    );
+  };
+
+  const sortedLeaveRows = useMemo(() => {
+    const query = leaveSearch.trim().toLowerCase();
+    const filtered = leaves.filter((leave) => {
+      if (!query) return true;
+      return [leave.user?.name, formatRoleLabel(leave.user?.role), leave.type, leave.status, leave.reason]
+        .filter(Boolean)
+        .some((value) => String(value).toLowerCase().includes(query));
+    });
+
+    return [...filtered].sort((a, b) => {
+      let aValue;
+      let bValue;
+      switch (leaveSort.key) {
+        case "applicant":
+          aValue = a.user?.name || "";
+          bValue = b.user?.name || "";
+          break;
+        case "role":
+          aValue = formatRoleLabel(a.user?.role);
+          bValue = formatRoleLabel(b.user?.role);
+          break;
+        case "type":
+          aValue = a.type || "";
+          bValue = b.type || "";
+          break;
+        case "dates":
+          aValue = new Date(a.startDate || a.createdAt || 0).getTime();
+          bValue = new Date(b.startDate || b.createdAt || 0).getTime();
+          break;
+        case "status":
+          aValue = a.status || "";
+          bValue = b.status || "";
+          break;
+        default:
+          aValue = new Date(a.createdAt || 0).getTime();
+          bValue = new Date(b.createdAt || 0).getTime();
+      }
+      const comparison =
+        typeof aValue === "number" && typeof bValue === "number"
+          ? aValue - bValue
+          : String(aValue).localeCompare(String(bValue), undefined, { sensitivity: "base" });
+      return leaveSort.dir === "asc" ? comparison : -comparison;
+    });
+  }, [leaves, leaveSearch, leaveSort]);
+
+  const { pageItems: pagedLeaves, currentPage, setCurrentPage } = usePagination(sortedLeaveRows, 10);
+
+  const sortIndicator = (key) => {
+    if (leaveSort.key !== key) return "↕";
+    return leaveSort.dir === "asc" ? "▲" : "▼";
+  };
+
+  const renderLeaveSortHeader = (label, key, className = "") => (
+    <th className={`py-3 px-4 ${className}`}>
+      <button
+        type="button"
+        onClick={() => toggleLeaveSort(key)}
+        className="inline-flex items-center gap-1.5 text-inherit font-semibold uppercase tracking-wide transition-colors hover:text-primary cursor-pointer"
+        aria-label={`Sort by ${label}`}
+      >
+        {label}
+        <span className={`text-[10px] ${leaveSort.key === key ? "text-primary" : "text-on-surface-variant/50"}`}>
+          {sortIndicator(key)}
+        </span>
+      </button>
+    </th>
+  );
 
   const fetchLeaves = async () => {
     setIsLoading(true);
@@ -409,38 +491,40 @@ export default function LeaveWorkflow() {
       {canReview && <OnLeaveToday className="mb-6" />}
 
       {canReview && showBalances && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-3 sm:p-4">
-          <div className="bg-surface-container-lowest rounded-2xl sm:rounded-[2rem] shadow-2xl w-full max-w-6xl max-h-[92vh] overflow-hidden flex flex-col">
-            <div className="flex items-start justify-between gap-3 border-b border-outline-variant/10 px-4 sm:px-6 py-4">
-              <div>
-                <h3 className="text-xl font-headline font-bold text-on-surface">Staff Leave Balances</h3>
-                <p className="text-[11px] text-on-surface-variant mt-1">
-                  Approved requests count as taken. Pending requests reduce the available balance.
-                </p>
-              </div>
+        <Modal
+          title="Staff Leave Balances"
+          subtitle="Approved requests count as taken. Pending requests reduce the available balance."
+          onClose={() => setShowBalances(false)}
+          size="xl"
+          footer={
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-xs font-semibold text-on-surface-variant">
+                {balanceRows.length} employee{balanceRows.length === 1 ? "" : "s"}
+              </span>
               <button
                 type="button"
                 onClick={() => setShowBalances(false)}
-                className="p-2 rounded-full hover:bg-surface-container transition-colors cursor-pointer text-on-surface-variant hover:text-on-surface"
-                aria-label="Close staff leave balances"
+                className="px-4 py-2 rounded-full bg-primary text-white text-sm font-semibold hover:bg-primary-container transition-colors cursor-pointer"
               >
-                <span className="material-symbols-outlined">close</span>
+                Close
               </button>
             </div>
-
-            <div className="px-4 sm:px-6 py-4 overflow-y-auto flex-1 min-h-0">
-              <div className="flex flex-wrap items-center gap-2 justify-end mb-4">
+          }
+        >
+          <div className="space-y-4">
+            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
               <input
                 type="search"
                 value={balanceSearch}
                 onChange={(event) => setBalanceSearch(event.target.value)}
-                placeholder="Search employee or role"
-                className="w-full sm:w-52 px-3 py-1.5 text-xs rounded-full border border-outline-variant bg-transparent focus:outline-none focus:border-primary"
+                placeholder="Search employee, role or department"
+                className="w-full sm:max-w-xs px-3 py-2 text-sm rounded-full border border-outline-variant bg-transparent focus:outline-none focus:border-primary"
+                aria-label="Search staff leave balances"
               />
               <select
                 value={balanceYear}
                 onChange={(event) => setBalanceYear(Number(event.target.value))}
-                className="px-3 py-1.5 text-xs font-bold rounded-full border border-outline-variant bg-transparent focus:outline-none focus:border-primary"
+                className="px-3 py-2 pr-9 text-sm font-bold rounded-full border border-outline-variant bg-transparent focus:outline-none focus:border-primary"
                 aria-label="Leave balance year"
               >
                 {yearOptions.map((year) => (
@@ -452,7 +536,7 @@ export default function LeaveWorkflow() {
               <select
                 value={balanceQuarter}
                 onChange={(event) => setBalanceQuarter(Number(event.target.value))}
-                className="px-3 py-1.5 text-xs font-bold rounded-full border border-outline-variant bg-transparent focus:outline-none focus:border-primary"
+                className="px-3 py-2 pr-9 text-sm font-bold rounded-full border border-outline-variant bg-transparent focus:outline-none focus:border-primary"
                 aria-label="Leave balance quarter"
               >
                 <option value={0}>Full year</option>
@@ -462,141 +546,152 @@ export default function LeaveWorkflow() {
                   </option>
                 ))}
               </select>
+              {balanceQuarter > 0 && (
+                <p className="text-xs text-on-surface-variant sm:ml-auto">
+                  Showing Q{balanceQuarter} usage. “Left” is the full-year balance.
+                </p>
+              )}
             </div>
 
-          {balanceQuarter > 0 && (
-            <p className="text-[10px] text-on-surface-variant text-right mb-2">
-              Showing Q{balanceQuarter} usage. “Left” is the full-year balance.
-            </p>
-          )}
+            {balancesError && (
+              <div className="flex items-center justify-between gap-3 bg-rose-50 text-rose-700 text-sm px-3 py-2 rounded-lg">
+                <span>{balancesError}</span>
+                <button
+                  type="button"
+                  onClick={() => fetchBalances(balanceYear)}
+                  className="font-bold underline"
+                >
+                  Retry
+                </button>
+              </div>
+            )}
 
-          {balancesError && (
-            <div className="flex items-center justify-between gap-3 bg-rose-50 text-rose-700 text-xs px-3 py-2 rounded-lg mb-3">
-              <span>{balancesError}</span>
-              <button
-                type="button"
-                onClick={() => fetchBalances(balanceYear)}
-                className="font-bold underline"
-              >
-                Retry
-              </button>
-            </div>
-          )}
-
-          {balancesLoading && !balances ? (
-            <p className="text-sm text-on-surface-variant py-6 text-center">Loading leave balances…</p>
-          ) : balanceRows.length === 0 ? (
-            <p className="text-sm text-on-surface-variant py-6 text-center">
-              {balances
-                ? balanceQuery
-                  ? "No employees match this search."
-                  : "No team members report to you."
-                : "No leave balance data available."}
-            </p>
-          ) : (
-            <div className="w-full overflow-x-auto">
-              <table className="mobile-card-table w-full min-w-[860px] text-left border-collapse font-sans text-sm">
-                <thead>
-                  <tr className="border-b border-surface-container text-on-surface-variant font-semibold">
-                    <th className="py-3 px-4">Employee</th>
-                    <th className="py-3 px-4">Role</th>
-                    {balanceColumns.map((column) => (
-                      <th key={column.key} className="py-3 px-4 whitespace-nowrap">
-                        {column.name}
-                      </th>
-                    ))}
-                    <th className="py-3 px-4 whitespace-nowrap">Comp Off</th>
-                    <th className="py-3 px-4 whitespace-nowrap">Paid Leave Available</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {balanceRows.map((row) => (
-                    <tr key={row.user.id} className="border-b border-surface-container/70 last:border-0">
-                      <td data-label="" className="py-4 px-4 align-top">
-                        <div className="font-semibold text-on-surface">{row.user.name}</div>
-                        <div className="text-[10px] text-on-surface-variant">{row.user.department || "—"}</div>
-                      </td>
-                      <td data-label="Role" className="py-4 px-4 align-top text-xs text-on-surface-variant">
-                        {formatRoleLabel(row.user.role)}
-                      </td>
-                      {balanceColumns.map((column) => {
-                        const type = row.types[column.key];
-                        const available = type?.available;
-                        const quarterData = balanceQuarter
-                          ? type?.quarters?.[balanceQuarter - 1]
-                          : null;
-                        const used = quarterData ? quarterData.used : type?.used || 0;
-                        const pending = quarterData ? quarterData.pending : type?.pending || 0;
-                        return (
-                          <td key={column.key} data-label={column.name} className="py-4 px-4 align-top">
-                            {available == null ? (
-                              <span className="text-xs text-on-surface-variant">
-                                {used ? `${used} taken` : "—"}
-                              </span>
-                            ) : (
-                              <div className="flex flex-col gap-0.5">
-                                <span className="text-sm font-bold text-on-surface">{available} left</span>
-                                <span className="text-[10px] text-on-surface-variant">
-                                  {used} taken{pending > 0 ? ` · ${pending} pending` : ""}
-                                </span>
-                              </div>
-                            )}
-                            {Array.isArray(type?.quarters) && type.quarters.length > 0 && (
-                              <div className="mt-1.5 flex flex-wrap gap-1">
-                                {type.quarters.map((quarter) => (
-                                  <span
-                                    key={quarter.quarter}
-                                    className={`text-[9px] font-semibold px-1.5 py-0.5 rounded ${
-                                      balanceQuarter === quarter.quarter
-                                        ? "bg-primary/10 text-primary"
-                                        : "bg-surface-container text-on-surface-variant"
-                                    }`}
-                                    title={
-                                      quarter.quota != null
-                                        ? `${quarter.available} of ${quarter.quota} day(s) left in ${quarter.label}`
-                                        : undefined
-                                    }
-                                  >
-                                    {quarter.label} {quarter.used}
-                                    {quarter.quota != null ? `/${quarter.quota}` : ""}
-                                  </span>
-                                ))}
-                              </div>
-                            )}
-                          </td>
-                        );
-                      })}
-                      <td data-label="Comp Off" className="py-4 px-4 align-top">
-                        <div className="flex flex-col gap-0.5">
-                          <span className="text-sm font-bold text-on-surface">
-                            {row.compOff.available} available
-                          </span>
-                          {row.compOff.used > 0 && (
-                            <span className="text-[10px] text-on-surface-variant">
-                              {row.compOff.used} used
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                      <td data-label="Paid Leave Available" className="py-4 px-4 align-top">
-                        <div className="flex flex-col gap-0.5">
-                          <span className="text-sm font-bold text-primary">{row.totals.paidAvailable} left</span>
-                          <span className="text-[10px] text-on-surface-variant">{row.totals.paidUsed} taken</span>
-                        </div>
-                      </td>
+            {balancesLoading && !balances ? (
+              <p className="text-sm text-on-surface-variant py-6 text-center">Loading leave balances…</p>
+            ) : balanceRows.length === 0 ? (
+              <p className="text-sm text-on-surface-variant py-6 text-center">
+                {balances
+                  ? balanceQuery
+                    ? "No employees match this search."
+                    : "No team members report to you."
+                  : "No leave balance data available."}
+              </p>
+            ) : (
+              <div className="w-full overflow-x-auto rounded-xl border border-outline-variant/20">
+                <table className="mobile-card-table w-full min-w-[900px] table-fixed text-left border-collapse font-sans text-sm">
+                  <thead>
+                    <tr className="bg-surface-container-low/60 text-on-surface-variant text-xs uppercase tracking-wide font-semibold">
+                      <th className="w-[18%] py-3 px-4">Employee</th>
+                      <th className="w-[12%] py-3 px-4">Role</th>
+                      {balanceColumns.map((column) => (
+                        <th key={column.key} className="py-3 px-4 whitespace-nowrap">
+                          {column.name}
+                        </th>
+                      ))}
+                      <th className="py-3 px-4 whitespace-nowrap">Comp Off</th>
+                      <th className="py-3 px-4 whitespace-nowrap">Paid Leave Available</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-            </div>
+                  </thead>
+                  <tbody>
+                    {pagedBalanceRows.map((row, rowIndex) => (
+                      <tr
+                        key={row.user.id}
+                        className={`border-t border-surface-container/70 transition-colors hover:bg-surface-container-low/50 ${
+                          rowIndex % 2 === 1 ? "bg-surface-container-low/40" : ""
+                        }`}
+                      >
+                        <td data-label="" className="py-3.5 px-4 align-top">
+                          <div className="font-semibold text-sm text-on-surface">{row.user.name}</div>
+                          <div className="text-xs text-on-surface-variant">{row.user.department || "—"}</div>
+                        </td>
+                        <td data-label="Role" className="py-3.5 px-4 align-top text-xs text-on-surface-variant">
+                          {formatRoleLabel(row.user.role)}
+                        </td>
+                        {balanceColumns.map((column) => {
+                          const type = row.types[column.key];
+                          const available = type?.available;
+                          const quarterData = balanceQuarter
+                            ? type?.quarters?.[balanceQuarter - 1]
+                            : null;
+                          const used = quarterData ? quarterData.used : type?.used || 0;
+                          const pending = quarterData ? quarterData.pending : type?.pending || 0;
+                          return (
+                            <td key={column.key} data-label={column.name} className="py-3.5 px-4 align-top tabular-nums">
+                              {available == null ? (
+                                <span className="text-xs text-on-surface-variant">
+                                  {used ? `${used} taken` : "—"}
+                                </span>
+                              ) : (
+                                <div className="flex flex-col gap-0.5">
+                                  <span className="text-sm font-bold text-on-surface">{available} left</span>
+                                  <span className="text-xs text-on-surface-variant">
+                                    {used} taken{pending > 0 ? ` · ${pending} pending` : ""}
+                                  </span>
+                                </div>
+                              )}
+                              {Array.isArray(type?.quarters) && type.quarters.length > 0 && (
+                                <div className="mt-1.5 flex flex-wrap gap-1">
+                                  {type.quarters.map((quarter) => (
+                                    <span
+                                      key={quarter.quarter}
+                                      className={`text-[11px] font-semibold px-1.5 py-0.5 rounded ${
+                                        balanceQuarter === quarter.quarter
+                                          ? "bg-primary/10 text-primary"
+                                          : "bg-surface-container text-on-surface-variant"
+                                      }`}
+                                      title={
+                                        quarter.quota != null
+                                          ? `${quarter.available} of ${quarter.quota} day(s) left in ${quarter.label}`
+                                          : undefined
+                                      }
+                                    >
+                                      {quarter.label} {quarter.used}
+                                      {quarter.quota != null ? `/${quarter.quota}` : ""}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                            </td>
+                          );
+                        })}
+                        <td data-label="Comp Off" className="py-3.5 px-4 align-top tabular-nums">
+                          <div className="flex flex-col gap-0.5">
+                            <span className="text-sm font-bold text-on-surface">
+                              {row.compOff.available} available
+                            </span>
+                            {row.compOff.used > 0 && (
+                              <span className="text-xs text-on-surface-variant">
+                                {row.compOff.used} used
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td data-label="Paid Leave Available" className="py-3.5 px-4 align-top tabular-nums">
+                          <div className="flex flex-col gap-0.5">
+                            <span className="text-sm font-bold text-primary">{row.totals.paidAvailable} left</span>
+                            <span className="text-xs text-on-surface-variant">{row.totals.paidUsed} taken</span>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            <Pagination
+              currentPage={balancePage}
+              totalItems={balanceRows.length}
+              itemsPerPage={8}
+              onPageChange={setBalancePage}
+              className="px-0 border-t-0"
+            />
           </div>
-        </div>
+        </Modal>
       )}
 
       <div className="bg-surface-container-lowest rounded-xl p-4 sm:p-6 shadow-ambient border border-outline-variant/10 min-h-[450px]">
-        <div className="flex flex-wrap justify-between items-center gap-3 mb-6">
+        <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
           <h3 className="font-headline font-bold text-xl text-on-surface">Leave Requests</h3>
           <div className="flex flex-wrap items-center gap-2">
             {canWrite && !NO_SELF_APPLY_ROLES.includes(currentUser?.roleName) && (
@@ -632,29 +727,38 @@ export default function LeaveWorkflow() {
               </button>
             )}
             <span className="text-xs text-on-surface-variant bg-surface-container px-2.5 py-1 rounded-full font-semibold">
-              {leaves.length} Request{leaves.length !== 1 && "s"}
+              {sortedLeaveRows.length} Request{sortedLeaveRows.length !== 1 && "s"}
             </span>
           </div>
+        </div>
+
+        <div className="mb-3 flex flex-col sm:flex-row sm:items-center gap-2">
+          <input
+            type="search"
+            value={leaveSearch}
+            onChange={(event) => setLeaveSearch(event.target.value)}
+            placeholder="Search by employee, type, status or reason..."
+            className="w-full sm:max-w-sm px-4 py-2 rounded-full border border-outline-variant bg-transparent text-xs text-on-surface focus:outline-none focus:border-primary"
+            aria-label="Search leave requests"
+          />
+          <span className="text-xs text-on-surface-variant">{sortedLeaveRows.length} record(s)</span>
         </div>
 
         <div className="w-full overflow-x-auto">
           <table className="mobile-card-table w-full min-w-[900px] table-fixed text-left border-collapse font-sans text-sm">
             <thead>
               <tr className="border-b border-surface-container text-on-surface-variant font-semibold">
-                <th className="w-[15%] py-3 px-4">Applicant</th>
-                <th className="w-[11%] py-3 px-4">Role</th>
-                <th className="w-[16%] py-3 px-4">Type</th>
-                <th className="w-[14%] py-3 px-4">Dates</th>
+                {renderLeaveSortHeader("Applicant", "applicant", "w-[15%]")}
+                {renderLeaveSortHeader("Role", "role", "w-[11%]")}
+                {renderLeaveSortHeader("Type", "type", "w-[16%]")}
+                {renderLeaveSortHeader("Dates", "dates", "w-[14%]")}
                 <th className="w-[20%] py-3 px-4">Reason</th>
-                <th className="w-[12%] py-3 px-4">Status</th>
+                {renderLeaveSortHeader("Status", "status", "w-[12%]")}
                 <th className="w-[12%] py-3 px-4">Actions</th>
               </tr>
             </thead>
             <tbody>
               {pagedLeaves.map((leave) => {
-                const flags = (leave.policyFlags || []).filter(
-                  (flag) => flag !== POLICY_FLAGS.MEDICAL_CERTIFICATE_REQUIRED
-                );
                 return (
                   <tr
                     key={leave.id}
@@ -689,11 +793,6 @@ export default function LeaveWorkflow() {
                             Medical certificate at office
                           </span>
                         )}
-                        {flags.map((flag) => (
-                          <span key={flag} className="text-[9px] text-amber-700 font-semibold bg-amber-50 border border-amber-100 px-1.5 py-0.5 rounded">
-                            {getPolicyFlagLabel(flag)}
-                          </span>
-                        ))}
                       </div>
                     </td>
                     <td data-label="Dates" className="py-4 px-4 font-mono text-xs break-words align-top">{formatStoredDates(leave.dates)}</td>
@@ -729,54 +828,58 @@ export default function LeaveWorkflow() {
                         )}
                       </div>
                     </td>
-                    <td data-label="Actions" className="py-4 px-4 flex gap-2">
-                      <button
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          setViewingLeave(leave);
-                        }}
-                        className="px-3 py-1.5 bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10 rounded-lg text-xs font-bold transition-colors"
-                        title="View leave details"
-                      >
-                        View
-                      </button>
-                      {canWrite && leave.status === "PENDING" && leave.userId !== currentUser?.id && (
-                        <>
-                          <button
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              handleUpdateStatus(leave.id, "APPROVED");
-                            }}
-                            className="px-3 py-1.5 bg-emerald-50 text-emerald-600 hover:bg-emerald-100 dark:bg-emerald-900/20 dark:text-emerald-400 dark:hover:bg-emerald-900/40 rounded-lg text-xs font-bold transition-colors"
-                            title="Approve"
-                          >
-                            Approve
-                          </button>
-                          <button
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              handleRejectClick(leave.id);
-                            }}
-                            className="px-3 py-1.5 bg-rose-50 text-rose-600 hover:bg-rose-100 dark:bg-rose-900/20 dark:text-rose-400 dark:hover:bg-rose-900/40 rounded-lg text-xs font-bold transition-colors"
-                            title="Reject"
-                          >
-                            Reject
-                          </button>
-                        </>
-                      )}
+                    <td data-label="Actions" className="py-4 px-4">
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setViewingLeave(leave);
+                          }}
+                          className="px-3 py-1.5 bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10 rounded-lg text-xs font-bold transition-colors cursor-pointer"
+                          title="View leave details"
+                        >
+                          View
+                        </button>
+                        {canWrite && leave.status === "PENDING" && leave.userId !== currentUser?.id && (
+                          <>
+                            <button
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                handleUpdateStatus(leave.id, "APPROVED");
+                              }}
+                              className="px-3 py-1.5 bg-emerald-50 text-emerald-600 hover:bg-emerald-100 dark:bg-emerald-900/20 dark:text-emerald-400 dark:hover:bg-emerald-900/40 rounded-lg text-xs font-bold transition-colors cursor-pointer"
+                              title="Approve"
+                            >
+                              Approve
+                            </button>
+                            <button
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                handleRejectClick(leave.id);
+                              }}
+                              className="px-3 py-1.5 bg-rose-50 text-rose-600 hover:bg-rose-100 dark:bg-rose-900/20 dark:text-rose-400 dark:hover:bg-rose-900/40 rounded-lg text-xs font-bold transition-colors cursor-pointer"
+                              title="Reject"
+                            >
+                              Reject
+                            </button>
+                          </>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 );
               })}
-              {leaves.length === 0 && !isLoading && (
+              {sortedLeaveRows.length === 0 && !isLoading && (
                 <tr>
-                  <td colSpan="7" className="py-8 text-center text-on-surface-variant">No leave requests found.</td>
+                  <td colSpan="7" className="py-8 text-center text-on-surface-variant">
+                    {leaveSearch ? "No leave requests match this search." : "No leave requests found."}
+                  </td>
                 </tr>
               )}
             </tbody>
           </table>
         </div>
-        <Pagination currentPage={currentPage} totalItems={leaves.length} itemsPerPage={10} onPageChange={setCurrentPage} />
+        <Pagination currentPage={currentPage} totalItems={sortedLeaveRows.length} itemsPerPage={10} onPageChange={setCurrentPage} />
       </div>
 
       {showPolicy && (
@@ -1051,7 +1154,19 @@ export default function LeaveWorkflow() {
       )}
 
       {viewingLeave && (
-        <LeaveDetailsModal leave={viewingLeave} onClose={() => setViewingLeave(null)} />
+        <LeaveDetailsModal
+          leave={viewingLeave}
+          onClose={() => setViewingLeave(null)}
+          canReview={canReview && viewingLeave.userId !== currentUser?.id}
+          onApprove={async (leave) => {
+            await handleUpdateStatus(leave.id, "APPROVED");
+            setViewingLeave(null);
+          }}
+          onReject={(leave) => {
+            setViewingLeave(null);
+            handleRejectClick(leave.id);
+          }}
+        />
       )}
 
       {rejectingLeaveId && (

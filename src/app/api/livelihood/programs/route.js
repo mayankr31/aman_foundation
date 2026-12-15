@@ -4,6 +4,30 @@ import { authenticateUser } from "@/lib/auth";
 import { checkPermission } from "@/lib/permissions";
 import { isProgramStaffRole } from "@/lib/roles";
 
+// Keep program names and descriptions short enough to render cleanly on the
+// listing cards. These limits mirror the Add/Edit Program dialogs.
+const PROGRAM_NAME_MAX_WORDS = 10;
+const PROGRAM_NAME_MAX_CHARS = 80;
+const PROGRAM_DESC_MAX_WORDS = 50;
+const PROGRAM_DESC_MAX_CHARS = 300;
+
+const countWords = (value) => (value || "").trim().split(/\s+/).filter(Boolean).length;
+
+function validateProgramText(name, description) {
+  if (name.length > PROGRAM_NAME_MAX_CHARS) {
+    return `Program name must be ${PROGRAM_NAME_MAX_CHARS} characters or fewer`;
+  }
+  if (countWords(name) > PROGRAM_NAME_MAX_WORDS) {
+    return `Program name must be ${PROGRAM_NAME_MAX_WORDS} words or fewer`;
+  }
+  if (description.length > PROGRAM_DESC_MAX_CHARS) {
+    return `Description must be ${PROGRAM_DESC_MAX_CHARS} characters or fewer`;
+  }
+  if (countWords(description) > PROGRAM_DESC_MAX_WORDS) {
+    return `Description must be ${PROGRAM_DESC_MAX_WORDS} words or fewer`;
+  }
+  return null;
+}
 
 export async function GET(req) {
   try {
@@ -117,6 +141,13 @@ export async function POST(req) {
       );
     }
 
+    const trimmedName = String(name).trim();
+    const trimmedDescription = description ? String(description).trim() : "";
+    const limitError = validateProgramText(trimmedName, trimmedDescription);
+    if (limitError) {
+      return NextResponse.json({ error: limitError }, { status: 400 });
+    }
+
     const types = await prisma.livelihoodType.findMany({
       where: { key: { in: requested.map((c) => c.typeKey) }, active: true },
       select: { key: true, category: true },
@@ -137,8 +168,8 @@ export async function POST(req) {
       data: {
         category,
         type: requested[0].typeKey,
-        name,
-        description: description || null,
+        name: trimmedName,
+        description: trimmedDescription || null,
         totalTarget: totalTarget ? parseFloat(totalTarget) : null,
         components: {
           create: requested.map((component, index) => ({

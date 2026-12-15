@@ -14,6 +14,8 @@ import { istDayEnd, istDayStart } from "@/lib/time";
 export async function getTaskTeamUserIds(user, { includeSelf = true } = {}) {
   if (!user?.id) return includeSelf ? [] : [];
   if (user.role?.name === "ADMIN") return null;
+  // Fellows only ever see and manage their own tasks, never teammates' tasks.
+  if (user.role?.name === "FELLOW") return includeSelf ? [user.id] : [];
 
   const [subtree, sameManager] = await Promise.all([
     getSubordinateUserIds(user.id, { includeSelf }),
@@ -43,6 +45,7 @@ export async function isTaskTeamMember(user, assigneeId) {
 export async function canViewTask(user, task) {
   if (!user?.id || !task) return false;
   if (user.role?.name === "ADMIN") return true;
+  if (user.role?.name === "FELLOW") return task.assigneeId === user.id;
   if (task.assigneeId === user.id || task.assignedById === user.id) return true;
   return isTaskTeamMember(user, task.assigneeId);
 }
@@ -56,12 +59,16 @@ export async function buildTaskAnalyticsWhere(user, { from, to, assigneeId } = {
   const where = {};
 
   const teamIds = await getTaskTeamUserIds(user, { includeSelf: true });
+  const isFellow = user.role?.name === "FELLOW";
   if (Array.isArray(teamIds)) {
     if (assigneeId) {
       if (!teamIds.includes(assigneeId)) {
         return { forbidden: true, where };
       }
       where.assigneeId = assigneeId;
+    } else if (isFellow) {
+      // Fellows only ever see tasks assigned to themselves.
+      where.assigneeId = user.id;
     } else {
       where.OR = [{ assigneeId: { in: teamIds } }, { assignedById: user.id }];
     }

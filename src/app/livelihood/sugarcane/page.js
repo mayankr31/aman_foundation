@@ -6,6 +6,14 @@ import { useAuth } from "@/lib/useAuth";
 import { useToast } from "@/context/ToastContext";
 import Pagination from "@/components/ui/Pagination";
 import usePagination from "@/lib/usePagination";
+import {
+  PROGRAM_DESC_MAX_CHARS,
+  PROGRAM_DESC_MAX_WORDS,
+  PROGRAM_NAME_MAX_CHARS,
+  PROGRAM_NAME_MAX_WORDS,
+  countProgramWords,
+  validateProgramText,
+} from "@/components/livelihood/AddProgramModal";
 
 export default function SugarcaneCultivation() {
   const { token } = useAuth();
@@ -212,6 +220,11 @@ export default function SugarcaneCultivation() {
   const handleAddProgram = async (e) => {
     e.preventDefault();
     if (!newProgramName) return;
+    const textError = validateProgramText(newProgramName, newProgramDesc);
+    if (textError) {
+      toast.error(textError);
+      return;
+    }
 
     try {
       const headers = token ? { Authorization: `Bearer ${token}` } : {};
@@ -545,32 +558,32 @@ export default function SugarcaneCultivation() {
             data-list-detail-prefix="/livelihood/sugarcane/"
           >
             {pagedProgramStats.map((prog) => (
-              <Link href={`/livelihood/sugarcane/${prog.id}`} key={prog.id} data-list-item-key={prog.id} className="p-5 border border-surface-container-high rounded-xl bg-surface-container-low/20 space-y-4 hover:bg-surface-container-low transition-colors block text-left no-underline">
+              <Link href={`/livelihood/sugarcane/${prog.id}`} key={prog.id} data-list-item-key={prog.id} className="p-4 border border-surface-container-high rounded-xl bg-surface-container-low/20 space-y-3 hover:bg-surface-container-low transition-colors block text-left no-underline">
                 <div>
-                  <span className="px-2.5 py-0.5 rounded text-[9px] bg-secondary-container/20 text-secondary uppercase tracking-wider font-bold">
+                  <span className="px-2.5 py-0.5 rounded text-[10px] bg-secondary-container/20 text-secondary uppercase tracking-wider font-bold">
                     Active Program
                   </span>
-                  <h4 className="font-bold text-base text-on-surface mt-2">{prog.name}</h4>
-                  <p className="text-xs text-on-surface-variant mt-1 leading-relaxed">{prog.description}</p>
+                  <h4 className="font-bold text-sm text-on-surface mt-1.5 line-clamp-1 break-words" title={prog.name}>{prog.name}</h4>
+                  <p className="text-xs text-on-surface-variant mt-1 leading-snug line-clamp-2 break-words" title={prog.description || ""}>{prog.description || "—"}</p>
                 </div>
-                <div className="grid grid-cols-3 gap-4 border-t border-surface-container-high pt-4 text-xs font-semibold">
-                  <div>
-                    <p className="text-slate-400 font-bold uppercase tracking-wider text-[9px]">Total Land</p>
-                    <p className="text-on-surface font-bold mt-0.5">{prog.totalLandHectares} Ha</p>
+                <div className="grid grid-cols-3 gap-3 border-t border-surface-container-high pt-3 text-xs font-semibold">
+                  <div className="min-w-0">
+                    <p className="text-on-surface-variant font-bold uppercase tracking-wider text-[10px]">Total Land</p>
+                    <p className="text-on-surface font-bold mt-0.5 truncate">{prog.totalLandHectares} Ha</p>
                   </div>
-                  <div>
-                    <p className="text-slate-400 font-bold uppercase tracking-wider text-[9px]">Allotted</p>
-                    <p className="text-on-surface font-bold mt-0.5">{prog.allottedLand.toFixed(1)} Ha</p>
+                  <div className="min-w-0">
+                    <p className="text-on-surface-variant font-bold uppercase tracking-wider text-[10px]">Allotted</p>
+                    <p className="text-on-surface font-bold mt-0.5 truncate">{prog.allottedLand.toFixed(1)} Ha</p>
                   </div>
-                  <div>
-                    <p className="text-slate-400 font-bold uppercase tracking-wider text-[9px]">Participants</p>
-                    <p className="text-primary font-bold mt-0.5">{prog.beneficiaryCount} Farmers</p>
+                  <div className="min-w-0">
+                    <p className="text-on-surface-variant font-bold uppercase tracking-wider text-[10px]">Participants</p>
+                    <p className="text-primary font-bold mt-0.5 truncate">{prog.beneficiaryCount} Farmers</p>
                   </div>
                 </div>
               </Link>
             ))}
             {programStats.length === 0 && (
-              <p className="col-span-1 md:col-span-2 lg:col-span-3 text-center text-xs text-slate-400 py-4 italic">No sugarcane programs logged in the system.</p>
+              <p className="col-span-1 md:col-span-2 lg:col-span-3 text-center text-xs text-on-surface-variant py-4 italic">No sugarcane programs logged in the system.</p>
             )}
           </div>
           <Pagination currentPage={currentPage} totalItems={programStats.length} itemsPerPage={9} onPageChange={setCurrentPage} />
@@ -592,29 +605,47 @@ export default function SugarcaneCultivation() {
             </div>
             <form onSubmit={handleAddProgram} className="space-y-4 text-sm">
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
-                  Program Name
-                </label>
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">
+                    Program Name
+                  </label>
+                  <span className={`text-[11px] font-semibold tabular-nums ${countProgramWords(newProgramName) > PROGRAM_NAME_MAX_WORDS ? "text-error" : "text-on-surface-variant"}`}>
+                    {countProgramWords(newProgramName)}/{PROGRAM_NAME_MAX_WORDS} words
+                  </span>
+                </div>
                 <input
                   type="text"
                   required
+                  maxLength={PROGRAM_NAME_MAX_CHARS}
                   placeholder="e.g. Beki Basin Cane Expansion"
                   value={newProgramName}
                   onChange={(e) => setNewProgramName(e.target.value)}
                   className="px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface font-sans"
                 />
+                <span className="text-[11px] text-on-surface-variant">
+                  Up to {PROGRAM_NAME_MAX_WORDS} words / {PROGRAM_NAME_MAX_CHARS} characters.
+                </span>
               </div>
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
-                  Description
-                </label>
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">
+                    Description
+                  </label>
+                  <span className={`text-[11px] font-semibold tabular-nums ${countProgramWords(newProgramDesc) > PROGRAM_DESC_MAX_WORDS ? "text-error" : "text-on-surface-variant"}`}>
+                    {countProgramWords(newProgramDesc)}/{PROGRAM_DESC_MAX_WORDS} words
+                  </span>
+                </div>
                 <textarea
                   placeholder="Describe program objectives..."
                   value={newProgramDesc}
+                  maxLength={PROGRAM_DESC_MAX_CHARS}
                   onChange={(e) => setNewProgramDesc(e.target.value)}
                   className="px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface font-sans resize-none"
                   rows="3"
                 />
+                <span className="text-[11px] text-on-surface-variant">
+                  Up to {PROGRAM_DESC_MAX_WORDS} words / {PROGRAM_DESC_MAX_CHARS} characters.
+                </span>
               </div>
               <div className="flex flex-col gap-1">
                 <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">

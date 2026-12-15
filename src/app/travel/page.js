@@ -1,22 +1,46 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { useAuth } from "@/lib/useAuth";
 import { useToast } from "@/context/ToastContext";
+import { useConfirm } from "@/context/ConfirmContext";
 import { useRouter } from "next/navigation";
 import Pagination from "@/components/ui/Pagination";
 import usePagination from "@/lib/usePagination";
 import { formatDate } from "@/lib/date";
 import DateInput from "@/components/ui/DateInput";
 import FilePreviewLink from "@/components/files/FilePreviewLink";
+import Modal from "@/components/ui/Modal";
 import { validateAmount, validateDateOrder, firstError } from "@/lib/validation";
+
+const SORT_OPTIONS = [
+  { value: "newest", label: "Newest first" },
+  { value: "oldest", label: "Oldest first" },
+  { value: "travelDate", label: "Travel date" },
+  { value: "destination", label: "Destination A–Z" },
+];
 
 export default function TravelPage() {
   const { token, user, isInitializing, can } = useAuth();
   const toast = useToast();
+  const confirm = useConfirm();
   const router = useRouter();
   const [requests, setRequests] = useState([]);
-  const { pageItems: pagedRequests, currentPage, setCurrentPage } = usePagination(requests, 10);
+  const [sortBy, setSortBy] = useState("newest");
+  const sortedRequests = useMemo(() => {
+    const list = [...requests];
+    switch (sortBy) {
+      case "oldest":
+        return list.sort((a, b) => new Date(a.createdAt || 0) - new Date(b.createdAt || 0));
+      case "travelDate":
+        return list.sort((a, b) => new Date(a.startDate || 0) - new Date(b.startDate || 0));
+      case "destination":
+        return list.sort((a, b) => (a.destination || "").localeCompare(b.destination || ""));
+      default:
+        return list.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+    }
+  }, [requests, sortBy]);
+  const { pageItems: pagedRequests, currentPage, setCurrentPage } = usePagination(sortedRequests, 10);
   const [loading, setLoading] = useState(true);
 
   const [showNewModal, setShowNewModal] = useState(false);
@@ -176,6 +200,21 @@ export default function TravelPage() {
     }
   };
 
+  const removeExpenseLine = async (idx) => {
+    const line = expenseDetails[idx];
+    const hasContent = Boolean(line?.category || line?.amount || line?.description);
+    if (hasContent) {
+      const confirmed = await confirm({
+        title: "Remove Expense Item",
+        message: "Remove this expense line from the claim?",
+        confirmText: "Remove",
+        variant: "danger",
+      });
+      if (!confirmed) return;
+    }
+    setExpenseDetails(expenseDetails.filter((_, i) => i !== idx));
+  };
+
   const openResubmit = (req) => {
     setResubmitRequest(req);
     setResubmitForm({
@@ -232,7 +271,7 @@ export default function TravelPage() {
       COMPLETED: "bg-blue-100 text-blue-800"
     };
     return (
-      <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded ${colors[status] || "bg-gray-100 text-gray-800"}`}>
+      <span className={`text-[11px] font-bold uppercase px-2 py-0.5 rounded ${colors[status] || "bg-gray-100 text-gray-800"}`}>
         {status}
       </span>
     );
@@ -247,11 +286,11 @@ export default function TravelPage() {
   }
 
   return (
-    <div className="p-4 sm:p-6 md:p-10 pb-24 max-w-7xl mx-auto w-full font-sans">
-      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-8">
+    <div className="p-4 sm:p-6 md:p-8 pb-24 max-w-7xl mx-auto w-full font-sans">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-5">
         <div>
-          <h2 className="page-title text-on-surface mb-2">Travel Requests</h2>
-          <p className="text-sm text-on-surface-variant">Submit and manage your travel requests.</p>
+          <h2 className="page-title text-on-surface">Travel Requests</h2>
+          <p className="text-sm text-on-surface-variant mt-1">Submit and manage your travel requests.</p>
         </div>
         <button
           onClick={() => setShowNewModal(true)}
@@ -262,16 +301,35 @@ export default function TravelPage() {
         </button>
       </div>
 
-      <div className="space-y-4">
+      <section className="rounded-xl border border-outline-variant/10 bg-surface-container-lowest shadow-ambient overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant/10 px-4 py-3">
+          <p className="text-xs font-semibold text-on-surface-variant">
+            {requests.length} request{requests.length === 1 ? "" : "s"}
+          </p>
+          <label className="flex items-center gap-2 text-xs font-semibold text-on-surface-variant">
+            Sort
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              className="px-3 py-1.5 pr-8 rounded-lg border border-outline-variant bg-transparent text-xs font-semibold text-on-surface outline-none focus:border-primary cursor-pointer"
+            >
+              {SORT_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>{option.label}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        <div className="divide-y divide-outline-variant/10">
         {requests.length === 0 ? (
-          <div className="bg-surface-container-lowest rounded-xl p-12 text-center border border-outline-variant/10">
-            <span className="material-symbols-outlined text-5xl text-slate-300 mb-4 block">flight</span>
+          <div className="p-10 text-center">
+            <span className="material-symbols-outlined text-4xl text-slate-300 mb-3 block">flight</span>
             <p className="text-on-surface-variant font-medium">No travel requests yet.</p>
             <p className="text-xs text-slate-400 mt-1">Submit a new travel request to get started.</p>
           </div>
         ) : (
           pagedRequests.map(req => (
-            <div key={req.id} className="bg-white rounded-xl p-6 shadow-sm border border-gray-200 space-y-4">
+            <div key={req.id} className="p-4 sm:p-5 space-y-3">
               <div className="flex justify-between items-start flex-wrap gap-3">
                 <div>
                   <div className="flex items-center gap-3 mb-1">
@@ -364,148 +422,160 @@ export default function TravelPage() {
             </div>
           ))
         )}
-        <Pagination currentPage={currentPage} totalItems={requests.length} itemsPerPage={10} onPageChange={setCurrentPage} />
-      </div>
+        </div>
+        <Pagination currentPage={currentPage} totalItems={sortedRequests.length} itemsPerPage={10} onPageChange={setCurrentPage} />
+      </section>
 
       {/* New Travel Request Modal */}
       {showNewModal && (
-        <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-xl max-w-md w-full p-4 sm:p-6 shadow-2xl space-y-6 max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center">
-              <h3 className="text-lg font-bold text-on-surface">New Travel Request</h3>
-              <button onClick={() => setShowNewModal(false)} className="p-1 hover:bg-slate-100 rounded-full cursor-pointer">
-                <span className="material-symbols-outlined text-[18px]">close</span>
+        <Modal
+          title="New Travel Request"
+          subtitle="Submit a trip for approval."
+          icon={<span className="material-symbols-outlined text-[20px]">flight</span>}
+          onClose={() => setShowNewModal(false)}
+          size="sm"
+          footer={
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setShowNewModal(false)}
+                className="px-4 py-2 rounded-full border border-outline-variant text-on-surface text-xs font-bold uppercase tracking-wider hover:bg-surface-container-low transition-colors cursor-pointer">
+                Cancel
+              </button>
+              <button type="submit" form="travel-new-form" disabled={submitting}
+                className="px-4 py-2 rounded-full bg-primary text-white text-xs font-bold uppercase tracking-wider hover:bg-primary-container transition-colors cursor-pointer disabled:opacity-50">
+                {submitting ? "Submitting..." : "Submit Request"}
               </button>
             </div>
-            <form onSubmit={handleCreateRequest} className="space-y-4 text-sm">
+          }
+        >
+          <form id="travel-new-form" onSubmit={handleCreateRequest} className="space-y-3 text-sm">
+            <div className="flex flex-col gap-1">
+              <label className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Destination</label>
+              <input type="text" required placeholder="e.g. Guwahati, Assam"
+                value={newDestination} onChange={e => setNewDestination(e.target.value)}
+                className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface" />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Purpose</label>
+              <input type="text" required placeholder="e.g. Teacher training workshop"
+                value={newPurpose} onChange={e => setNewPurpose(e.target.value)}
+                className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface" />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-slate-500 uppercase">Destination</label>
-                <input type="text" required placeholder="e.g. Guwahati, Assam"
-                  value={newDestination} onChange={e => setNewDestination(e.target.value)}
+                <label className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Start Date</label>
+                <DateInput required value={newStartDate} onChange={e => setNewStartDate(e.target.value)}
                   className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface" />
               </div>
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-slate-500 uppercase">Purpose</label>
-                <input type="text" required placeholder="e.g. Teacher training workshop"
-                  value={newPurpose} onChange={e => setNewPurpose(e.target.value)}
+                <label className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">End Date</label>
+                <DateInput required min={newStartDate || undefined} value={newEndDate} onChange={e => setNewEndDate(e.target.value)}
                   className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface" />
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-slate-500 uppercase">Start Date</label>
-                  <DateInput required value={newStartDate} onChange={e => setNewStartDate(e.target.value)}
-                    className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface" />
-                </div>
-                <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-slate-500 uppercase">End Date</label>
-                  <DateInput required min={newStartDate || undefined} value={newEndDate} onChange={e => setNewEndDate(e.target.value)}
-                    className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface" />
-                </div>
-              </div>
-              <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-slate-500 uppercase">Expected Expenses (INR)</label>
-                <input type="number" min="0" step="0.01" placeholder="e.g. 5000"
-                  value={newExpectedExpenses} onChange={e => setNewExpectedExpenses(e.target.value)}
-                  className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface" />
-              </div>
-              <div className="flex justify-end gap-3 pt-2">
-                <button type="button" onClick={() => setShowNewModal(false)}
-                  className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-slate-100 transition-colors cursor-pointer">
-                  Cancel
-                </button>
-                <button type="submit" disabled={submitting}
-                  className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:bg-primary-container transition-colors cursor-pointer disabled:opacity-50">
-                  {submitting ? "Submitting..." : "Submit Request"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Expected Expenses (INR)</label>
+              <input type="number" min="0" step="0.01" placeholder="e.g. 5000"
+                value={newExpectedExpenses} onChange={e => setNewExpectedExpenses(e.target.value)}
+                className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface" />
+            </div>
+          </form>
+        </Modal>
       )}
 
       {/* Resubmit Travel Request Modal */}
       {resubmitRequest && (
-        <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-xl max-w-md w-full p-4 sm:p-6 shadow-2xl space-y-6 max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center">
-              <h3 className="text-lg font-bold text-on-surface">Fix & Resubmit Request</h3>
-              <button onClick={() => setResubmitRequest(null)} className="p-1 hover:bg-slate-100 rounded-full cursor-pointer">
-                <span className="material-symbols-outlined text-[18px]">close</span>
+        <Modal
+          title="Fix & Resubmit Request"
+          subtitle={`Travel request to ${resubmitRequest.destination || "destination"}`}
+          icon={<span className="material-symbols-outlined text-[20px]">edit_note</span>}
+          onClose={() => setResubmitRequest(null)}
+          size="sm"
+          footer={
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+              <button type="button" onClick={() => setResubmitRequest(null)}
+                className="px-4 py-2 rounded-full border border-outline-variant text-on-surface text-xs font-bold uppercase tracking-wider hover:bg-surface-container-low transition-colors cursor-pointer">
+                Cancel
+              </button>
+              <button type="submit" form="travel-resubmit-form" disabled={resubmitting}
+                className="px-4 py-2 rounded-full bg-primary text-white text-xs font-bold uppercase tracking-wider hover:bg-primary-container transition-colors cursor-pointer disabled:opacity-50">
+                {resubmitting ? "Resubmitting..." : "Resubmit Request"}
               </button>
             </div>
-            {resubmitRequest.revertReason && (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
-                <span className="font-bold uppercase tracking-wider text-[10px] block mb-1">Requested changes</span>
-                {resubmitRequest.revertReason}
-              </div>
-            )}
-            <form onSubmit={handleResubmit} className="space-y-4 text-sm">
+          }
+        >
+          {resubmitRequest.revertReason && (
+            <div className="mb-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+              <span className="font-bold uppercase tracking-wider text-[11px] block mb-1">Requested changes</span>
+              {resubmitRequest.revertReason}
+            </div>
+          )}
+          <form id="travel-resubmit-form" onSubmit={handleResubmit} className="space-y-3 text-sm">
+            <div className="flex flex-col gap-1">
+              <label className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Destination</label>
+              <input type="text" required
+                value={resubmitForm.destination}
+                onChange={e => setResubmitForm({ ...resubmitForm, destination: e.target.value })}
+                className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface" />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Purpose</label>
+              <input type="text" required
+                value={resubmitForm.purpose}
+                onChange={e => setResubmitForm({ ...resubmitForm, purpose: e.target.value })}
+                className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface" />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-slate-500 uppercase">Destination</label>
-                <input type="text" required
-                  value={resubmitForm.destination}
-                  onChange={e => setResubmitForm({ ...resubmitForm, destination: e.target.value })}
+                <label className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Start Date</label>
+                <DateInput required
+                  value={resubmitForm.startDate}
+                  onChange={e => setResubmitForm({ ...resubmitForm, startDate: e.target.value })}
                   className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface" />
               </div>
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-slate-500 uppercase">Purpose</label>
-                <input type="text" required
-                  value={resubmitForm.purpose}
-                  onChange={e => setResubmitForm({ ...resubmitForm, purpose: e.target.value })}
+                <label className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">End Date</label>
+                <DateInput required min={resubmitForm.startDate || undefined}
+                  value={resubmitForm.endDate}
+                  onChange={e => setResubmitForm({ ...resubmitForm, endDate: e.target.value })}
                   className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface" />
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-slate-500 uppercase">Start Date</label>
-                  <DateInput required
-                    value={resubmitForm.startDate}
-                    onChange={e => setResubmitForm({ ...resubmitForm, startDate: e.target.value })}
-                    className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface" />
-                </div>
-                <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-slate-500 uppercase">End Date</label>
-                  <DateInput required min={resubmitForm.startDate || undefined}
-                    value={resubmitForm.endDate}
-                    onChange={e => setResubmitForm({ ...resubmitForm, endDate: e.target.value })}
-                    className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface" />
-                </div>
-              </div>
-              <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-slate-500 uppercase">Expected Expenses (INR)</label>
-                <input type="number" min="0" step="0.01"
-                  value={resubmitForm.expectedExpenses}
-                  onChange={e => setResubmitForm({ ...resubmitForm, expectedExpenses: e.target.value })}
-                  className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface" />
-              </div>
-              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-2">
-                <button type="button" onClick={() => setResubmitRequest(null)}
-                  className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-slate-100 transition-colors cursor-pointer">
-                  Cancel
-                </button>
-                <button type="submit" disabled={resubmitting}
-                  className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:bg-primary-container transition-colors cursor-pointer disabled:opacity-50">
-                  {resubmitting ? "Resubmitting..." : "Resubmit Request"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Expected Expenses (INR)</label>
+              <input type="number" min="0" step="0.01"
+                value={resubmitForm.expectedExpenses}
+                onChange={e => setResubmitForm({ ...resubmitForm, expectedExpenses: e.target.value })}
+                className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface" />
+            </div>
+          </form>
+        </Modal>
       )}
 
       {/* Submit Expenses Modal */}
       {showExpenseModal && (
-        <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-xl max-w-lg w-full p-6 shadow-2xl space-y-6 max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center">
-              <h3 className="text-lg font-bold text-on-surface">Submit Actual Expenses</h3>
-              <button onClick={() => setShowExpenseModal(null)} className="p-1 hover:bg-slate-100 rounded-full cursor-pointer">
-                <span className="material-symbols-outlined text-[18px]">close</span>
+        <Modal
+          title="Submit Actual Expenses"
+          subtitle={`Trip to ${showExpenseModal.destination || "destination"}`}
+          icon={<span className="material-symbols-outlined text-[20px]">receipt_long</span>}
+          onClose={() => setShowExpenseModal(null)}
+          size="md"
+          footer={
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setShowExpenseModal(null)}
+                className="px-4 py-2 rounded-full border border-outline-variant text-on-surface text-xs font-bold uppercase tracking-wider hover:bg-surface-container-low transition-colors cursor-pointer">
+                Cancel
+              </button>
+              <button type="submit" form="travel-expense-form" disabled={submittingExpense}
+                className="px-4 py-2 rounded-full bg-primary text-white text-xs font-bold uppercase tracking-wider hover:bg-primary-container transition-colors cursor-pointer disabled:opacity-50">
+                {submittingExpense ? "Submitting..." : "Submit Expenses"}
               </button>
             </div>
-            <form onSubmit={handleSubmitExpense} className="space-y-4 text-sm">
+          }
+        >
+          <form id="travel-expense-form" onSubmit={handleSubmitExpense} className="space-y-3 text-sm">
               <div>
                 <div className="flex justify-between items-center mb-2">
-                  <label className="text-xs font-semibold text-slate-500 uppercase">Expense Items</label>
+                  <label className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Expense Items</label>
                   <button type="button" onClick={() => setExpenseDetails([...expenseDetails, { category: "", amount: "", description: "" }])}
                     className="text-xs text-primary font-semibold hover:underline cursor-pointer">
                     + Add Item
@@ -520,7 +590,7 @@ export default function TravelPage() {
                           updated[idx] = { ...updated[idx], category: e.target.value };
                           setExpenseDetails(updated);
                         }}
-                        className="px-3 py-1.5 border rounded text-xs focus:outline-none focus:border-primary" />
+                        className="px-3 py-2 border rounded-lg text-xs focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface" />
                       <div className="flex gap-2">
                         <input type="number" min="0.01" step="0.01" placeholder="Amount" value={item.amount}
                           onChange={e => {
@@ -528,32 +598,32 @@ export default function TravelPage() {
                             updated[idx] = { ...updated[idx], amount: e.target.value };
                             setExpenseDetails(updated);
                           }}
-                          className="flex-1 px-3 py-1.5 border rounded text-xs focus:outline-none focus:border-primary" />
+                          className="flex-1 px-3 py-2 border rounded-lg text-xs focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface" />
                         <input type="text" placeholder="Description" value={item.description}
                           onChange={e => {
                             const updated = [...expenseDetails];
                             updated[idx] = { ...updated[idx], description: e.target.value };
                             setExpenseDetails(updated);
                           }}
-                          className="flex-1 px-3 py-1.5 border rounded text-xs focus:outline-none focus:border-primary" />
+                          className="flex-1 px-3 py-2 border rounded-lg text-xs focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface" />
                       </div>
                     </div>
                     {expenseDetails.length > 1 && (
-                      <button type="button" onClick={() => setExpenseDetails(expenseDetails.filter((_, i) => i !== idx))}
-                        className="text-red-500 hover:text-red-700 mt-1">
-                        <span className="material-symbols-outlined text-[16px]">delete</span>
+                      <button type="button" onClick={() => removeExpenseLine(idx)}
+                        className="text-red-500 hover:text-red-700 mt-1.5 cursor-pointer" title="Remove expense item">
+                        <span className="material-symbols-outlined text-[18px]">delete</span>
                       </button>
                     )}
                   </div>
                 ))}
               </div>
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-slate-500 uppercase">Notes (optional)</label>
+                <label className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Notes (optional)</label>
                 <textarea rows={2} value={expenseNotes} onChange={e => setExpenseNotes(e.target.value)}
                   className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface" />
               </div>
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-slate-500 uppercase">Upload Receipts</label>
+                <label className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Upload Receipts</label>
                 <input type="file" multiple onChange={e => setExpenseFiles([...expenseFiles, ...Array.from(e.target.files)])}
                   className="px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface text-xs" />
                 {expenseFiles.length > 0 && (
@@ -561,7 +631,7 @@ export default function TravelPage() {
                     {expenseFiles.map((f, idx) => (
                       <span key={idx} className="text-xs bg-blue-50 text-blue-700 px-2 py-1 rounded flex items-center gap-1">
                         {f.name}
-                        <button type="button" onClick={() => setExpenseFiles(expenseFiles.filter((_, i) => i !== idx))} className="text-red-500">
+                        <button type="button" onClick={() => setExpenseFiles(expenseFiles.filter((_, i) => i !== idx))} className="text-red-500 cursor-pointer">
                           <span className="material-symbols-outlined text-[12px]">close</span>
                         </button>
                       </span>
@@ -569,19 +639,8 @@ export default function TravelPage() {
                   </div>
                 )}
               </div>
-              <div className="flex justify-end gap-3 pt-2">
-                <button type="button" onClick={() => setShowExpenseModal(null)}
-                  className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-slate-100 transition-colors cursor-pointer">
-                  Cancel
-                </button>
-                <button type="submit" disabled={submittingExpense}
-                  className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:bg-primary-container transition-colors cursor-pointer disabled:opacity-50">
-                  {submittingExpense ? "Submitting..." : "Submit Expenses"}
-                </button>
-              </div>
             </form>
-          </div>
-        </div>
+        </Modal>
       )}
 
     </div>

@@ -19,10 +19,10 @@ export default function StudentLearningProgressCell({ summary, onView }) {
   const currentSubjects = summary?.currentSubjects || [];
 
   return (
-    <div className="flex flex-col gap-1.5 w-full max-w-[15rem]">
+    <div className="flex flex-col gap-2 w-full">
       <div className="flex flex-wrap items-center gap-1.5">
         {current?.level ? (
-          <span className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary">
+          <span className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-primary">
             {current.level}
           </span>
         ) : (
@@ -31,7 +31,7 @@ export default function StudentLearningProgressCell({ summary, onView }) {
           </span>
         )}
         {current?.phase && (
-          <span className="text-[10px] text-on-surface-variant">
+          <span className="text-[11px] text-on-surface-variant">
             {PHASE_LABELS[current.phase]}
           </span>
         )}
@@ -42,7 +42,7 @@ export default function StudentLearningProgressCell({ summary, onView }) {
           {currentSubjects.map((subject) => (
             <span
               key={subject.id}
-              className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-full bg-surface-container px-2 py-0.5 text-[10px] text-on-surface-variant"
+              className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-full bg-surface-container px-2 py-0.5 text-[11px] text-on-surface-variant"
               title={`${subject.name}: ${displayLevel(subject.option)}`}
             >
               <span className="break-words font-semibold text-on-surface">{subject.name}:</span>
@@ -85,7 +85,7 @@ export default function StudentLearningProgressCell({ summary, onView }) {
             event.stopPropagation();
             onView(summary);
           }}
-          className="w-max text-[10px] font-semibold text-primary hover:underline cursor-pointer"
+          className="w-max text-[11px] font-semibold text-primary hover:underline cursor-pointer"
         >
           View growth
         </button>

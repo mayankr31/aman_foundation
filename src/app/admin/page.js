@@ -1,12 +1,15 @@
 'use client';
 /* eslint-disable react-hooks/immutability */
 
-import React, { Suspense, useState, useEffect, useMemo } from 'react';
+import React, { Suspense, useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { motion, AnimatePresence } from 'framer-motion';
-import { UserCheck, UserX, Loader2, Users as UsersIcon, CheckCircle2, ShieldAlert, ArrowRight, Shield, Users, Search, Plus, Trash2, UserPlus, KeyRound, GitBranch, X, LayoutDashboard, UserCog, Pencil } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { UserCheck, UserX, Loader2, Users as UsersIcon, CheckCircle2, ShieldAlert, ArrowRight, Shield, Users, Search, Plus, Trash2, UserPlus, KeyRound, GitBranch, LayoutDashboard, UserCog, Pencil, MoreVertical } from 'lucide-react';
 import { useAuth } from '@/lib/useAuth';
 import { useToast } from '@/context/ToastContext';
+import { useConfirm } from '@/context/ConfirmContext';
+import Modal from '@/components/ui/Modal';
+import SearchableSelect from '@/components/ui/SearchableSelect';
 import UserPermissionsModal from '@/components/users/UserPermissionsModal';
 import RolePermissionsModal from '@/components/users/RolePermissionsModal';
 import AddRoleModal from '@/components/users/AddRoleModal';
@@ -16,7 +19,6 @@ import ResetPasswordModal from '@/components/users/ResetPasswordModal';
 import DashboardConfigModal from '@/components/users/DashboardConfigModal';
 import SurveyTemplatesPanel from '@/components/surveys/SurveyTemplatesPanel';
 import AssessmentTemplatesModal from '@/components/AssessmentTemplatesModal';
-import ConfirmDeleteModal from "@/components/ConfirmDeleteModal";
 import Pagination from '@/components/ui/Pagination';
 import { DEPARTMENTS, getDefaultDepartment, getSuggestedDepartments } from '@/lib/organization';
 import { formatRoleLabel } from '@/lib/roles';
@@ -80,12 +82,13 @@ function AdminPageContent() {
   const [isCreateUserOpen, setIsCreateUserOpen] = useState(false);
   const [editRoleUser, setEditRoleUser] = useState(null);
   const [resetPasswordUser, setResetPasswordUser] = useState(null);
-  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-  const [deleteItemId, setDeleteItemId] = useState(null);
-  const [deleteUserModalOpen, setDeleteUserModalOpen] = useState(false);
-  const [deleteUserId, setDeleteUserId] = useState(null);
   const [managerUser, setManagerUser] = useState(null);
   const [managerValue, setManagerValue] = useState("");
+  const [openActions, setOpenActions] = useState(null);
+  const [userSort, setUserSort] = useState({ key: "name", dir: "asc" });
+  const actionsMenuRef = useRef(null);
+
+  const confirm = useConfirm();
 
   const { token, user: currentUser } = useAuth();
   const pendingApprovalsCount = useMemo(() => {
@@ -100,7 +103,63 @@ function AdminPageContent() {
       fetchUsers();
       fetchRoles();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
+
+  useEffect(() => {
+    if (!openActions) return undefined;
+    const handlePointerDown = (event) => {
+      if (actionsMenuRef.current && !actionsMenuRef.current.contains(event.target)) {
+        setOpenActions(null);
+      }
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setOpenActions(null);
+    };
+    const handleDismiss = () => setOpenActions(null);
+    const handleScroll = (event) => {
+      if (actionsMenuRef.current && event.target instanceof Node && actionsMenuRef.current.contains(event.target)) {
+        return;
+      }
+      setOpenActions(null);
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('touchstart', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('scroll', handleScroll, true);
+    window.addEventListener('resize', handleDismiss);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('touchstart', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('scroll', handleScroll, true);
+      window.removeEventListener('resize', handleDismiss);
+    };
+  }, [openActions]);
+
+  // Position the action menu against its row using the menu's real height so
+  // it opens right below the button (or directly above when space is tight).
+  useLayoutEffect(() => {
+    if (!openActions?.anchor || !actionsMenuRef.current) return undefined;
+    const menu = actionsMenuRef.current;
+    const { anchor } = openActions;
+    const menuHeight = menu.offsetHeight;
+    const gap = 6;
+    let top = anchor.bottom + gap;
+    if (top + menuHeight > window.innerHeight - 8) {
+      top = anchor.top - menuHeight - gap;
+    }
+    top = Math.max(8, Math.min(top, window.innerHeight - menuHeight - 8));
+    if (Math.abs(top - openActions.top) > 0.5) {
+      const frame = requestAnimationFrame(() => {
+        setOpenActions((prev) =>
+          prev && prev.item?.id === openActions.item?.id ? { ...prev, top } : prev
+        );
+      });
+      return () => cancelAnimationFrame(frame);
+    }
+    return undefined;
+  }, [openActions]);
 
   const fetchUsers = async (silent = false) => {
     if (!token) return;
@@ -226,9 +285,32 @@ function AdminPageContent() {
     );
   };
 
-  const handleDeleteRole = (roleId) => {
-    setDeleteItemId(roleId);
-    setDeleteModalOpen(true);
+  const handleDeleteRole = async (roleItem) => {
+    if (!roleItem?.id) return;
+    const confirmed = await confirm({
+      title: 'Delete Role',
+      message: `Delete "${formatRoleLabel(roleItem)}"? This action is permanent and cannot be undone.`,
+      confirmText: 'Delete',
+      variant: 'danger',
+    });
+    if (!confirmed) return;
+
+    try {
+      const res = await fetch(`/api/roles/${roleItem.id}`, {
+        method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to delete role');
+
+      toast.success("Role deleted successfully!");
+      setRoles(prev => prev.filter(r => r.id !== roleItem.id));
+    } catch (error) {
+      toast.error(error.message);
+    }
   };
 
   const handleRoleSaved = (savedRole) => {
@@ -243,39 +325,20 @@ function AdminPageContent() {
     fetchUsers(true);
   };
 
-  const handleConfirmDeleteRole = async () => {
-    if (!deleteItemId) return;
+  const handleDeleteUser = async (item) => {
+    if (!item?.id) return;
+    const label = item.name || item.username || item.email || 'this user';
+    const confirmed = await confirm({
+      title: 'Delete User Account',
+      message: `Delete ${label}? All corresponding profile records, goals, and evaluations will be permanently deleted. This action cannot be undone.`,
+      confirmText: 'Delete',
+      variant: 'danger',
+    });
+    if (!confirmed) return;
 
     try {
-      const res = await fetch(`/api/roles/${deleteItemId}`, {
-        method: 'DELETE',
-        headers: {
-          Authorization: `Bearer ${token}`
-        }
-      });
-
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to delete role');
-
-      toast.success("Role deleted successfully!");
-      setRoles(prev => prev.filter(r => r.id !== deleteItemId));
-    } catch (error) {
-      toast.error(error.message);
-    }
-    setDeleteModalOpen(false);
-    setDeleteItemId(null);
-  };
-
-  const handleDeleteUser = (userId) => {
-    setDeleteUserId(userId);
-    setDeleteUserModalOpen(true);
-  };
-
-  const handleConfirmDeleteUser = async () => {
-    if (!deleteUserId) return;
-    try {
-      setActionLoading(deleteUserId);
-      const res = await fetch(`/api/users/${deleteUserId}`, {
+      setActionLoading(item.id);
+      const res = await fetch(`/api/users/${item.id}`, {
         method: 'DELETE',
         headers: {
           Authorization: `Bearer ${token}`
@@ -286,14 +349,31 @@ function AdminPageContent() {
       if (!res.ok) throw new Error(data.error || 'Failed to delete user');
 
       toast.success("User and all associated profile records deleted successfully!");
-      setUsers(prev => prev.filter(u => u.id !== deleteUserId));
+      setUsers(prev => prev.filter(u => u.id !== item.id));
     } catch (error) {
       toast.error(error.message);
     } finally {
       setActionLoading(null);
     }
-    setDeleteUserModalOpen(false);
-    setDeleteUserId(null);
+  };
+
+  const confirmStatusChange = async (item, status) => {
+    const label = item.name || item.username || 'this user';
+    const isDeactivate = status === 'INACTIVE';
+    const isReject = status === 'REJECTED';
+    if (!isDeactivate && !isReject) {
+      await handleStatusUpdate(item.id, status);
+      return;
+    }
+    const confirmed = await confirm({
+      title: isReject ? 'Reject User' : 'Deactivate User',
+      message: isReject
+        ? `Reject ${label}'s registration request? They will not be able to sign in.`
+        : `Deactivate ${label}? They will lose access until reactivated.`,
+      confirmText: isReject ? 'Reject' : 'Deactivate',
+      variant: 'danger',
+    });
+    if (confirmed) await handleStatusUpdate(item.id, status);
   };
 
   // Filtered lists
@@ -308,18 +388,73 @@ function AdminPageContent() {
     let list = activeUsers;
     if (activeTab === 'approvals') list = pendingUsers;
     else if (activeTab === 'deactivated') list = deactivatedUsers;
-    
-    if (!searchQuery.trim()) return list;
 
-    const q = searchQuery.toLowerCase();
-    return list.filter(
-      u =>
-        (u.name && u.name.toLowerCase().includes(q)) ||
-        u.username.toLowerCase().includes(q) ||
-        u.email.toLowerCase().includes(q) ||
-        (u.mobile && u.mobile.includes(q))
+    const q = searchQuery.trim().toLowerCase();
+    if (q) {
+      list = list.filter(
+        u =>
+          (u.name && u.name.toLowerCase().includes(q)) ||
+          u.username.toLowerCase().includes(q) ||
+          u.email.toLowerCase().includes(q) ||
+          (u.mobile && u.mobile.includes(q))
+      );
+    }
+
+    return [...list].sort((a, b) => {
+      let aValue;
+      let bValue;
+      switch (userSort.key) {
+        case 'username':
+          aValue = a.username || '';
+          bValue = b.username || '';
+          break;
+        case 'email':
+          aValue = a.email || '';
+          bValue = b.email || '';
+          break;
+        case 'role':
+          aValue = formatRoleLabel(a.role);
+          bValue = formatRoleLabel(b.role);
+          break;
+        case 'status':
+          aValue = a.status || '';
+          bValue = b.status || '';
+          break;
+        case 'name':
+        default:
+          aValue = a.name || a.username || '';
+          bValue = b.name || b.username || '';
+      }
+      const comparison = String(aValue).localeCompare(String(bValue), undefined, {
+        sensitivity: 'base',
+      });
+      return userSort.dir === 'asc' ? comparison : -comparison;
+    });
+  }, [activeTab, pendingUsers, activeUsers, deactivatedUsers, searchQuery, userSort]);
+
+  const toggleUserSort = (key) => {
+    setUserSort((prev) =>
+      prev.key === key
+        ? { key, dir: prev.dir === 'asc' ? 'desc' : 'asc' }
+        : { key, dir: 'asc' }
     );
-  }, [activeTab, pendingUsers, activeUsers, deactivatedUsers, searchQuery]);
+  };
+
+  const renderUserSortHeader = (label, key, className = '') => (
+    <th className={`py-4 px-3 align-middle ${className}`}>
+      <button
+        type="button"
+        onClick={() => toggleUserSort(key)}
+        className="inline-flex items-center gap-1 font-bold uppercase tracking-wider text-inherit transition-colors hover:text-primary cursor-pointer"
+        aria-label={`Sort by ${label}`}
+      >
+        {label}
+        <span className={`text-[11px] ${userSort.key === key ? 'text-primary' : 'opacity-40'}`}>
+          {userSort.key === key ? (userSort.dir === 'asc' ? '▲' : '▼') : '↕'}
+        </span>
+      </button>
+    </th>
+  );
 
   const USERS_PER_PAGE = 10;
   const totalUserPages = Math.max(1, Math.ceil(filteredUsers.length / USERS_PER_PAGE));
@@ -328,6 +463,150 @@ function AdminPageContent() {
     () => filteredUsers.slice((safeUserPage - 1) * USERS_PER_PAGE, safeUserPage * USERS_PER_PAGE),
     [filteredUsers, safeUserPage]
   );
+
+  const renderMobileActionButtons = (item) => {
+    const btnBase =
+      'inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider transition-colors disabled:opacity-50 cursor-pointer';
+    if (activeTab === 'approvals') {
+      return (
+        <>
+          <select
+            value={selectedDepartments[item.id] || getDefaultDepartment(item.role?.name) || ''}
+            onChange={(e) => handleDepartmentChange(item.id, e.target.value)}
+            aria-label="Department"
+            className="w-full rounded-lg border border-slate-200 bg-slate-100 px-2 py-1.5 text-[10px] font-bold text-slate-600 outline-none dark:border-white/10 dark:bg-white/5 dark:text-gray-300"
+          >
+            <option value="" disabled>Select Dept</option>
+            {getDepartmentChoices(item.role?.name).map((dept) => (
+              <option key={dept} value={dept}>{dept}</option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={() => {
+              if (!selectedDepartments[item.id] && !getDefaultDepartment(item.role?.name)) {
+                toast.error("Please select a department before approving.");
+                return;
+              }
+              handleStatusUpdate(item.id, 'ACTIVE');
+            }}
+            disabled={actionLoading === item.id}
+            className={`${btnBase} border-emerald-500/20 bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 dark:text-emerald-400`}
+          >
+            {actionLoading === item.id ? <Loader2 size={12} className="animate-spin" /> : <UserCheck size={12} />}
+            Approve
+          </button>
+          <button
+            type="button"
+            onClick={() => confirmStatusChange(item, 'REJECTED')}
+            disabled={actionLoading === item.id}
+            className={`${btnBase} border-rose-500/20 bg-rose-500/10 text-rose-600 hover:bg-rose-500/20 dark:text-rose-400`}
+          >
+            {actionLoading === item.id ? <Loader2 size={12} className="animate-spin" /> : <UserX size={12} />}
+            Reject
+          </button>
+          {item.id !== currentUser?.id && (
+            <>
+              <button
+                type="button"
+                onClick={() => setEditRoleUser(item)}
+                className={`${btnBase} border-teal-500/20 bg-teal-500/10 text-teal-600 hover:bg-teal-500/20 dark:text-teal-400`}
+              >
+                <UserCog size={12} /> Edit Role
+              </button>
+              <button
+                type="button"
+                onClick={() => handleDeleteUser(item)}
+                disabled={actionLoading === item.id}
+                className={`${btnBase} border-rose-500/20 bg-rose-500/10 text-rose-600 hover:bg-rose-500/20 dark:text-rose-400`}
+              >
+                <Trash2 size={12} /> Delete
+              </button>
+            </>
+          )}
+        </>
+      );
+    }
+    return (
+      <>
+        {item.status !== 'ACTIVE' ? (
+          <button
+            type="button"
+            onClick={() => confirmStatusChange(item, 'ACTIVE')}
+            disabled={actionLoading === item.id}
+            className={`${btnBase} border-emerald-500/20 bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 dark:text-emerald-400`}
+          >
+            {actionLoading === item.id ? <Loader2 size={12} className="animate-spin" /> : <UserCheck size={12} />}
+            Activate
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => confirmStatusChange(item, 'INACTIVE')}
+            disabled={actionLoading === item.id}
+            className={`${btnBase} border-slate-500/20 bg-slate-500/10 text-slate-600 hover:bg-slate-500/20 dark:text-gray-300`}
+          >
+            {actionLoading === item.id ? <Loader2 size={12} className="animate-spin" /> : <UserX size={12} />}
+            Deactivate
+          </button>
+        )}
+        {item.status === 'ACTIVE' && item.createdById === currentUser?.id && (
+          <button
+            type="button"
+            onClick={() => setResetPasswordUser(item)}
+            className={`${btnBase} border-amber-500/20 bg-amber-500/10 text-amber-600 hover:bg-amber-500/20 dark:text-amber-400`}
+          >
+            <KeyRound size={12} /> Reset Password
+          </button>
+        )}
+        {item.id !== currentUser?.id && (
+          <button
+            type="button"
+            onClick={() => {
+              setManagerUser(item);
+              setManagerValue(item.managerId || '');
+            }}
+            className={`${btnBase} border-sky-500/20 bg-sky-500/10 text-sky-600 hover:bg-sky-500/20 dark:text-sky-400`}
+          >
+            <GitBranch size={12} /> Reports To
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => setSelectedUser(item)}
+          className={`${btnBase} border-slate-200 bg-slate-100 text-slate-600 hover:bg-slate-200 dark:border-white/10 dark:bg-white/5 dark:text-gray-300`}
+        >
+          <ShieldAlert size={12} /> Edit Permissions
+        </button>
+        {item.id !== currentUser?.id && (
+          <button
+            type="button"
+            onClick={() => setEditRoleUser(item)}
+            className={`${btnBase} border-teal-500/20 bg-teal-500/10 text-teal-600 hover:bg-teal-500/20 dark:text-teal-400`}
+          >
+            <UserCog size={12} /> Edit Role
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => setDashboardTarget({ scope: 'user', entity: item })}
+          className={`${btnBase} border-indigo-500/20 bg-indigo-500/10 text-indigo-600 hover:bg-indigo-500/20 dark:text-indigo-400`}
+        >
+          <LayoutDashboard size={12} /> Dashboard
+        </button>
+        {item.id !== currentUser?.id && activeTab === 'deactivated' && (
+          <button
+            type="button"
+            onClick={() => handleDeleteUser(item)}
+            disabled={actionLoading === item.id}
+            className={`${btnBase} border-rose-500/20 bg-rose-500/10 text-rose-600 hover:bg-rose-500/20 dark:text-rose-400`}
+          >
+            <Trash2 size={12} /> Delete
+          </button>
+        )}
+      </>
+    );
+  };
 
   if (currentUser?.roleName !== 'ADMIN') {
     return (
@@ -347,6 +626,21 @@ function AdminPageContent() {
     : null;
   const currentManagerMissing =
     currentManagerUser && !managerChoices.some((manager) => manager.id === currentManagerUser.id);
+  const managerOptions = [
+    { value: "", label: "No manager / top level" },
+    ...(currentManagerMissing && currentManagerUser
+      ? [
+          {
+            value: currentManagerUser.id,
+            label: `${currentManagerUser.name} (${formatRoleLabel(currentManagerUser.role)}) — current`,
+          },
+        ]
+      : []),
+    ...managerChoices.map((manager) => ({
+      value: manager.id,
+      label: `${manager.name} (${formatRoleLabel(manager.role)})`,
+    })),
+  ];
 
   return (
     <div className="p-6 md:p-10 pb-24 max-w-7xl mx-auto w-full space-y-8 font-sans">
@@ -532,12 +826,12 @@ function AdminPageContent() {
                     <table className="mobile-card-table w-full min-w-[1050px] table-fixed text-left border-collapse text-xs">
                       <thead>
                         <tr className="bg-slate-50 dark:bg-white/[0.02] text-slate-500 font-bold uppercase tracking-wider text-[10px]">
-                          <th className="w-[17%] py-4 px-3 align-middle">Name</th>
-                          <th className="w-[12%] py-4 px-3 align-middle">Username</th>
-                          <th className="w-[22%] py-4 px-3 align-middle">Email Address</th>
+                          {renderUserSortHeader("Name", "name", "w-[17%]")}
+                          {renderUserSortHeader("Username", "username", "w-[12%]")}
+                          {renderUserSortHeader("Email Address", "email", "w-[22%]")}
                           <th className="w-[11%] py-4 px-3 align-middle">Mobile</th>
-                          <th className="w-[13%] py-4 px-3 align-middle">Role</th>
-                          <th className="w-[10%] py-4 px-3 align-middle">Status</th>
+                          {renderUserSortHeader("Role", "role", "w-[13%]")}
+                          {renderUserSortHeader("Status", "status", "w-[10%]")}
                           <th className="w-[15%] py-4 px-3 text-center align-middle whitespace-nowrap">Actions</th>
                         </tr>
                       </thead>
@@ -578,138 +872,47 @@ function AdminPageContent() {
                               </span>
                             </td>
                             <td data-label="Actions" className="py-4 px-3 align-middle">
-                              <div className="flex items-center justify-center gap-2 flex-wrap">
-                                {activeTab === 'approvals' ? (
-                                  <>
-                                    <select
-                                      value={selectedDepartments[item.id] || getDefaultDepartment(item.role?.name)}
-                                      onChange={(e) => handleDepartmentChange(item.id, e.target.value)}
-                                      className="py-1.5 px-2 rounded-lg text-[10px] font-bold tracking-wider bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-600 dark:text-gray-300 outline-none"
-                                    >
-                                      <option value="" disabled>Select Dept</option>
-                                      {getDepartmentChoices(item.role?.name).map((dept) => (
-                                        <option key={dept} value={dept}>{dept}</option>
-                                      ))}
-                                    </select>
-                                    <button
-                                      onClick={() => {
-                                        if (!selectedDepartments[item.id] && !getDefaultDepartment(item.role?.name)) {
-                                          toast.error("Please select a department before approving.");
-                                          return;
-                                        }
-                                        handleStatusUpdate(item.id, 'ACTIVE');
-                                      }}
-                                      disabled={actionLoading === item.id}
-                                      className="py-1.5 px-3 rounded-lg text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 transition-all hover:scale-105 active:scale-100"
-                                    >
-                                      {actionLoading === item.id ? <Loader2 size={12} className="animate-spin" /> : <UserCheck size={12} />}
-                                      Approve
-                                    </button>
-                                    <button
-                                      onClick={() => handleStatusUpdate(item.id, 'REJECTED')}
-                                      disabled={actionLoading === item.id}
-                                      className="py-1.5 px-3 rounded-lg text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20 transition-all hover:scale-105 active:scale-100"
-                                    >
-                                      {actionLoading === item.id ? <Loader2 size={12} className="animate-spin" /> : <UserX size={12} />}
-                                      Reject
-                                    </button>
-                                    {item.id !== currentUser?.id && (
-                                      <button
-                                        onClick={() => setEditRoleUser(item)}
-                                        className="py-1.5 px-3 rounded-lg text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 bg-teal-500/10 hover:bg-teal-500/20 text-teal-600 dark:text-teal-400 border border-teal-500/20 transition-all hover:scale-105"
-                                      >
-                                        <UserCog size={12} />
-                                        Edit Role
-                                      </button>
-                                    )}
-                                    {item.id !== currentUser?.id && (
-                                      <button
-                                        onClick={() => handleDeleteUser(item.id)}
-                                        disabled={actionLoading === item.id}
-                                        className="py-1.5 px-3 rounded-lg text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 bg-[#f43f5e]/10 hover:bg-[#f43f5e]/20 text-[#f43f5e] border border-[#f43f5e]/20 transition-all hover:scale-105 cursor-pointer"
-                                      >
-                                        <Trash2 size={12} />
-                                        Delete
-                                      </button>
-                                    )}
-                                  </>
-                                ) : (
-                                  <>
-                                    {item.status !== 'ACTIVE' ? (
-                                      <button
-                                        onClick={() => handleStatusUpdate(item.id, 'ACTIVE')}
-                                        disabled={actionLoading === item.id}
-                                        className="py-1.5 px-3 rounded-lg text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 transition-all hover:scale-105"
-                                      >
-                                        {actionLoading === item.id ? <Loader2 size={12} className="animate-spin" /> : <UserCheck size={12} />}
-                                        Activate
-                                      </button>
-                                    ) : (
-                                      <button
-                                        onClick={() => handleStatusUpdate(item.id, 'INACTIVE')}
-                                        disabled={actionLoading === item.id}
-                                        className="py-1.5 px-3 rounded-lg text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 bg-slate-500/10 hover:bg-slate-500/20 text-slate-500 border border-slate-500/20 transition-all hover:scale-105"
-                                      >
-                                        {actionLoading === item.id ? <Loader2 size={12} className="animate-spin" /> : <UserX size={12} />}
-                                        Deactivate
-                                      </button>
-                                    )}
-                                    {item.status === 'ACTIVE' && item.createdById === currentUser?.id && (
-                                      <button
-                                        onClick={() => setResetPasswordUser(item)}
-                                        className="py-1.5 px-3 rounded-lg text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/20 transition-all hover:scale-105"
-                                      >
-                                        <KeyRound size={12} />
-                                        Reset Password
-                                      </button>
-                                    )}
-                                    {item.id !== currentUser?.id && (
-                                      <button
-                                        onClick={() => {
-                                          setManagerUser(item);
-                                          setManagerValue(item.managerId || "");
-                                        }}
-                                        className="py-1.5 px-3 rounded-lg text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 bg-sky-500/10 hover:bg-sky-500/20 text-sky-600 dark:text-sky-400 border border-sky-500/20 transition-all hover:scale-105"
-                                      >
-                                        <GitBranch size={12} />
-                                        Reports To
-                                      </button>
-                                    )}
-                                    <button
-                                      onClick={() => setSelectedUser(item)}
-                                      className="py-1.5 px-3 rounded-lg text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 dark:text-gray-300 dark:border-white/10 border border-slate-200 text-slate-600 transition-all hover:scale-105"
-                                    >
-                                      <ShieldAlert size={12} />
-                                      Edit Permissions
-                                    </button>
-                                    {item.id !== currentUser?.id && (
-                                      <button
-                                        onClick={() => setEditRoleUser(item)}
-                                        className="py-1.5 px-3 rounded-lg text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 bg-teal-500/10 hover:bg-teal-500/20 text-teal-600 dark:text-teal-400 border border-teal-500/20 transition-all hover:scale-105"
-                                      >
-                                        <UserCog size={12} />
-                                        Edit Role
-                                      </button>
-                                    )}
-                                    <button
-                                      onClick={() => setDashboardTarget({ scope: 'user', entity: item })}
-                                      className="py-1.5 px-3 rounded-lg text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 transition-all hover:scale-105"
-                                    >
-                                      <LayoutDashboard size={12} />
-                                      Dashboard
-                                    </button>
-                                    {item.id !== currentUser?.id && activeTab === 'deactivated' && (
-                                      <button
-                                        onClick={() => handleDeleteUser(item.id)}
-                                        disabled={actionLoading === item.id}
-                                        className="py-1.5 px-3 rounded-lg text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 bg-[#f43f5e]/10 hover:bg-[#f43f5e]/20 text-[#f43f5e] border border-[#f43f5e]/20 transition-all hover:scale-105 cursor-pointer"
-                                      >
-                                        <Trash2 size={12} />
-                                        Delete
-                                      </button>
-                                    )}
-                                  </>
-                                )}
+                              <div className="flex w-full flex-wrap items-center justify-center gap-1.5 md:hidden">
+                                {renderMobileActionButtons(item)}
+                              </div>
+                              <div className="hidden justify-center md:flex">
+                                <button
+                                  type="button"
+                                  onClick={(event) => {
+                                    event.stopPropagation();
+                                    if (openActions?.item?.id === item.id) {
+                                      setOpenActions(null);
+                                      return;
+                                    }
+                                    const rect = event.currentTarget.getBoundingClientRect();
+                                    const menuWidth = 224;
+                                    const left = Math.min(
+                                      window.innerWidth - menuWidth - 8,
+                                      Math.max(8, rect.right - menuWidth)
+                                    );
+                                    setOpenActions({
+                                      item,
+                                      top: rect.bottom + 6,
+                                      left,
+                                      anchor: {
+                                        top: rect.top,
+                                        bottom: rect.bottom,
+                                        left: rect.left,
+                                        right: rect.right,
+                                      },
+                                    });
+                                  }}
+                                  disabled={actionLoading === item.id}
+                                  aria-haspopup="menu"
+                                  aria-expanded={openActions?.item?.id === item.id}
+                                  aria-label={`Actions for ${item.name || item.username}`}
+                                  title="Actions"
+                                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600 transition-colors hover:bg-slate-100 dark:border-white/10 dark:bg-white/5 dark:text-gray-300 dark:hover:bg-white/10 disabled:opacity-50 cursor-pointer"
+                                >
+                                  {actionLoading === item.id
+                                    ? <Loader2 size={16} className="animate-spin" />
+                                    : <MoreVertical size={16} />}
+                                </button>
                               </div>
                             </td>
                           </motion.tr>
@@ -796,7 +999,7 @@ function AdminPageContent() {
                             Permissions
                           </button>
                           <button
-                            onClick={() => handleDeleteRole(roleItem.id)}
+                            onClick={() => handleDeleteRole(roleItem)}
                             className="py-2 px-3 rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 border border-rose-500/10 transition-colors"
                           >
                             Delete
@@ -840,6 +1043,204 @@ function AdminPageContent() {
             </div>
           )}
 
+        </div>
+      )}
+
+      {openActions && (
+        <div
+          ref={actionsMenuRef}
+          role="menu"
+          aria-label="Row actions"
+          style={{ top: openActions.top, left: openActions.left }}
+          className="fixed z-[150] w-56 max-h-[min(70vh,24rem)] overflow-y-auto overscroll-contain rounded-xl border border-slate-200 bg-white shadow-2xl dark:border-white/10 dark:bg-[#151e2d]"
+        >
+          <div className="border-b border-slate-100 px-3 py-2 dark:border-white/5">
+            <p className="truncate text-[11px] font-bold uppercase tracking-widest text-slate-400">
+              {openActions.item.name || openActions.item.username}
+            </p>
+          </div>
+          <div className="py-1">
+            {activeTab === 'approvals' ? (
+              <>
+                <div className="px-3 py-2">
+                  <label className="text-[10px] font-bold uppercase tracking-widest text-slate-500">
+                    Department
+                  </label>
+                  <select
+                    value={selectedDepartments[openActions.item.id] || getDefaultDepartment(openActions.item.role?.name)}
+                    onChange={(e) => handleDepartmentChange(openActions.item.id, e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs font-bold text-slate-700 outline-none dark:border-white/10 dark:bg-white/5 dark:text-gray-200"
+                  >
+                    <option value="" disabled>Select Dept</option>
+                    {getDepartmentChoices(openActions.item.role?.name).map((dept) => (
+                      <option key={dept} value={dept}>{dept}</option>
+                    ))}
+                  </select>
+                </div>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    const target = openActions.item;
+                    if (!selectedDepartments[target.id] && !getDefaultDepartment(target.role?.name)) {
+                      toast.error("Please select a department before approving.");
+                      return;
+                    }
+                    setOpenActions(null);
+                    handleStatusUpdate(target.id, 'ACTIVE');
+                  }}
+                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-emerald-600 transition-colors hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-900/20"
+                >
+                  <UserCheck size={14} /> Approve
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    const target = openActions.item;
+                    setOpenActions(null);
+                    confirmStatusChange(target, 'REJECTED');
+                  }}
+                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-900/20"
+                >
+                  <UserX size={14} /> Reject
+                </button>
+                {openActions.item.id !== currentUser?.id && (
+                  <>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setEditRoleUser(openActions.item);
+                        setOpenActions(null);
+                      }}
+                      className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-teal-600 transition-colors hover:bg-teal-50 dark:text-teal-400 dark:hover:bg-teal-900/20"
+                    >
+                      <UserCog size={14} /> Edit Role
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        const target = openActions.item;
+                        setOpenActions(null);
+                        handleDeleteUser(target);
+                      }}
+                      className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-900/20"
+                    >
+                      <Trash2 size={14} /> Delete
+                    </button>
+                  </>
+                )}
+              </>
+            ) : (
+              <>
+                {openActions.item.status !== 'ACTIVE' ? (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      const target = openActions.item;
+                      setOpenActions(null);
+                      confirmStatusChange(target, 'ACTIVE');
+                    }}
+                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-emerald-600 transition-colors hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-900/20"
+                  >
+                    <UserCheck size={14} /> Activate
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      const target = openActions.item;
+                      setOpenActions(null);
+                      confirmStatusChange(target, 'INACTIVE');
+                    }}
+                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100 dark:text-gray-300 dark:hover:bg-white/10"
+                  >
+                    <UserX size={14} /> Deactivate
+                  </button>
+                )}
+                {openActions.item.status === 'ACTIVE' && openActions.item.createdById === currentUser?.id && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setResetPasswordUser(openActions.item);
+                      setOpenActions(null);
+                    }}
+                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-amber-600 transition-colors hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-amber-900/20"
+                  >
+                    <KeyRound size={14} /> Reset Password
+                  </button>
+                )}
+                {openActions.item.id !== currentUser?.id && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setManagerUser(openActions.item);
+                      setManagerValue(openActions.item.managerId || "");
+                      setOpenActions(null);
+                    }}
+                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-sky-600 transition-colors hover:bg-sky-50 dark:text-sky-400 dark:hover:bg-sky-900/20"
+                  >
+                    <GitBranch size={14} /> Reports To
+                  </button>
+                )}
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setSelectedUser(openActions.item);
+                    setOpenActions(null);
+                  }}
+                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100 dark:text-gray-300 dark:hover:bg-white/10"
+                >
+                  <ShieldAlert size={14} /> Edit Permissions
+                </button>
+                {openActions.item.id !== currentUser?.id && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setEditRoleUser(openActions.item);
+                      setOpenActions(null);
+                    }}
+                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-teal-600 transition-colors hover:bg-teal-50 dark:text-teal-400 dark:hover:bg-teal-900/20"
+                  >
+                    <UserCog size={14} /> Edit Role
+                  </button>
+                )}
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setDashboardTarget({ scope: 'user', entity: openActions.item });
+                    setOpenActions(null);
+                  }}
+                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-indigo-600 transition-colors hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-900/20"
+                >
+                  <LayoutDashboard size={14} /> Dashboard
+                </button>
+                {openActions.item.id !== currentUser?.id && activeTab === 'deactivated' && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      const target = openActions.item;
+                      setOpenActions(null);
+                      handleDeleteUser(target);
+                    }}
+                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-900/20"
+                  >
+                    <Trash2 size={14} /> Delete
+                  </button>
+                )}
+              </>
+            )}
+          </div>
         </div>
       )}
 
@@ -921,49 +1322,17 @@ function AdminPageContent() {
       />
 
       {managerUser && (
-        <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/60 backdrop-blur-md">
-          <div className="bg-white dark:bg-[#151e2d] border border-slate-200 dark:border-white/10 rounded-3xl shadow-2xl w-full max-w-md p-5 sm:p-6">
-            <div className="flex items-start justify-between gap-3 mb-5">
-              <div>
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white">Reports To</h3>
-                <p className="text-xs text-slate-500 dark:text-gray-400 mt-1">
-                  Choose the manager for {managerUser.name || managerUser.username}.
-                </p>
-              </div>
+        <Modal
+          title="Reports To"
+          subtitle={`Choose the manager for ${managerUser.name || managerUser.username}.`}
+          icon={<GitBranch size={18} />}
+          onClose={() => setManagerUser(null)}
+          size="sm"
+          footer={
+            <div className="flex justify-end gap-2">
               <button
                 onClick={() => setManagerUser(null)}
-                className="p-2 rounded-full text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10"
-              >
-                <X size={16} />
-              </button>
-            </div>
-
-            <label className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Manager</label>
-            <select
-              value={managerValue}
-              onChange={(e) => setManagerValue(e.target.value)}
-              className="mt-1 w-full py-2.5 px-3 rounded-xl text-sm bg-slate-50 dark:bg-[#0d1320] border border-slate-200 dark:border-white/10 text-slate-700 dark:text-gray-200 outline-none"
-            >
-              <option value="">No manager / top level</option>
-              {currentManagerMissing && currentManagerUser && (
-                <option value={currentManagerUser.id}>
-                  {currentManagerUser.name} ({formatRoleLabel(currentManagerUser.role)}) — current
-                </option>
-              )}
-              {managerChoices.map((manager) => (
-                <option key={manager.id} value={manager.id}>
-                  {manager.name} ({formatRoleLabel(manager.role)})
-                </option>
-              ))}
-            </select>
-            <p className="mt-2 text-[11px] text-slate-400">
-              Only roles senior to {formatRoleLabel(managerUser.role)} are listed.
-            </p>
-
-            <div className="flex justify-end gap-2 mt-6">
-              <button
-                onClick={() => setManagerUser(null)}
-                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-white/10"
+                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer"
               >
                 Cancel
               </button>
@@ -973,38 +1342,32 @@ function AdminPageContent() {
                   if (ok) setManagerUser(null);
                 }}
                 disabled={actionLoading === managerUser.id}
-                className="px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold disabled:opacity-60 flex items-center gap-2"
+                className="px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold disabled:opacity-60 flex items-center gap-2 cursor-pointer"
               >
                 {actionLoading === managerUser.id && <Loader2 size={14} className="animate-spin" />}
                 Save
               </button>
             </div>
-          </div>
-        </div>
+          }
+        >
+          <label className="text-[11px] font-bold uppercase tracking-widest text-slate-500">
+            Manager
+          </label>
+          <SearchableSelect
+            value={managerValue}
+            onChange={setManagerValue}
+            options={managerOptions}
+            placeholder="Select a manager"
+            searchPlaceholder="Search managers..."
+            emptyText="No managers match your search"
+            className="mt-1"
+          />
+          <p className="mt-2 text-xs text-slate-400">
+            Only roles senior to {formatRoleLabel(managerUser.role)} are listed.
+          </p>
+        </Modal>
       )}
 
-      <ConfirmDeleteModal
-        isOpen={deleteModalOpen}
-        onClose={() => {
-          setDeleteModalOpen(false);
-          setDeleteItemId(null);
-        }}
-        onConfirm={handleConfirmDeleteRole}
-        title="Delete Role"
-        message="Are you sure you want to delete this role? This action is permanent and cannot be undone."
-      />
-
-      <ConfirmDeleteModal
-        isOpen={deleteUserModalOpen}
-        onClose={() => {
-          setDeleteUserModalOpen(false);
-          setDeleteUserId(null);
-        }}
-        onConfirm={handleConfirmDeleteUser}
-        title="Delete User Account"
-        message="Are you sure you want to delete this user? All corresponding profile records, goals, and evaluations will be permanently deleted. This action cannot be undone."
-      />
-      
     </div>
   );
 }

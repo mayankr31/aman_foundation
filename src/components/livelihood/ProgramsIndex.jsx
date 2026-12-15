@@ -1,14 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/lib/useAuth";
-import { useToast } from "@/context/ToastContext";
 import { useLivelihoodTypes } from "@/lib/useLivelihoodTypes";
 import LivelihoodTypesModal from "@/components/LivelihoodTypesModal";
 import EditProgramModal from "@/components/EditProgramModal";
 import AddProgramModal from "@/components/livelihood/AddProgramModal";
 import Pagination from "@/components/ui/Pagination";
+import SearchableSelect from "@/components/ui/SearchableSelect";
 import usePagination from "@/lib/usePagination";
 
 const TONE = {
@@ -26,6 +26,8 @@ const TONE = {
   },
 };
 
+const ALL_TYPES = "__all__";
+
 function ComponentChips({ components, getTypeConfig }) {
   if (!components || components.length === 0) return null;
   const shown = components.slice(0, 3);
@@ -37,14 +39,14 @@ function ComponentChips({ components, getTypeConfig }) {
         return (
           <span
             key={component.typeKey}
-            className="px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-surface-container-high text-on-surface-variant"
+            className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-surface-container-high text-on-surface-variant"
           >
             {config?.label || component.typeKey}
           </span>
         );
       })}
       {extra > 0 && (
-        <span className="px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-surface-container-high text-on-surface-variant">
+        <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-surface-container-high text-on-surface-variant">
           +{extra}
         </span>
       )}
@@ -54,20 +56,15 @@ function ComponentChips({ components, getTypeConfig }) {
 
 export default function ProgramsIndex({ category, title, description, addLabel, typeCategory }) {
   const { token, canDeleteRecords, can } = useAuth();
-  const toast = useToast();
   const { getTypeConfig, refresh: refreshTypes } = useLivelihoodTypes(token);
   const [programs, setPrograms] = useState([]);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const [loading, setLoading] = useState(true);
   const [showTypesModal, setShowTypesModal] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
-  const [deleteId, setDeleteId] = useState(null);
-  const [deleteName, setDeleteName] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [typeFilter, setTypeFilter] = useState(ALL_TYPES);
   const [editProgram, setEditProgram] = useState(null);
-
-  const { pageItems: pagedPrograms, currentPage, setCurrentPage } = usePagination(programs, 9, {
-    pageParam: "page",
-  });
 
   const tone = TONE[category] || TONE.MIXED;
   const canEditPrograms =
@@ -89,28 +86,47 @@ export default function ProgramsIndex({ category, title, description, addLabel, 
     load();
   }, [token, category, refreshTrigger]);
 
-  const handleDelete = async () => {
-    if (!deleteId) return;
-    try {
-      const headers = token ? { Authorization: `Bearer ${token}` } : {};
-      const res = await fetch(`/api/livelihood/programs/${deleteId}`, {
-        method: "DELETE",
-        headers,
+  const typeOptions = useMemo(() => {
+    const seen = new Map();
+    programs.forEach((program) => {
+      (program.components || []).forEach((component) => {
+        if (!component?.typeKey || seen.has(component.typeKey)) return;
+        seen.set(
+          component.typeKey,
+          getTypeConfig?.(component.typeKey)?.label || component.typeKey
+        );
       });
-      const json = await res.json();
-      if (json.success) {
-        setDeleteId(null);
-        setDeleteName("");
-        setRefreshTrigger((p) => p + 1);
-        toast.success("Program deleted");
-      } else {
-        toast.error(json.error || "Failed to delete program");
+    });
+    return [
+      { value: ALL_TYPES, label: "All activity types" },
+      ...[...seen.entries()]
+        .sort((a, b) => a[1].localeCompare(b[1]))
+        .map(([value, label]) => ({ value, label })),
+    ];
+  }, [programs, getTypeConfig]);
+
+  const filteredPrograms = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return programs.filter((program) => {
+      if (typeFilter !== ALL_TYPES) {
+        const hasType = (program.components || []).some(
+          (component) => component.typeKey === typeFilter
+        );
+        if (!hasType) return false;
       }
-    } catch (err) {
-      console.error("Delete program error:", err);
-      toast.error("Failed to delete program");
-    }
-  };
+      if (!query) return true;
+      return (
+        (program.name || "").toLowerCase().includes(query) ||
+        (program.description || "").toLowerCase().includes(query)
+      );
+    });
+  }, [programs, searchQuery, typeFilter]);
+
+  const { pageItems: pagedPrograms, currentPage, setCurrentPage } = usePagination(
+    filteredPrograms,
+    9,
+    { pageParam: "page" }
+  );
 
   let totalParticipants = 0;
   let totalTarget = 0;
@@ -124,24 +140,24 @@ export default function ProgramsIndex({ category, title, description, addLabel, 
   });
 
   return (
-    <div className="p-4 sm:p-6 md:p-10 flex-1 max-w-7xl mx-auto w-full pb-24">
+    <div className="p-4 sm:p-6 md:p-8 flex-1 max-w-7xl mx-auto w-full pb-24">
       <Link
         href="/livelihood"
-        className="flex items-center gap-2 text-slate-500 hover:text-primary transition-colors mb-4 group w-fit"
+        className="flex items-center gap-2 text-on-surface-variant hover:text-primary transition-colors mb-3 group w-fit"
       >
         <span className="material-symbols-outlined text-sm group-hover:-translate-x-1 transition-transform tracking-normal font-bold">
           arrow_back
         </span>
-        <span className="text-[10px] font-bold uppercase tracking-widest">Back to Livelihood Hub</span>
+        <span className="text-[11px] font-bold uppercase tracking-widest">Back to Livelihood Hub</span>
       </Link>
 
-      <div className="flex flex-col gap-8">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div>
+      <div className="flex flex-col gap-5">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div className="min-w-0">
             <h2 className="page-title text-on-surface">{title}</h2>
-            <p className="page-description mt-2">{description}</p>
+            <p className="page-description mt-1.5">{description}</p>
           </div>
-          <div className="flex flex-wrap gap-3 shrink-0">
+          <div className="flex flex-wrap gap-2 shrink-0">
             {typeCategory && (
               <button
                 onClick={() => setShowTypesModal(true)}
@@ -161,24 +177,24 @@ export default function ProgramsIndex({ category, title, description, addLabel, 
         </div>
 
         {/* KPI Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="bg-surface-container-lowest rounded-lg p-6 shadow-ambient border border-outline-variant/10">
-            <span className="font-label text-xs uppercase tracking-[0.05em] text-on-surface-variant mb-4 block font-bold">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+          <div className="bg-surface-container-lowest rounded-lg px-4 py-3.5 shadow-ambient border border-outline-variant/10">
+            <span className="font-label text-[11px] uppercase tracking-[0.05em] text-on-surface-variant block font-bold">
               Active Programs
             </span>
-            <span className={`stat-value ${tone.stat}`}>{programs.length}</span>
+            <span className={`block text-2xl font-bold mt-1 ${tone.stat}`}>{programs.length}</span>
           </div>
-          <div className="bg-surface-container-lowest rounded-lg p-6 shadow-ambient border border-outline-variant/10">
-            <span className="font-label text-xs uppercase tracking-[0.05em] text-on-surface-variant mb-4 block font-bold">
+          <div className="bg-surface-container-lowest rounded-lg px-4 py-3.5 shadow-ambient border border-outline-variant/10">
+            <span className="font-label text-[11px] uppercase tracking-[0.05em] text-on-surface-variant block font-bold">
               Total Participants
             </span>
-            <span className="stat-value text-on-surface">{totalParticipants}</span>
+            <span className="block text-2xl font-bold text-on-surface mt-1">{totalParticipants}</span>
           </div>
-          <div className="bg-surface-container-lowest rounded-lg p-6 shadow-ambient border border-outline-variant/10">
-            <span className="font-label text-xs uppercase tracking-[0.05em] text-on-surface-variant mb-4 block font-bold">
+          <div className="bg-surface-container-lowest rounded-lg px-4 py-3.5 shadow-ambient border border-outline-variant/10">
+            <span className="font-label text-[11px] uppercase tracking-[0.05em] text-on-surface-variant block font-bold">
               {category === "MIXED" ? "Activities" : "Total Target"}
             </span>
-            <span className="stat-value text-on-surface">
+            <span className="block text-2xl font-bold text-on-surface mt-1">
               {category === "MIXED"
                 ? totalComponents.toLocaleString("en-IN")
                 : totalTarget.toLocaleString("en-IN")}
@@ -187,17 +203,55 @@ export default function ProgramsIndex({ category, title, description, addLabel, 
         </div>
 
         {/* Programs Grid */}
-        <div className="bg-surface-container-lowest rounded-lg p-6 shadow-ambient border border-outline-variant/10">
-          <h3 className="text-lg font-bold text-on-surface mb-6">{title} Overview</h3>
+        <div className="bg-surface-container-lowest rounded-lg p-4 sm:p-5 shadow-ambient border border-outline-variant/10">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-4">
+            <h3 className="text-base font-bold text-on-surface">{title} Overview</h3>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full lg:w-auto">
+              <div className="relative flex-1 sm:min-w-[220px]">
+                <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[18px] pointer-events-none">
+                  search
+                </span>
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(event) => {
+                    setSearchQuery(event.target.value);
+                    setCurrentPage(1);
+                  }}
+                  placeholder="Search programs..."
+                  className="w-full pl-9 pr-3 py-2 rounded-lg border border-outline-variant/30 bg-transparent text-sm text-on-surface focus:outline-none focus:border-primary"
+                />
+              </div>
+              <SearchableSelect
+                value={typeFilter}
+                onChange={(value) => {
+                  setTypeFilter(value || ALL_TYPES);
+                  setCurrentPage(1);
+                }}
+                options={typeOptions}
+                placeholder="All activity types"
+                searchPlaceholder="Search activity types..."
+                className="sm:w-56"
+              />
+              <span className="text-[11px] font-semibold text-on-surface-variant whitespace-nowrap">
+                {filteredPrograms.length} program{filteredPrograms.length === 1 ? "" : "s"}
+              </span>
+            </div>
+          </div>
+
           {loading ? (
             <p className="text-sm text-on-surface-variant text-center py-8">Loading...</p>
           ) : programs.length === 0 ? (
             <p className="text-sm text-on-surface-variant text-center py-8 italic">
               No programs yet. Click &ldquo;{addLabel || "Add Program"}&rdquo; to create one.
             </p>
+          ) : filteredPrograms.length === 0 ? (
+            <p className="text-sm text-on-surface-variant text-center py-8 italic">
+              No programs match your search or filter.
+            </p>
           ) : (
             <div
-              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
               data-list-page-param="page"
               data-list-detail-prefix="/livelihood/programs/"
             >
@@ -208,60 +262,55 @@ export default function ProgramsIndex({ category, title, description, addLabel, 
                 return (
                   <div
                     key={prog.id}
-                    className="p-5 border border-surface-container-high rounded-xl bg-surface-container-low/20 space-y-4 hover:bg-surface-container-low transition-colors relative group"
+                    className="p-4 border border-surface-container-high rounded-xl bg-surface-container-low/20 hover:bg-surface-container-low transition-colors relative group flex flex-col"
                   >
                     {canEditPrograms && (
-                      <div className="absolute top-3 right-3 flex gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                      <div className="absolute top-2.5 right-2.5 flex gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
                         <button
                           onClick={(e) => {
                             e.preventDefault();
                             setEditProgram(prog);
                           }}
-                          className="p-1.5 rounded-full hover:bg-primary/10 text-slate-400 hover:text-primary transition-colors cursor-pointer border-none bg-transparent"
+                          className="p-1.5 rounded-full hover:bg-primary/10 text-on-surface-variant hover:text-primary transition-colors cursor-pointer border-none bg-transparent"
                           title="Edit program"
                         >
                           <span className="material-symbols-outlined text-sm">edit</span>
                         </button>
-                        {canDeleteRecords && (
-                          <button
-                            onClick={(e) => {
-                              e.preventDefault();
-                              setDeleteId(prog.id);
-                              setDeleteName(prog.name);
-                            }}
-                            className="p-1.5 rounded-full hover:bg-red-100 text-slate-400 hover:text-red-600 transition-colors cursor-pointer border-none bg-transparent"
-                            title="Delete program"
-                          >
-                            <span className="material-symbols-outlined text-sm">delete</span>
-                          </button>
-                        )}
                       </div>
                     )}
                     <Link
                       href={`/livelihood/programs/${prog.id}`}
                       data-list-item-key={prog.id}
-                      className="no-underline text-left block"
+                      className="no-underline text-left block flex-1"
                     >
-                      <span className={`px-2.5 py-0.5 rounded text-[9px] uppercase tracking-wider font-bold ${tone.tag}`}>
+                      <span className={`inline-block pr-14 px-2.5 py-0.5 rounded text-[10px] uppercase tracking-wider font-bold ${tone.tag}`}>
                         {components.length > 1
                           ? prog.category === "MIXED"
                             ? "Integrated"
                             : "Combined"
                           : singleConfig?.label || prog.type || "Program"}
                       </span>
-                      <h4 className="font-bold text-base text-on-surface mt-2">{prog.name}</h4>
-                      <p className="text-xs text-on-surface-variant mt-1 leading-relaxed">
+                      <h4
+                        className="font-bold text-sm text-on-surface mt-1.5 line-clamp-1 break-words"
+                        title={prog.name}
+                      >
+                        {prog.name}
+                      </h4>
+                      <p
+                        className="text-xs text-on-surface-variant mt-1 leading-snug line-clamp-2 break-words"
+                        title={prog.description || ""}
+                      >
                         {prog.description || "—"}
                       </p>
-                      <div className="mt-3">
+                      <div className="mt-2">
                         <ComponentChips components={components} getTypeConfig={getTypeConfig} />
                       </div>
-                      <div className="grid grid-cols-2 gap-4 border-t border-surface-container-high pt-4 mt-3 text-xs font-semibold">
-                        <div>
-                          <p className="text-slate-400 font-bold uppercase tracking-wider text-[9px]">
+                      <div className="grid grid-cols-2 gap-3 border-t border-surface-container-high pt-3 mt-3 text-xs font-semibold">
+                        <div className="min-w-0">
+                          <p className="text-on-surface-variant font-bold uppercase tracking-wider text-[10px]">
                             {components.length > 1 ? "Activities" : "Target"}
                           </p>
-                          <p className="text-on-surface font-bold mt-0.5">
+                          <p className="text-on-surface font-bold mt-0.5 truncate">
                             {components.length > 1
                               ? `${components.length} types`
                               : single?.target
@@ -269,11 +318,11 @@ export default function ProgramsIndex({ category, title, description, addLabel, 
                                 : "—"}
                           </p>
                         </div>
-                        <div>
-                          <p className="text-slate-400 font-bold uppercase tracking-wider text-[9px]">
+                        <div className="min-w-0">
+                          <p className="text-on-surface-variant font-bold uppercase tracking-wider text-[10px]">
                             Participants
                           </p>
-                          <p className="text-primary font-bold mt-0.5">
+                          <p className="text-primary font-bold mt-0.5 truncate">
                             {prog._count?.assignments || 0} Families
                           </p>
                         </div>
@@ -286,7 +335,7 @@ export default function ProgramsIndex({ category, title, description, addLabel, 
           )}
           <Pagination
             currentPage={currentPage}
-            totalItems={programs.length}
+            totalItems={filteredPrograms.length}
             itemsPerPage={9}
             onPageChange={setCurrentPage}
           />
@@ -299,44 +348,6 @@ export default function ProgramsIndex({ category, title, description, addLabel, 
           onClose={() => setShowAddModal(false)}
           onCreated={() => setRefreshTrigger((p) => p + 1)}
         />
-      )}
-
-      {deleteId && (
-        <div
-          className="fixed inset-0 bg-black/50 z-[110] flex items-center justify-center p-4"
-          onClick={() => {
-            setDeleteId(null);
-            setDeleteName("");
-          }}
-        >
-          <div
-            className="bg-white dark:bg-slate-900 rounded-xl max-w-sm w-full p-4 sm:p-6 shadow-2xl space-y-4 font-sans border border-outline-variant/10 text-on-surface max-h-[90vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3 className="text-lg font-bold text-on-surface">Delete Program</h3>
-            <p className="text-sm text-on-surface-variant">
-              Are you sure you want to delete <strong>{deleteName}</strong>? This will permanently
-              remove all associated participant assignments and events.
-            </p>
-            <div className="flex justify-end gap-3 pt-2">
-              <button
-                onClick={() => {
-                  setDeleteId(null);
-                  setDeleteName("");
-                }}
-                className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-slate-100 transition-colors cursor-pointer bg-transparent"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleDelete}
-                className="px-4 py-2 rounded-full bg-red-600 text-white font-semibold hover:bg-red-700 transition-colors cursor-pointer border-none"
-              >
-                Delete
-              </button>
-            </div>
-          </div>
-        </div>
       )}
 
       {editProgram && (

@@ -11,10 +11,23 @@ import { Loader2 } from "lucide-react";
 
 export default function LayoutWrapper({ children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const { token, isInitializing, can, user } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
+  const [sidebarCollapsedState, setSidebarCollapsedState] = useState({
+    pathname,
+    collapsed: true,
+  });
+  // Sidebar starts collapsed and collapses again whenever the route changes.
+  const sidebarCollapsed =
+    sidebarCollapsedState.pathname === pathname ? sidebarCollapsedState.collapsed : true;
+  const setSidebarCollapsed = (updater) => {
+    setSidebarCollapsedState((prev) => {
+      const current = prev.pathname === pathname ? prev.collapsed : true;
+      const next = typeof updater === "function" ? updater(current) : updater;
+      return { pathname, collapsed: next };
+    });
+  };
 
   const isAuthPage =
     pathname === "/login" ||
@@ -151,7 +164,10 @@ export default function LayoutWrapper({ children }) {
     <div className="flex w-full min-h-screen">
       <Sidebar
         isOpen={sidebarOpen}
-        onClose={() => setSidebarOpen(false)}
+        onClose={() => {
+          setSidebarOpen(false);
+          setSidebarCollapsed(true);
+        }}
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed((v) => !v)}
       />
@@ -170,7 +186,7 @@ export default function LayoutWrapper({ children }) {
                 Aman Foundation
               </span>
               <span className="text-slate-500 text-xs ml-2 break-words">
-                © 2024 Aman Foundation Impact Systems
+                © {new Date().getFullYear()} Aman Foundation Impact Systems
               </span>
             </div>
             <div className="flex flex-wrap justify-center gap-x-6 gap-y-2">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useConfirm } from "@/context/ConfirmContext";
 import YesNoToggle from "@/components/ui/YesNoToggle";
 import {
   BENEFICIARY_DOCUMENT_SECTIONS,
@@ -22,6 +23,7 @@ export default function BeneficiaryDocumentsFields({
   errors = {},
   excludeTypes = ["BANK_ACCOUNT"],
 }) {
+  const confirm = useConfirm();
   const [openSections, setOpenSections] = useState(() =>
     BENEFICIARY_DOCUMENT_SECTIONS.reduce((state, section) => {
       state[section.key] = Boolean(section.defaultOpen);
@@ -89,7 +91,14 @@ export default function BeneficiaryDocumentsFields({
     });
   };
 
-  const removePolicy = (document, entry, index) => {
+  const removePolicy = async (document, entry, index) => {
+    const confirmed = await confirm({
+      title: "Remove Policy",
+      message: "Remove this insurance policy entry?",
+      confirmText: "Remove",
+      variant: "danger",
+    });
+    if (!confirmed) return;
     updateDocument(document.type, {
       policies: getDocumentPolicies(entry).filter((_, policyIndex) => policyIndex !== index),
       answered: true,
@@ -110,7 +119,14 @@ export default function BeneficiaryDocumentsFields({
     });
   };
 
-  const removeCustomItem = (document, entry, index) => {
+  const removeCustomItem = async (document, entry, index) => {
+    const confirmed = await confirm({
+      title: "Remove Document",
+      message: "Remove this custom document entry?",
+      confirmText: "Remove",
+      variant: "danger",
+    });
+    if (!confirmed) return;
     const items = (entry.items || []).filter((_, itemIndex) => itemIndex !== index);
     updateDocument(document.type, { items, answered: items.length > 0 });
   };

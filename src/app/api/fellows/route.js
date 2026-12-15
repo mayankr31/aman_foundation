@@ -45,6 +45,7 @@ export async function GET(req) {
         schools: {
           include: { school: { select: { id: true, name: true, location: true } } }
         },
+        user: { select: { district: true } },
         _count: {
           select: { students: true, goalSheets: true }
         }
@@ -59,9 +60,10 @@ export async function GET(req) {
         avatar: f.avatar,
         email: f.email,
         phone: f.phone,
-        location: f.address || (f.schools?.[0]?.school?.location || "Kalgachia"),
+        address: f.address || "",
+        district: (f.user?.district || "").trim(),
+        location: f.address || "",
         schools: (f.schools || []).map(fs => fs.school),
-        progress: f.progress,
         evaluationRating: f.evaluationRating,
         createdAt: f.createdAt,
         studentCount: f._count?.students ?? 0,
@@ -104,7 +106,6 @@ export async function POST(req) {
       phone,
       address,
       avatar,
-      progress,
       evaluationRating,
       schoolId,
       centreId,
@@ -144,7 +145,6 @@ export async function POST(req) {
         phone,
         address,
         avatar,
-        progress: progress ? parseInt(progress) : 0,
         evaluationRating: evaluationRating ? parseFloat(evaluationRating) : null,
         userId: userId || null
       }

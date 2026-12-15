@@ -4,6 +4,7 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "@/lib/useAuth";
 import Pagination from "@/components/ui/Pagination";
+import Modal from "@/components/ui/Modal";
 import ConfirmActionModal from "@/components/ConfirmActionModal";
 import usePagination from "@/lib/usePagination";
 import { formatDate } from "@/lib/date";
@@ -23,6 +24,12 @@ import {
 } from "@/lib/leavePolicy";
 
 const NO_SELF_APPLY_ROLES = ["ADMIN", "EXECUTIVE_DIRECTOR", "SUPER_ADMIN"];
+const REASON_MAX_CHARS = 300;
+const REASON_MAX_WORDS = 50;
+
+function countWords(value) {
+  return String(value || "").trim().split(/\s+/).filter(Boolean).length;
+}
 
 function formatStoredDates(value) {
   return String(value || "").replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, (match) => formatDate(match));
@@ -223,12 +230,15 @@ export default function LeaveApplication() {
       })
     : [];
   const medicalCertificateRequired = policyWarnings.includes(POLICY_FLAGS.MEDICAL_CERTIFICATE_REQUIRED);
-  const consecutiveWarning = policyWarnings.includes(POLICY_FLAGS.CONSECUTIVE_LIMIT_EXCEEDED);
   const paidLeaveWarning = policyWarnings.includes(POLICY_FLAGS.PAID_LEAVE_AVAILABLE);
   const serviceNotMet =
     selectedType &&
     selectedType.minServiceDays != null &&
     selectedType.eligible === false;
+
+  const reasonChars = (newLeave.reason || "").length;
+  const reasonWords = countWords(newLeave.reason);
+  const reasonTooLong = reasonChars > REASON_MAX_CHARS || reasonWords > REASON_MAX_WORDS;
 
   const handleLeaveTypeChange = (key) => {
     const selected = configs.find((config) => config.key === key);
@@ -277,6 +287,12 @@ export default function LeaveApplication() {
     }
     if (selectedConfig.holidayNameRequired && !newLeave.holidayName.trim()) {
       triggerToast("Enter the name of the approved holiday.");
+      return;
+    }
+    if (reasonTooLong) {
+      triggerToast(
+        `Keep the leave reason within ${REASON_MAX_WORDS} words and ${REASON_MAX_CHARS} characters.`
+      );
       return;
     }
 
@@ -424,17 +440,17 @@ export default function LeaveApplication() {
                   <td data-label="" className="py-4 px-4 font-bold text-on-surface break-words align-top">
                     <div>{leave.type}</div>
                     {leave.holidayName && (
-                      <div className="text-[10px] text-sky-700 font-semibold mt-1">Holiday: {leave.holidayName}</div>
+                      <div className="text-[11px] text-sky-700 font-semibold mt-1">Holiday: {leave.holidayName}</div>
                     )}
                     {leave.medicalCertificateRequired && (
-                      <div className="text-[10px] text-amber-700 font-semibold mt-1">Medical certificate required at office</div>
+                      <div className="text-[11px] text-amber-700 font-semibold mt-1">Medical certificate required at office</div>
                     )}
                   </td>
                   <td data-label="Requested Dates" className="py-4 px-4 font-mono text-xs text-on-surface-variant break-words align-top">{formatStoredDates(leave.dates)}</td>
                   <td data-label="Reason" className="py-4 px-4 text-xs text-on-surface-variant break-words align-top">{leave.reason}</td>
                   <td data-label="Status" className="py-4 px-4">
                     <div className="flex flex-col gap-1.5 items-start">
-                      <span className={`px-2 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${
+                      <span className={`px-2 py-1 rounded-full text-[11px] font-black uppercase tracking-widest ${
                         leave.status === "APPROVED" ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400" :
                         leave.status === "REJECTED" ? "bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400" :
                         "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
@@ -442,7 +458,7 @@ export default function LeaveApplication() {
                         {leave.status}
                       </span>
                       {leave.status === "REJECTED" && leave.rejectionReason && (
-                        <span className="text-[10px] text-rose-600 dark:text-rose-400 font-medium bg-rose-50 dark:bg-rose-900/10 px-2 py-1 rounded-lg border border-rose-100 dark:border-rose-900/30 max-w-[150px] break-words">
+                        <span className="text-[11px] text-rose-600 dark:text-rose-400 font-medium bg-rose-50 dark:bg-rose-900/10 px-2 py-1 rounded-lg border border-rose-100 dark:border-rose-900/30 max-w-[150px] break-words">
                           <span className="font-bold">Reason:</span> {leave.rejectionReason}
                         </span>
                       )}
@@ -484,160 +500,19 @@ export default function LeaveApplication() {
       </div>
 
       {isApplying && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-surface-container-lowest rounded-2xl sm:rounded-[2rem] shadow-2xl w-full max-w-xl p-4 sm:p-8 relative max-h-[92vh] overflow-y-auto">
-            <div className="flex justify-between items-center mb-6 sm:mb-8 border-b border-outline-variant/10 pb-4">
-              <h3 className="text-xl sm:text-2xl font-headline font-bold text-on-surface">
-                {editingLeave ? "Edit Leave Request" : "Apply for Leave"}
-              </h3>
-              <button onClick={closeApplyForm} className="p-2 rounded-full hover:bg-surface-container transition-colors cursor-pointer text-on-surface-variant hover:text-on-surface">
-                <span className="material-symbols-outlined">close</span>
+        <Modal
+          title={editingLeave ? "Edit Leave Request" : "Apply for Leave"}
+          subtitle={editingLeave ? "Update your pending request" : "Submit a new leave request"}
+          onClose={closeApplyForm}
+          size="md"
+          footer={
+            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <button
+                onClick={closeApplyForm}
+                className="px-4 py-2 rounded-full text-sm font-semibold text-on-surface-variant hover:bg-surface-container transition-colors cursor-pointer"
+              >
+                Cancel
               </button>
-            </div>
-
-            <div className="space-y-5 sm:space-y-6 mb-6 sm:mb-8 font-sans">
-              <div className="space-y-2">
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Leave Type</label>
-                <select
-                  value={newLeave.leaveTypeKey}
-                  onChange={(event) => handleLeaveTypeChange(event.target.value)}
-                  className="w-full px-4 py-3 border border-outline-variant rounded-xl focus:outline-none focus:border-primary bg-transparent text-sm text-on-surface dark:bg-slate-900 cursor-pointer"
-                >
-                  {configs.map((config) => (
-                    <option key={config.key} value={config.key}>
-                      {config.name}{config.code ? ` (${config.code})` : ""}
-                    </option>
-                  ))}
-                </select>
-                {selectedConfig?.policyNote && (
-                  <p className="text-[11px] leading-relaxed text-on-surface-variant bg-surface-container/60 rounded-lg px-3 py-2">
-                    {selectedConfig.policyNote}
-                  </p>
-                )}
-              </div>
-
-              {isCompOffSelected && (
-                <div className="space-y-2">
-                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
-                    Worked On (Non-Working Day)
-                  </label>
-                  {availableCompOffCredits.length > 0 ? (
-                    <select
-                      value={newLeave.compOffWorkedDate}
-                      onChange={(event) =>
-                        setNewLeave({ ...newLeave, compOffWorkedDate: event.target.value })
-                      }
-                      className="w-full px-4 py-3 border border-outline-variant rounded-xl focus:outline-none focus:border-primary bg-transparent text-sm text-on-surface"
-                    >
-                      <option value="">Select a worked day</option>
-                      {availableCompOffCredits.map((credit) => (
-                        <option key={credit.id} value={toDateKey(credit.workedDate)}>
-                          {formatDate(credit.workedDate)} · expires {formatDate(credit.expiresAt)}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-relaxed text-amber-800">
-                      No comp-off credit is available
-                      {leaveStartKey ? " before the selected leave date" : ""}. Comp-off is
-                      granted automatically when you check in on a Sunday or public holiday.
-                    </div>
-                  )}
-                  <p className="text-[10px] text-on-surface-variant">
-                    {availableCompOffCredits.length > 0
-                      ? "Pick the day you worked on a weekly off or public holiday. Your approver verifies official duty."
-                      : `Compensatory leave must be availed within ${selectedConfig.validityDays || 90} days of the worked date.`}
-                  </p>
-                </div>
-              )}
-
-              {selectedConfig?.holidayNameRequired && (
-                <div className="space-y-2">
-                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
-                    Approved Holiday Name
-                  </label>
-                  <input
-                    type="text"
-                    value={newLeave.holidayName}
-                    onChange={(event) => setNewLeave({ ...newLeave, holidayName: event.target.value })}
-                    placeholder="Enter the holiday from the approved list"
-                    className="w-full px-4 py-3 border border-outline-variant rounded-xl focus:outline-none focus:border-primary bg-transparent text-sm text-on-surface"
-                  />
-                  <p className="text-[10px] text-on-surface-variant">
-                    Restricted Holidays are subject to program requirements and approver verification.
-                  </p>
-                </div>
-              )}
-
-              <label className="flex items-center gap-3 cursor-pointer group w-fit">
-                <input type="checkbox" className="w-5 h-5 accent-primary rounded border-outline-variant cursor-pointer" checked={newLeave.isMultiple} onChange={(event) => setNewLeave({ ...newLeave, isMultiple: event.target.checked })} />
-                <span className="text-sm font-semibold text-on-surface-variant group-hover:text-on-surface transition-colors">Multiple Days</span>
-              </label>
-
-              {newLeave.isMultiple ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">From Date</label>
-                    <DateInput value={newLeave.fromDate} onChange={(event) => setNewLeave({ ...newLeave, fromDate: event.target.value })} className="w-full px-4 py-3 border border-outline-variant rounded-xl focus:outline-none focus:border-primary bg-transparent text-sm text-on-surface" />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">To Date</label>
-                    <DateInput value={newLeave.toDate} onChange={(event) => setNewLeave({ ...newLeave, toDate: event.target.value })} className="w-full px-4 py-3 border border-outline-variant rounded-xl focus:outline-none focus:border-primary bg-transparent text-sm text-on-surface" />
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Select Date</label>
-                  <DateInput value={newLeave.singleDate} onChange={(event) => setNewLeave({ ...newLeave, singleDate: event.target.value })} className="w-full px-4 py-3 border border-outline-variant rounded-xl focus:outline-none focus:border-primary bg-transparent text-sm text-on-surface" />
-                </div>
-              )}
-
-              {requestedDays > 0 && (
-                <p className="text-[11px] text-on-surface-variant">
-                  Requested duration: <strong className="text-on-surface">{requestedDays} day(s)</strong>
-                </p>
-              )}
-
-              {consecutiveWarning && (
-                <div className="rounded-xl border border-amber-200 bg-amber-50 dark:bg-amber-900/10 dark:border-amber-900/30 px-3 py-2.5 text-[11px] text-amber-800 dark:text-amber-300">
-                  {selectedConfig.name} is normally limited to {selectedConfig.maxConsecutiveDays} consecutive days. This request will be flagged for management approval.
-                </div>
-              )}
-
-              {medicalCertificateRequired && (
-                <div className="rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-900/10 dark:border-rose-900/30 px-3 py-2.5 text-[11px] text-rose-800 dark:text-rose-300">
-                  {selectedConfig.name} exceeding {selectedConfig.medicalCertificateAfterDays} consecutive days requires a medical certificate to be submitted at the office.
-                </div>
-              )}
-
-              {paidLeaveWarning && (
-                <div className="rounded-xl border border-amber-200 bg-amber-50 dark:bg-amber-900/10 dark:border-amber-900/30 px-3 py-2.5 text-[11px] text-amber-800 dark:text-amber-300">
-                  You still have {summary.totals.paidAvailable} day(s) of paid leave available. Unpaid leave is subject to management approval.
-                </div>
-              )}
-
-              {serviceNotMet && (
-                <div className="rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-900/10 dark:border-rose-900/30 px-3 py-2.5 text-[11px] text-rose-800 dark:text-rose-300">
-                  {selectedType.serviceDays == null
-                    ? "Your date of joining is not set. Please contact HR before applying for this leave."
-                    : `${selectedConfig.name} requires at least ${selectedType.minServiceDays} days of service. You have completed ${selectedType.serviceDays} days.`}
-                </div>
-              )}
-
-              <div className="space-y-2">
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Reason</label>
-                <textarea
-                  rows="3"
-                  value={newLeave.reason}
-                  onChange={(event) => setNewLeave({ ...newLeave, reason: event.target.value })}
-                  placeholder="Provide details..."
-                  className="w-full px-4 py-3 border border-outline-variant rounded-xl focus:outline-none focus:border-primary bg-transparent text-sm text-on-surface resize-none"
-                ></textarea>
-              </div>
-            </div>
-
-            <div className="flex flex-col-reverse sm:flex-row gap-3 sm:gap-4 sm:justify-end pt-4 border-t border-outline-variant/10">
-              <button onClick={closeApplyForm} className="px-4 py-2 rounded-full text-sm font-semibold text-on-surface-variant hover:bg-surface-container transition-colors cursor-pointer">Cancel</button>
               <button
                 onClick={handleApplyLeave}
                 disabled={isSubmitting || (isCompOffSelected && availableCompOffCredits.length === 0)}
@@ -652,8 +527,160 @@ export default function LeaveApplication() {
                     : "Submit Request"}
               </button>
             </div>
+          }
+        >
+          <div className="space-y-5 font-sans">
+            <div className="space-y-2">
+              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Leave Type</label>
+              <select
+                value={newLeave.leaveTypeKey}
+                onChange={(event) => handleLeaveTypeChange(event.target.value)}
+                className="w-full px-4 py-3 pr-10 border border-outline-variant rounded-xl focus:outline-none focus:border-primary bg-transparent text-sm text-on-surface dark:bg-slate-900 cursor-pointer"
+              >
+                {configs.map((config) => (
+                  <option key={config.key} value={config.key}>
+                    {config.name}{config.code ? ` (${config.code})` : ""}
+                  </option>
+                ))}
+              </select>
+              {selectedConfig?.policyNote && (
+                <p className="text-xs leading-relaxed text-on-surface-variant bg-surface-container/60 rounded-lg px-3 py-2">
+                  {selectedConfig.policyNote}
+                </p>
+              )}
+            </div>
+
+            {isCompOffSelected && (
+              <div className="space-y-2">
+                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+                  Worked On (Non-Working Day)
+                </label>
+                {availableCompOffCredits.length > 0 ? (
+                  <select
+                    value={newLeave.compOffWorkedDate}
+                    onChange={(event) =>
+                      setNewLeave({ ...newLeave, compOffWorkedDate: event.target.value })
+                    }
+                    className="w-full px-4 py-3 border border-outline-variant rounded-xl focus:outline-none focus:border-primary bg-transparent text-sm text-on-surface"
+                  >
+                    <option value="">Select a worked day</option>
+                    {availableCompOffCredits.map((credit) => (
+                      <option key={credit.id} value={toDateKey(credit.workedDate)}>
+                        {formatDate(credit.workedDate)} · expires {formatDate(credit.expiresAt)}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-800">
+                    No comp-off credit is available
+                    {leaveStartKey ? " before the selected leave date" : ""}. Comp-off is
+                    granted automatically when you check in on a Sunday or public holiday.
+                  </div>
+                )}
+                <p className="text-xs text-on-surface-variant">
+                  {availableCompOffCredits.length > 0
+                    ? "Pick the day you worked on a weekly off or public holiday. Your approver verifies official duty."
+                    : `Compensatory leave must be availed within ${selectedConfig.validityDays || 90} days of the worked date.`}
+                </p>
+              </div>
+            )}
+
+            {selectedConfig?.holidayNameRequired && (
+              <div className="space-y-2">
+                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+                  Approved Holiday Name
+                </label>
+                <input
+                  type="text"
+                  value={newLeave.holidayName}
+                  onChange={(event) => setNewLeave({ ...newLeave, holidayName: event.target.value })}
+                  placeholder="Enter the holiday from the approved list"
+                  className="w-full px-4 py-3 border border-outline-variant rounded-xl focus:outline-none focus:border-primary bg-transparent text-sm text-on-surface"
+                />
+                <p className="text-xs text-on-surface-variant">
+                  Restricted Holidays are subject to program requirements and approver verification.
+                </p>
+              </div>
+            )}
+
+            <label className="flex items-center gap-3 cursor-pointer group w-fit">
+              <input type="checkbox" className="w-5 h-5 accent-primary rounded border-outline-variant cursor-pointer" checked={newLeave.isMultiple} onChange={(event) => setNewLeave({ ...newLeave, isMultiple: event.target.checked })} />
+              <span className="text-sm font-semibold text-on-surface-variant group-hover:text-on-surface transition-colors">Multiple Days</span>
+            </label>
+
+            {newLeave.isMultiple ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">From Date</label>
+                  <DateInput value={newLeave.fromDate} onChange={(event) => setNewLeave({ ...newLeave, fromDate: event.target.value })} className="w-full px-4 py-3 border border-outline-variant rounded-xl focus:outline-none focus:border-primary bg-transparent text-sm text-on-surface" />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">To Date</label>
+                  <DateInput value={newLeave.toDate} onChange={(event) => setNewLeave({ ...newLeave, toDate: event.target.value })} className="w-full px-4 py-3 border border-outline-variant rounded-xl focus:outline-none focus:border-primary bg-transparent text-sm text-on-surface" />
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Select Date</label>
+                <DateInput value={newLeave.singleDate} onChange={(event) => setNewLeave({ ...newLeave, singleDate: event.target.value })} className="w-full px-4 py-3 border border-outline-variant rounded-xl focus:outline-none focus:border-primary bg-transparent text-sm text-on-surface" />
+              </div>
+            )}
+
+            {requestedDays > 0 && (
+              <p className="text-xs text-on-surface-variant">
+                Requested duration: <strong className="text-on-surface">{requestedDays} day(s)</strong>
+              </p>
+            )}
+
+            {medicalCertificateRequired && (
+              <div className="rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-900/10 dark:border-rose-900/30 px-3 py-2.5 text-xs text-rose-800 dark:text-rose-300">
+                {selectedConfig.name} exceeding {selectedConfig.medicalCertificateAfterDays} consecutive days requires a medical certificate to be submitted at the office.
+              </div>
+            )}
+
+            {paidLeaveWarning && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 dark:bg-amber-900/10 dark:border-amber-900/30 px-3 py-2.5 text-xs text-amber-800 dark:text-amber-300">
+                You still have {summary.totals.paidAvailable} day(s) of paid leave available. Unpaid leave is subject to management approval.
+              </div>
+            )}
+
+            {serviceNotMet && (
+              <div className="rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-900/10 dark:border-rose-900/30 px-3 py-2.5 text-xs text-rose-800 dark:text-rose-300">
+                {selectedType.serviceDays == null
+                  ? "Your date of joining is not set. Please contact HR before applying for this leave."
+                  : `${selectedConfig.name} requires at least ${selectedType.minServiceDays} days of service. You have completed ${selectedType.serviceDays} days.`}
+              </div>
+            )}
+
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Reason</label>
+                <span className={`text-xs font-semibold ${reasonTooLong ? "text-rose-600" : "text-on-surface-variant"}`}>
+                  {reasonChars}/{REASON_MAX_CHARS} characters · {reasonWords}/{REASON_MAX_WORDS} words
+                </span>
+              </div>
+              <textarea
+                rows="3"
+                maxLength={REASON_MAX_CHARS}
+                value={newLeave.reason}
+                onChange={(event) => setNewLeave({ ...newLeave, reason: event.target.value })}
+                placeholder="Provide details..."
+                className={`w-full px-4 py-3 border rounded-xl focus:outline-none bg-transparent text-sm text-on-surface resize-none ${
+                  reasonTooLong ? "border-rose-400 focus:border-rose-500" : "border-outline-variant focus:border-primary"
+                }`}
+              ></textarea>
+              {reasonTooLong ? (
+                <p className="text-xs font-semibold text-rose-600">
+                  Please keep the reason within {REASON_MAX_WORDS} words and {REASON_MAX_CHARS} characters.
+                </p>
+              ) : (
+                <p className="text-xs text-on-surface-variant">
+                  A concise reason helps approvers respond faster.
+                </p>
+              )}
+            </div>
           </div>
-        </div>
+        </Modal>
       )}
 
       <ConfirmActionModal

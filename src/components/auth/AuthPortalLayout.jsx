@@ -21,8 +21,8 @@ export default function AuthPortalLayout({ children }) {
                 Driving Change.
               </h1>
               <p className="brand-desc">
-                Access your real-time impact data across Education, Livelihood, and
-                Disaster Relief programs.
+                Access your real-time impact data across Education and Livelihood
+                programs.
               </p>
             </div>
 

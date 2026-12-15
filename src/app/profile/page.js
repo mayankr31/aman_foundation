@@ -25,6 +25,7 @@ import PhotoLightbox from "@/components/PhotoLightbox";
 import FilePreviewLink from "@/components/files/FilePreviewLink";
 import FilePreviewImage from "@/components/files/FilePreviewImage";
 import Avatar from "@/components/ui/Avatar";
+import Modal from "@/components/ui/Modal";
 import { exportEngagementSurveyPdf, exportPostFellowshipSurveyPdf } from "@/lib/surveyExport";
 import { useSurveyTemplate } from "@/lib/useSurveyTemplate";
 import { formatRoleLabel, isProgramStaffRole } from "@/lib/roles";
@@ -33,6 +34,28 @@ import dynamic from "next/dynamic";
 
 
 const PDFViewerModal = dynamic(() => import("@/components/PDFViewerModal"), { ssr: false });
+
+function SummaryField({ icon, label, value, sub }) {
+  const display = value || "Not provided";
+  return (
+    <div className="min-w-0 rounded-lg border border-outline-variant/20 bg-surface-container-low/40 px-3 py-2.5">
+      <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">
+        <span className="material-symbols-outlined text-[15px] text-primary/80">{icon}</span>
+        {label}
+      </p>
+      <p
+        className={`mt-1 text-sm font-semibold break-words ${
+          value ? "text-on-surface" : "italic font-medium text-on-surface-variant/80"
+        }`}
+      >
+        {display}
+      </p>
+      {sub ? (
+        <p className="mt-0.5 text-xs break-words text-on-surface-variant">{sub}</p>
+      ) : null}
+    </div>
+  );
+}
 
 export default function ProfilePage() {
   return (
@@ -58,6 +81,7 @@ function ProfilePageContent() {
   const [showPersonalDetailsForm, setShowPersonalDetailsForm] = useState(
     () => searchParams.get("edit") === "1" || searchParams.get("complete") === "1"
   );
+  const [savingPersonalDetails, setSavingPersonalDetails] = useState(false);
   const [lightboxPhoto, setLightboxPhoto] = useState(null);
   const [showPasswordForm, setShowPasswordForm] = useState(false);
   const [passwordForm, setPasswordForm] = useState({ currentPassword: "", newPassword: "", confirmPassword: "" });
@@ -262,12 +286,34 @@ function ProfilePageContent() {
         throw new Error(json.error || "Failed to update profile");
       }
 
-      setProfile(json.data);
+      // The profile API rebuilds the address from the structured fields, so the
+      // pincode appended by the form is written in a second, address-only save.
+      let updatedProfile = json.data;
+      if (String(payload.pincode || "").trim()) {
+        try {
+          const addressRes = await fetch("/api/users/profile", {
+            method: "PATCH",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ address: payload.address }),
+          });
+          const addressJson = await addressRes.json();
+          if (addressRes.ok && addressJson.success) {
+            updatedProfile = addressJson.data;
+          }
+        } catch (addressError) {
+          console.error("Pincode address sync failed:", addressError);
+        }
+      }
+
+      setProfile(updatedProfile);
       setShowPersonalDetailsForm(false);
       if (currentUser) {
         setUser({
           ...currentUser,
-          profileIncomplete: Boolean(json.data.profileIncomplete),
+          profileIncomplete: Boolean(updatedProfile.profileIncomplete),
         });
       }
 
@@ -275,13 +321,13 @@ function ProfilePageContent() {
       if (storedUser) {
         try {
           const cached = JSON.parse(decodeURIComponent(atob(storedUser)));
-          cached.name = json.data.name;
-          cached.email = json.data.email;
-          if (json.data.fellow) {
-            cached.fellowName = json.data.fellow.name;
-            cached.avatar = json.data.fellow.avatar || json.data.avatar || cached.avatar;
+          cached.name = updatedProfile.name;
+          cached.email = updatedProfile.email;
+          if (updatedProfile.fellow) {
+            cached.fellowName = updatedProfile.fellow.name;
+            cached.avatar = updatedProfile.fellow.avatar || updatedProfile.avatar || cached.avatar;
           } else {
-            cached.avatar = json.data.avatar || cached.avatar;
+            cached.avatar = updatedProfile.avatar || cached.avatar;
           }
           localStorage.setItem("user", btoa(encodeURIComponent(JSON.stringify(cached))));
         } catch (e) {
@@ -434,9 +480,13 @@ function ProfilePageContent() {
   const personalGender = profile.fellow?.gender || profile.gender;
   const personalAddress = profile.fellow?.address || profile.address;
   const memberSince = formatDate(profile.createdAt);
+  const primaryPhone = profile.mobile || profile.fellow?.phone || "";
+  const username = profile.username || "";
+  const emergencyContactName = profile.emergencyContactName || "";
+  const emergencyContactPhone = profile.emergencyContactPhone || "";
   const personalProfile = {
     ...profile,
-    mobile: profile.mobile || profile.fellow?.phone,
+    mobile: primaryPhone,
     dob: personalDob,
     gender: personalGender,
     address: personalAddress,
@@ -445,26 +495,24 @@ function ProfilePageContent() {
 
   return (
     <div className="p-4 sm:p-6 md:p-10 pb-24 overflow-x-hidden max-w-7xl mx-auto w-full">
-      {/* Profile Title */}
-      <div className="mb-6">
-        <h2 className="page-title text-on-surface mb-3">
-          My Profile settings
-        </h2>
-        <p className="text-sm font-medium text-on-surface-variant max-w-2xl leading-relaxed">
-          Manage your account profile, personal placement settings, and track classroom indicators.
+      {/* Page title */}
+      <div className="mb-4 sm:mb-5">
+        <h1 className="page-title text-on-surface">My Profile</h1>
+        <p className="mt-1 max-w-2xl text-sm font-medium leading-relaxed text-on-surface-variant">
+          Account details, emergency contact, and placement at a glance.
         </p>
         {getMissingProfileFields(profile).length > 0 && (
-          <div className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+          <div className="mt-3 flex flex-col justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 sm:flex-row sm:items-center">
             <div className="min-w-0">
               <p className="text-sm font-bold text-amber-900">Your personal details are incomplete</p>
-              <p className="text-xs text-amber-800 mt-0.5">
+              <p className="mt-0.5 text-xs text-amber-800">
                 Please fill in the mandatory personal details to finish setting up your profile.
               </p>
             </div>
             <button
               type="button"
               onClick={() => setShowPersonalDetailsForm(true)}
-              className="shrink-0 rounded-full bg-amber-600 px-4 py-2 text-xs font-bold text-white hover:bg-amber-700 transition-colors"
+              className="shrink-0 rounded-full bg-amber-600 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-amber-700"
             >
               Complete now
             </button>
@@ -472,135 +520,163 @@ function ProfilePageContent() {
         )}
       </div>
 
-      {/* Hero Card */}
-      <div className="bg-surface-container-lowest rounded-xl p-5 sm:p-8 shadow-ambient border border-surface-container-low mb-8 relative overflow-hidden group">
-        <div className="absolute top-0 right-0 w-80 h-80 bg-primary/5 rounded-bl-full blur-3xl -mr-10 -mt-10 duration-700"></div>
-        
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 relative z-10">
-            <div className="flex flex-col md:flex-row gap-6 items-center">
-              <div className="w-24 h-24 md:w-32 md:h-32 rounded-full overflow-hidden shrink-0 border-4 border-surface shadow-md bg-surface-container-high flex items-center justify-center">
-                <Avatar
-                  src={avatarUrl}
-                  name={profile.name}
-                  fallback={initials}
-                  className="w-full h-full object-cover cursor-pointer"
-                  fallbackClassName="text-3xl font-bold font-headline text-on-surface-variant"
-                  onClick={() => setLightboxPhoto(avatarUrl)}
-                />
-              </div>
-              <div className="text-center md:text-left pt-2 min-w-0">
-                <div className="flex flex-wrap justify-center md:justify-start items-center gap-3 mb-2">
-                  <h2 className="page-title text-on-surface capitalize break-words">
-                    {profile.name}
-                  </h2>
-                  <span className="bg-primary-fixed text-on-primary-fixed text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full">
-                    {formatRoleLabel(profile.role)}
-                  </span>
-                </div>
-                <p className="text-on-surface-variant font-medium mb-3 flex flex-wrap justify-center md:justify-start items-center gap-2 break-words">
-                  <span className="material-symbols-outlined text-sm text-primary">mail</span>
-                  <span className="break-all">{profile.email}</span>
-                  {profile.mobile && (
-                    <>
-                      <span className="w-1.5 h-1.5 bg-slate-300 dark:bg-slate-700 rounded-full"></span>
-                      <span className="material-symbols-outlined text-sm text-primary">phone</span>
-                      {profile.mobile}
-                    </>
-                  )}
-                </p>
-                {isFellow && (
-                  <div className="text-xs font-medium text-slate-500 font-sans flex flex-wrap justify-center md:justify-start gap-4">
-                    <div>
-                      <span className="font-bold text-on-surface">District:</span>{" "}
-                      {profile.district || profile.fellow.address || "—"}
-                    </div>
-                    <span className="w-1 h-1 bg-surface-container-highest rounded-full self-center"></span>
-                    <div>
-                      <span className="font-bold text-on-surface">School Placement:</span> {assignedSchool ? assignedSchool.name : "Unassigned"}
-                    </div>
-                    <span className="w-1 h-1 bg-surface-container-highest rounded-full self-center"></span>
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="font-bold text-on-surface">After School Centres:</span>
-                      {afterSchoolCentres.length > 0 ? (
-                        afterSchoolCentres.map((c, i) => (
-                          <span key={c.id}>
-                            {i > 0 && <span className="mr-1">,</span>}
-                            <Link href={`/education/after-school-centres/${c.id}`} className="text-primary hover:underline">
-                              {c.name}
-                            </Link>
-                          </span>
-                        ))
-                      ) : (
-                        <span>None</span>
-                      )}
-                    </div>
-                  </div>
-                )}
-                {!isFellow && (
-                  <div className="text-xs font-medium text-slate-500 font-sans flex flex-wrap justify-center md:justify-start gap-x-4 gap-y-2">
-                    {profile.department && (
-                      <>
-                        <div>
-                          <span className="font-bold text-on-surface">Department:</span> {profile.department}
-                        </div>
-                        <span className="w-1 h-1 bg-surface-container-highest rounded-full self-center"></span>
-                      </>
-                    )}
-                    <div>
-                      <span className="font-bold text-on-surface">Date of Birth:</span>{" "}
-                      {formatDate(personalDob)}
-                    </div>
-                    <span className="w-1 h-1 bg-surface-container-highest rounded-full self-center"></span>
-                    <div>
-                      <span className="font-bold text-on-surface">Gender:</span> {personalGender || "—"}
-                    </div>
-                    <span className="w-1 h-1 bg-surface-container-highest rounded-full self-center"></span>
-                    <div>
-                      <span className="font-bold text-on-surface">Address:</span> {personalAddress || "—"}
-                    </div>
-                    <span className="w-1 h-1 bg-surface-container-highest rounded-full self-center"></span>
-                    <div>
-                      <span className="font-bold text-on-surface">Member Since:</span> {memberSince}
-                    </div>
-                  </div>
-                )}
-              </div>
+      {/* Identity, contact and emergency details summary */}
+      <section className="relative mb-6 overflow-hidden rounded-2xl border border-surface-container-low bg-surface-container-lowest p-4 shadow-ambient sm:p-6">
+        <div
+          className="pointer-events-none absolute -right-10 -top-10 h-64 w-64 rounded-bl-full bg-primary/5 blur-3xl"
+          aria-hidden="true"
+        />
+
+        <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+          <div className="flex min-w-0 flex-col items-center gap-4 sm:flex-row sm:items-start">
+            <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border-4 border-surface bg-surface-container-high shadow-md sm:h-24 sm:w-24">
+              <Avatar
+                src={avatarUrl}
+                name={profile.name}
+                fallback={initials}
+                className="h-full w-full cursor-pointer object-cover"
+                fallbackClassName="text-3xl font-bold font-headline text-on-surface-variant"
+                onClick={() => setLightboxPhoto(avatarUrl)}
+              />
             </div>
-            <div className="flex flex-col sm:flex-row md:flex-col lg:flex-row flex-wrap gap-3 shrink-0 self-center md:self-start mt-4 md:mt-0">
-              <button
-                onClick={() => setShowPersonalDetailsForm(true)}
-                className="bg-primary hover:bg-primary-container text-white px-4 py-2 rounded-full text-sm font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-primary/20"
-              >
-                <span className="material-symbols-outlined text-[18px]">edit</span>
-                Edit Profile
-              </button>
-              <button
-                onClick={() => setShowPasswordForm(true)}
-                className="bg-surface-container text-on-surface px-4 py-2 rounded-full text-sm font-medium hover:bg-surface-container-high transition-colors flex items-center justify-center gap-2 cursor-pointer border border-outline-variant/20"
-              >
-                <span className="material-symbols-outlined text-[18px]">lock_reset</span>
-                Change Password
-              </button>
-              {profile.role?.name === "FELLOW" && (
-                <button
-                  onClick={() => setShowPDFModal(true)}
-                  className="bg-surface-container text-on-surface px-4 py-2 rounded-full text-sm font-medium hover:bg-surface-container-high transition-colors flex items-center justify-center gap-2 cursor-pointer border border-outline-variant/20"
+            <div className="min-w-0 pb-1 text-center sm:text-left">
+              <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+                <h2 className="page-title capitalize text-on-surface break-words">
+                  {profile.name}
+                </h2>
+                <span className="rounded-full bg-primary-fixed px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-on-primary-fixed">
+                  {formatRoleLabel(profile.role)}
+                </span>
+              </div>
+              <div className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-sm font-medium text-on-surface-variant sm:justify-start">
+                <a
+                  href={`mailto:${profile.email}`}
+                  className="inline-flex min-w-0 items-center gap-1.5 break-all transition-colors hover:text-primary"
                 >
-                  <span className="material-symbols-outlined text-[18px]">book</span>
-                  Learning Framework
-                </button>
-              )}
+                  <span className="material-symbols-outlined text-[16px] text-primary">mail</span>
+                  {profile.email}
+                </a>
+                {primaryPhone ? (
+                  <a
+                    href={`tel:${primaryPhone}`}
+                    className="inline-flex items-center gap-1.5 transition-colors hover:text-primary"
+                  >
+                    <span className="material-symbols-outlined text-[16px] text-primary">call</span>
+                    {primaryPhone}
+                  </a>
+                ) : null}
+                {username ? (
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="material-symbols-outlined text-[16px] text-primary">alternate_email</span>
+                    @{username}
+                  </span>
+                ) : null}
+              </div>
             </div>
           </div>
 
+          <div className="flex w-full shrink-0 flex-wrap justify-center gap-2.5 sm:justify-start lg:w-auto lg:justify-end">
+            <button
+              onClick={() => setShowPersonalDetailsForm(true)}
+              className="flex items-center justify-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-primary/20 transition-colors hover:bg-primary-container cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[18px]">edit</span>
+              Edit Profile
+            </button>
+            <button
+              onClick={() => setShowPasswordForm(true)}
+              className="flex items-center justify-center gap-2 rounded-full border border-outline-variant/20 bg-surface-container px-4 py-2 text-sm font-medium text-on-surface transition-colors hover:bg-surface-container-high cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[18px]">lock_reset</span>
+              Change Password
+            </button>
+            {profile.role?.name === "FELLOW" && (
+              <button
+                onClick={() => setShowPDFModal(true)}
+                className="flex items-center justify-center gap-2 rounded-full border border-outline-variant/20 bg-surface-container px-4 py-2 text-sm font-medium text-on-surface transition-colors hover:bg-surface-container-high cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[18px]">book</span>
+                Learning Framework
+              </button>
+            )}
+          </div>
+        </div>
 
-            </div>
+        <div className="relative z-10 mt-4 grid grid-cols-1 gap-2.5 border-t border-surface-container pt-4 sm:grid-cols-2 xl:grid-cols-4">
+          <SummaryField
+            icon="alternate_email"
+            label="Username"
+            value={username}
+            sub={formatRoleLabel(profile.role)}
+          />
+          <SummaryField
+            icon="health_and_safety"
+            label="Emergency Contact"
+            value={emergencyContactName}
+            sub={emergencyContactPhone || "Phone not provided"}
+          />
+          <SummaryField icon="call" label="Phone" value={primaryPhone} />
+          <SummaryField icon="mail" label="Email" value={profile.email} />
+        </div>
+
+        {isFellow ? (
+          <div className="relative z-10 mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs text-on-surface-variant sm:justify-start">
+            <span className="min-w-0 break-words">
+              <span className="font-semibold text-on-surface">District:</span>{" "}
+              {profile.district || profile.fellow?.address || "—"}
+            </span>
+            <span className="hidden h-1 w-1 rounded-full bg-surface-container-highest sm:inline-block" />
+            <span className="min-w-0 break-words">
+              <span className="font-semibold text-on-surface">School:</span>{" "}
+              {assignedSchool ? assignedSchool.name : "Unassigned"}
+            </span>
+            <span className="hidden h-1 w-1 rounded-full bg-surface-container-highest sm:inline-block" />
+            <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+              <span className="font-semibold text-on-surface">After School Centres:</span>
+              {afterSchoolCentres.length > 0 ? (
+                afterSchoolCentres.map((c, i) => (
+                  <span key={c.id}>
+                    {i > 0 && <span className="mr-1">,</span>}
+                    <Link
+                      href={`/education/after-school-centres/${c.id}`}
+                      className="text-primary hover:underline"
+                    >
+                      {c.name}
+                    </Link>
+                  </span>
+                ))
+              ) : (
+                <span>None</span>
+              )}
+            </span>
+            <span className="hidden h-1 w-1 rounded-full bg-surface-container-highest sm:inline-block" />
+            <span>
+              <span className="font-semibold text-on-surface">Students:</span>{" "}
+              {profile.fellow?.students ? profile.fellow.students.length : 0}
+            </span>
+          </div>
+        ) : (
+          <div className="relative z-10 mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs text-on-surface-variant sm:justify-start">
+            {profile.department && (
+              <>
+                <span className="min-w-0 break-words">
+                  <span className="font-semibold text-on-surface">Department:</span> {profile.department}
+                </span>
+                <span className="hidden h-1 w-1 rounded-full bg-surface-container-highest sm:inline-block" />
+              </>
+            )}
+            <span>
+              <span className="font-semibold text-on-surface">Member since:</span> {memberSince}
+            </span>
+          </div>
+        )}
+      </section>
 
       {/* Tabbed profile for non-fellow roles */}
       {!isFellow && (
         <>
-          <div className="md:hidden mb-6 font-sans">
-            <label htmlFor="staff-profile-tab" className="block text-[10px] font-bold uppercase tracking-widest text-on-surface-variant mb-2">
+          <div className="md:hidden mb-4 font-sans">
+            <label htmlFor="staff-profile-tab" className="block text-[11px] font-bold uppercase tracking-widest text-on-surface-variant mb-2">
               Profile section
             </label>
             <select
@@ -618,7 +694,7 @@ function ProfilePageContent() {
             </select>
           </div>
 
-          <div ref={tabsContainerRef} className="hidden md:flex border-b border-surface-container-highest mb-8 overflow-x-auto no-scrollbar font-sans">
+          <div ref={tabsContainerRef} className="hidden md:flex border-b border-surface-container-highest mb-5 overflow-x-auto no-scrollbar font-sans">
             {staffTabs.map((tab) => {
               const isActive = activeTab === tab.label;
               return (
@@ -639,21 +715,7 @@ function ProfilePageContent() {
           </div>
 
           <div className="min-w-0">
-            {activeTab === "Personal Details" && (
-              <div className="space-y-4">
-                <div className="flex justify-end">
-                  <button
-                    type="button"
-                    onClick={() => setShowPersonalDetailsForm(true)}
-                    className="w-full sm:w-auto justify-center bg-primary hover:bg-primary-container text-white px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-2 transition-colors shadow-md cursor-pointer"
-                  >
-                    <span className="material-symbols-outlined text-[16px]">edit</span>
-                    Edit Personal Details
-                  </button>
-                </div>
-                <BasicDetailsView person={profile} />
-              </div>
-            )}
+            {activeTab === "Personal Details" && <BasicDetailsView person={profile} />}
             {activeTab === "Monthly Planner" && (
               <MonthlyPlanner userId={profile.id} />
             )}
@@ -682,34 +744,9 @@ function ProfilePageContent() {
       {/* Render tab views for fellow role only */}
       {isFellow && (
         <>
-          {/* Placement Summary */}
-          <div className="bg-surface-container-lowest rounded-xl p-5 shadow-ambient border border-outline-variant/10 mb-8">
-            <h3 className="font-headline font-bold text-base text-on-surface mb-4">Placement Summary</h3>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 font-sans text-sm">
-              <div className="flex flex-col gap-1">
-                <span className="text-xs text-on-surface-variant uppercase tracking-wide">Active Placement</span>
-                <span className="font-semibold text-on-surface">{assignedSchool ? assignedSchool.name : "Unassigned"}</span>
-              </div>
-              {afterSchoolCentres.length > 0 && (
-                <div className="flex flex-col gap-1">
-                  <span className="text-xs text-on-surface-variant uppercase tracking-wide">After School Centres</span>
-                  <span className="font-semibold text-on-surface">{afterSchoolCentres.length}</span>
-                </div>
-              )}
-              <div className="flex flex-col gap-1">
-                <span className="text-xs text-on-surface-variant uppercase tracking-wide">Class Grades</span>
-                <span className="font-semibold text-on-surface">Grade 3, Grade 4</span>
-              </div>
-              <div className="flex flex-col gap-1">
-                <span className="text-xs text-on-surface-variant uppercase tracking-wide">Assigned Students</span>
-                <span className="font-semibold text-on-surface">{profile.fellow.students ? profile.fellow.students.length : 0} Students</span>
-              </div>
-            </div>
-          </div>
-
           {/* Mobile tab selector */}
-          <div className="md:hidden mb-6 font-sans">
-            <label htmlFor="profile-tab" className="block text-[10px] font-bold uppercase tracking-widest text-on-surface-variant mb-2">
+          <div className="md:hidden mb-4 font-sans">
+            <label htmlFor="profile-tab" className="block text-[11px] font-bold uppercase tracking-widest text-on-surface-variant mb-2">
               Profile section
             </label>
             <select
@@ -725,7 +762,7 @@ function ProfilePageContent() {
           </div>
 
           {/* Tabs */}
-          <div ref={tabsContainerRef} className="hidden md:flex border-b border-surface-container-highest mb-8 overflow-x-auto no-scrollbar font-sans">
+          <div ref={tabsContainerRef} className="hidden md:flex border-b border-surface-container-highest mb-5 overflow-x-auto no-scrollbar font-sans">
             {FELLOW_TABS.map((tab) => {
               const isActive = activeTab === tab.label;
               return (
@@ -747,27 +784,15 @@ function ProfilePageContent() {
 
           <div className="min-w-0">
               {activeTab === "Personal Details" && (
-                <div className="space-y-4">
-                  <div className="flex justify-end">
-                    <button
-                      type="button"
-                      onClick={() => setShowPersonalDetailsForm(true)}
-                      className="w-full sm:w-auto justify-center bg-primary hover:bg-primary-container text-white px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-2 transition-colors shadow-md cursor-pointer"
-                    >
-                      <span className="material-symbols-outlined text-[16px]">edit</span>
-                      Edit Personal Details
-                    </button>
-                  </div>
-                  <BasicDetailsView
-                    person={{
-                      ...profile,
-                      mobile: profile.mobile || profile.fellow?.phone,
-                      dob: personalDob,
-                      gender: personalGender,
-                      address: personalAddress,
-                    }}
-                  />
-                </div>
+                <BasicDetailsView
+                  person={{
+                    ...profile,
+                    mobile: primaryPhone,
+                    dob: personalDob,
+                    gender: personalGender,
+                    address: personalAddress,
+                  }}
+                />
               )}
               {activeTab === "Monthly Planner" && (
                 <MonthlyPlanner fellowId={profile.fellow.id} />
@@ -849,7 +874,7 @@ function ProfilePageContent() {
                               {sheet.status === "LOCKED" ? "View" : "Edit"}
                             </button>
                             <span
-                              className={`px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider ${
+                              className={`px-2.5 py-1 rounded-md text-[11px] font-bold uppercase tracking-wider ${
                                 sheet.status === "DRAFT"
                                   ? "bg-surface-container text-on-surface-variant"
                                   : sheet.status === "SUBMITTED"
@@ -876,7 +901,7 @@ function ProfilePageContent() {
                             )}
                           </div>
                         </div>
-                        <div className="mt-3 flex flex-wrap gap-1.5 text-[10px]">
+                        <div className="mt-3 flex flex-wrap gap-1.5 text-[11px]">
                           <span
                             className={`rounded-full px-2 py-0.5 font-semibold ${
                               sheet.status === "LOCKED" || sheet.midYearLockedAt
@@ -1136,165 +1161,169 @@ function ProfilePageContent() {
       )}
 
       {showPersonalDetailsForm && (
-        <div className="fixed inset-0 bg-black/50 z-[110] flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="bg-surface-container-lowest rounded-t-2xl sm:rounded-xl w-full max-w-3xl max-h-[90vh] overflow-y-auto shadow-2xl">
-            <div className="sticky top-0 z-10 bg-surface-container-lowest flex items-start justify-between gap-4 p-4 sm:p-6 border-b border-surface-container">
-              <div className="min-w-0">
-                <h3 className="text-lg font-bold text-on-surface">Edit Personal Details</h3>
-                <p className="text-xs text-on-surface-variant mt-1 truncate">{profile.name}</p>
-              </div>
+        <Modal
+          title="Edit Personal Details"
+          subtitle={profile.name}
+          icon={<span className="material-symbols-outlined text-[20px]">edit</span>}
+          onClose={() => setShowPersonalDetailsForm(false)}
+          size="lg"
+          footer={
+            <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end sm:gap-3">
               <button
                 type="button"
                 onClick={() => setShowPersonalDetailsForm(false)}
-                className="p-2 rounded-full hover:bg-surface-container transition-colors cursor-pointer shrink-0"
-                aria-label="Close personal details editor"
+                disabled={savingPersonalDetails}
+                className="w-full rounded-full border border-outline-variant px-5 py-2.5 text-sm font-semibold text-on-surface transition-colors hover:bg-surface-container disabled:opacity-60 sm:w-auto cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[18px]">close</span>
+                Close
+              </button>
+              <button
+                type="submit"
+                form="personal-details-form"
+                disabled={savingPersonalDetails}
+                className="w-full rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-container disabled:opacity-60 sm:w-auto cursor-pointer"
+              >
+                {savingPersonalDetails ? "Saving..." : "Save Changes"}
               </button>
             </div>
-            <div className="p-4 sm:p-6">
-              <PersonalDetailsForm
-                person={personalProfile}
-                avatarUploadUrl={`/api/users/${profile.id}/avatar`}
-                onSubmit={handleSavePersonalDetails}
-                onCancel={() => setShowPersonalDetailsForm(false)}
-                showEmployment
-                canEditDepartment={false}
-                canEditReporting={false}
-                canEditExit={false}
-                readOnlyManagerName={profile.manager?.name || "No manager / top level"}
-                onAvatarUpdated={(url) => {
-                  setProfile((prev) => (prev ? {
-                    ...prev,
-                    avatar: url,
-                    fellow: prev.fellow ? { ...prev.fellow, avatar: url } : prev.fellow,
-                  } : prev));
-                }}
-              />
-            </div>
-          </div>
-        </div>
+          }
+        >
+          <PersonalDetailsForm
+            formId="personal-details-form"
+            renderActions={false}
+            onSubmittingChange={setSavingPersonalDetails}
+            person={personalProfile}
+            avatarUploadUrl={`/api/users/${profile.id}/avatar`}
+            onSubmit={handleSavePersonalDetails}
+            onCancel={() => setShowPersonalDetailsForm(false)}
+            showEmployment
+            canEditDepartment={false}
+            canEditReporting={false}
+            canEditExit={false}
+            readOnlyManagerName={profile.manager?.name || "No manager / top level"}
+            onAvatarUpdated={(url) => {
+              setProfile((prev) => (prev ? {
+                ...prev,
+                avatar: url,
+                fellow: prev.fellow ? { ...prev.fellow, avatar: url } : prev.fellow,
+              } : prev));
+            }}
+          />
+        </Modal>
       )}
 
       {showPasswordForm && (
-        <div className="fixed inset-0 bg-black/50 z-[110] flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="bg-surface-container-lowest rounded-t-2xl sm:rounded-xl w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl">
-            <div className="sticky top-0 z-10 bg-surface-container-lowest flex items-start justify-between gap-4 p-4 sm:p-6 border-b border-surface-container">
-              <div className="min-w-0">
-                <h3 className="text-lg font-bold text-on-surface">Change Password</h3>
-                <p className="text-xs text-on-surface-variant mt-1 truncate">{profile.email}</p>
-              </div>
+        <Modal
+          title="Change Password"
+          subtitle={profile.email}
+          icon={<span className="material-symbols-outlined text-[20px]">lock_reset</span>}
+          onClose={closePasswordForm}
+          size="sm"
+          footer={
+            <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end sm:gap-3">
               <button
                 type="button"
                 onClick={closePasswordForm}
-                className="p-2 rounded-full hover:bg-surface-container transition-colors cursor-pointer shrink-0"
-                aria-label="Close change password dialog"
+                disabled={passwordSaving}
+                className="w-full rounded-full border border-outline-variant px-5 py-2.5 text-sm font-semibold text-on-surface transition-colors hover:bg-surface-container disabled:opacity-60 sm:w-auto cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[18px]">close</span>
+                Cancel
+              </button>
+              <button
+                type="submit"
+                form="change-password-form"
+                disabled={passwordSaving}
+                className="w-full rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-container disabled:opacity-60 sm:w-auto cursor-pointer"
+              >
+                {passwordSaving ? "Saving..." : "Change Password"}
               </button>
             </div>
-            <form onSubmit={handleChangePassword} className="p-4 sm:p-6 space-y-4">
-              <div className="flex flex-col gap-1">
-                <label htmlFor="current-password" className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">
-                  Current Password<span className="text-error ml-0.5">*</span>
-                </label>
-                <div className="relative">
-                  <input
-                    id="current-password"
-                    type={showCurrentPassword ? "text" : "password"}
-                    autoComplete="current-password"
-                    value={passwordForm.currentPassword}
-                    onChange={(e) => setPasswordForm((f) => ({ ...f, currentPassword: e.target.value }))}
-                    className="w-full px-4 py-2 pr-11 border border-outline-variant rounded-lg bg-transparent text-on-surface text-sm focus:outline-none focus:border-primary"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowCurrentPassword((visible) => !visible)}
-                    className="absolute inset-y-0 right-0 flex items-center px-3 text-on-surface-variant hover:text-on-surface cursor-pointer"
-                    aria-label={showCurrentPassword ? "Hide current password" : "Show current password"}
-                  >
-                    <span className="material-symbols-outlined text-[19px]">
-                      {showCurrentPassword ? "visibility_off" : "visibility"}
-                    </span>
-                  </button>
-                </div>
-              </div>
-              <div className="flex flex-col gap-1">
-                <label htmlFor="new-password" className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">
-                  New Password<span className="text-error ml-0.5">*</span>
-                </label>
-                <div className="relative">
-                  <input
-                    id="new-password"
-                    type={showNewPassword ? "text" : "password"}
-                    autoComplete="new-password"
-                    value={passwordForm.newPassword}
-                    onChange={(e) => setPasswordForm((f) => ({ ...f, newPassword: e.target.value }))}
-                    className="w-full px-4 py-2 pr-11 border border-outline-variant rounded-lg bg-transparent text-on-surface text-sm focus:outline-none focus:border-primary"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowNewPassword((visible) => !visible)}
-                    className="absolute inset-y-0 right-0 flex items-center px-3 text-on-surface-variant hover:text-on-surface cursor-pointer"
-                    aria-label={showNewPassword ? "Hide new password" : "Show new password"}
-                  >
-                    <span className="material-symbols-outlined text-[19px]">
-                      {showNewPassword ? "visibility_off" : "visibility"}
-                    </span>
-                  </button>
-                </div>
-                <span className="text-[11px] text-on-surface-variant">At least 8 characters.</span>
-              </div>
-              <div className="flex flex-col gap-1">
-                <label htmlFor="confirm-password" className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">
-                  Confirm Password<span className="text-error ml-0.5">*</span>
-                </label>
-                <div className="relative">
-                  <input
-                    id="confirm-password"
-                    type={showConfirmPassword ? "text" : "password"}
-                    autoComplete="new-password"
-                    value={passwordForm.confirmPassword}
-                    onChange={(e) => setPasswordForm((f) => ({ ...f, confirmPassword: e.target.value }))}
-                    className="w-full px-4 py-2 pr-11 border border-outline-variant rounded-lg bg-transparent text-on-surface text-sm focus:outline-none focus:border-primary"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowConfirmPassword((visible) => !visible)}
-                    className="absolute inset-y-0 right-0 flex items-center px-3 text-on-surface-variant hover:text-on-surface cursor-pointer"
-                    aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
-                  >
-                    <span className="material-symbols-outlined text-[19px]">
-                      {showConfirmPassword ? "visibility_off" : "visibility"}
-                    </span>
-                  </button>
-                </div>
-              </div>
-              {passwordError && (
-                <p className="text-[11px] font-medium text-error rounded-lg border border-error/20 bg-error/5 px-3 py-2">
-                  {passwordError}
-                </p>
-              )}
-              <div className="flex justify-end gap-3 pt-2">
+          }
+        >
+          <form id="change-password-form" onSubmit={handleChangePassword} className="space-y-4">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="current-password" className="text-xs font-semibold uppercase tracking-wide text-on-surface-variant">
+                Current Password<span className="text-error ml-0.5">*</span>
+              </label>
+              <div className="relative">
+                <input
+                  id="current-password"
+                  type={showCurrentPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  value={passwordForm.currentPassword}
+                  onChange={(e) => setPasswordForm((f) => ({ ...f, currentPassword: e.target.value }))}
+                  className="w-full px-4 py-2.5 pr-11 border border-outline-variant rounded-lg bg-transparent text-on-surface text-sm focus:outline-none focus:border-primary"
+                />
                 <button
                   type="button"
-                  onClick={closePasswordForm}
-                  disabled={passwordSaving}
-                  className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer text-sm disabled:opacity-50"
+                  onClick={() => setShowCurrentPassword((visible) => !visible)}
+                  className="absolute inset-y-0 right-0 flex items-center px-3 text-on-surface-variant hover:text-on-surface cursor-pointer"
+                  aria-label={showCurrentPassword ? "Hide current password" : "Show current password"}
                 >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={passwordSaving}
-                  className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:bg-primary-container transition-colors cursor-pointer text-sm disabled:opacity-50"
-                >
-                  {passwordSaving ? "Saving..." : "Change Password"}
+                  <span className="material-symbols-outlined text-[19px]">
+                    {showCurrentPassword ? "visibility_off" : "visibility"}
+                  </span>
                 </button>
               </div>
-            </form>
-          </div>
-        </div>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="new-password" className="text-xs font-semibold uppercase tracking-wide text-on-surface-variant">
+                New Password<span className="text-error ml-0.5">*</span>
+              </label>
+              <div className="relative">
+                <input
+                  id="new-password"
+                  type={showNewPassword ? "text" : "password"}
+                  autoComplete="new-password"
+                  value={passwordForm.newPassword}
+                  onChange={(e) => setPasswordForm((f) => ({ ...f, newPassword: e.target.value }))}
+                  className="w-full px-4 py-2.5 pr-11 border border-outline-variant rounded-lg bg-transparent text-on-surface text-sm focus:outline-none focus:border-primary"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowNewPassword((visible) => !visible)}
+                  className="absolute inset-y-0 right-0 flex items-center px-3 text-on-surface-variant hover:text-on-surface cursor-pointer"
+                  aria-label={showNewPassword ? "Hide new password" : "Show new password"}
+                >
+                  <span className="material-symbols-outlined text-[19px]">
+                    {showNewPassword ? "visibility_off" : "visibility"}
+                  </span>
+                </button>
+              </div>
+              <span className="text-[11px] text-on-surface-variant">At least 8 characters.</span>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="confirm-password" className="text-xs font-semibold uppercase tracking-wide text-on-surface-variant">
+                Confirm Password<span className="text-error ml-0.5">*</span>
+              </label>
+              <div className="relative">
+                <input
+                  id="confirm-password"
+                  type={showConfirmPassword ? "text" : "password"}
+                  autoComplete="new-password"
+                  value={passwordForm.confirmPassword}
+                  onChange={(e) => setPasswordForm((f) => ({ ...f, confirmPassword: e.target.value }))}
+                  className="w-full px-4 py-2.5 pr-11 border border-outline-variant rounded-lg bg-transparent text-on-surface text-sm focus:outline-none focus:border-primary"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword((visible) => !visible)}
+                  className="absolute inset-y-0 right-0 flex items-center px-3 text-on-surface-variant hover:text-on-surface cursor-pointer"
+                  aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+                >
+                  <span className="material-symbols-outlined text-[19px]">
+                    {showConfirmPassword ? "visibility_off" : "visibility"}
+                  </span>
+                </button>
+              </div>
+            </div>
+            {passwordError && (
+              <p className="rounded-lg border border-error/20 bg-error/5 px-3 py-2 text-[11px] font-medium text-error">
+                {passwordError}
+              </p>
+            )}
+          </form>
+        </Modal>
       )}
 
       <ConfirmDeleteModal

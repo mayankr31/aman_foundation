@@ -79,3 +79,40 @@ export async function POST(req, { params }) {
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }
+
+// Removes a comment. Authors may remove their own comments; the task creator
+// and the Executive Director can remove any comment on the task.
+export async function DELETE(req, { params }) {
+  try {
+    const { user, error } = await authenticateUser(req);
+    if (error) return error;
+    if (!(await checkPermission(user, "dashboard", "tasks", "WRITE"))) {
+      return NextResponse.json({ error: "Forbidden: Insufficient permissions for tasks" }, { status: 403 });
+    }
+
+    const { id } = await params;
+    const { task, allowed } = await loadTaskForUser(user, id);
+    if (!task) return NextResponse.json({ error: "Task not found" }, { status: 404 });
+    if (!allowed) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
+    const { searchParams } = new URL(req.url);
+    const commentId = searchParams.get("commentId");
+    if (!commentId) return NextResponse.json({ error: "commentId is required" }, { status: 400 });
+
+    const comment = await prisma.taskComment.findUnique({ where: { id: commentId } });
+    if (!comment || comment.taskId !== id) {
+      return NextResponse.json({ error: "Comment not found" }, { status: 404 });
+    }
+
+    const isAdmin = user.role?.name === "ADMIN" || user.roleName === "ADMIN";
+    if (comment.authorId !== user.id && !isAdmin && task.assignedById !== user.id) {
+      return NextResponse.json({ error: "You can only delete your own comments" }, { status: 403 });
+    }
+
+    await prisma.taskComment.delete({ where: { id: commentId } });
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error("Delete task comment error:", error);
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+  }
+}

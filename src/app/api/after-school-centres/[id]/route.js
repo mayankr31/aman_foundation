@@ -7,17 +7,27 @@ import {
   validateEmail,
   validateMobile,
   validateInteger,
+  validateRequired,
   firstError,
   normalizeEmailForSave,
   normalizeMobileForSave,
 } from "@/lib/validation";
 import { isProgramStaffRole } from "@/lib/roles";
+import { extractMapEmbedUrl, isValidMapEmbedUrl } from "@/lib/mapUrl";
 
 
 const toOptionalInt = (value) => {
   if (value === undefined) return undefined;
   if (value === null || String(value).trim() === "") return null;
   return Number(value);
+};
+
+const trimmed = (value) => (value === undefined || value === null ? "" : String(value).trim());
+
+const validateMapUrl = (value) => {
+  const raw = trimmed(value);
+  if (!raw) return "Google Maps embed URL is required.";
+  return isValidMapEmbedUrl(raw) ? null : "Enter a valid Google Maps embed URL.";
 };
 
 async function resolveCentreId(id) {
@@ -144,11 +154,21 @@ export async function PATCH(req, context) {
 
     const body = await req.json();
 
+    if (!trimmed(body.name)) {
+      return NextResponse.json({ error: "Centre name is required" }, { status: 400 });
+    }
+    if (!trimmed(body.coordinatorName)) {
+      return NextResponse.json({ error: "Coordinator name is required" }, { status: 400 });
+    }
+
     const validationMessage = firstError([
       validateEmail(body.email),
-      validateMobile(body.phone),
-      validateInteger(body.totalStudents, { min: 0, max: 100000 }),
-      validateInteger(body.totalTeachers, { min: 0, max: 100000 }),
+      validateMobile(body.phone, { required: true }),
+      validateRequired(body.address, "Address"),
+      validateRequired(body.location, "Location / City"),
+      validateMapUrl(body.mapUrl),
+      validateInteger(body.totalStudents, { required: true, min: 0, max: 100000 }),
+      validateInteger(body.totalTeachers, { required: true, min: 0, max: 100000 }),
     ]);
     if (validationMessage) {
       return NextResponse.json({ error: validationMessage }, { status: 400 });
@@ -157,14 +177,14 @@ export async function PATCH(req, context) {
     const updatedCentre = await prisma.afterSchoolCentre.update({
       where: { id: centreId },
       data: {
-        name: body.name,
-        coordinatorName: body.coordinatorName,
+        name: trimmed(body.name),
+        coordinatorName: trimmed(body.coordinatorName),
         email: body.email !== undefined ? normalizeEmailForSave(body.email) : undefined,
-        phone: body.phone !== undefined ? normalizeMobileForSave(body.phone) : undefined,
-        address: body.address,
-        location: body.location,
-        status: body.status,
-        mapUrl: body.mapUrl,
+        phone: normalizeMobileForSave(body.phone),
+        address: trimmed(body.address),
+        location: trimmed(body.location),
+        status: "Active",
+        mapUrl: extractMapEmbedUrl(body.mapUrl),
         img: body.img,
         totalStudents: toOptionalInt(body.totalStudents),
         totalTeachers: toOptionalInt(body.totalTeachers)

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import DateInput from "@/components/ui/DateInput";
+import SearchableSelect from "@/components/ui/SearchableSelect";
 import { useToast } from "@/context/ToastContext";
 import {
   SUBJECT_OPTIONS,
@@ -181,20 +182,18 @@ export default function FellowPerformanceForm({
               <label className="block text-xs font-semibold text-on-surface-variant uppercase tracking-wide mb-2">
                 Fellow Name
               </label>
-              <select
-                required
+              <SearchableSelect
                 value={fellowId}
-                onChange={(e) => setFellowId(e.target.value)}
-                className={inputClass}
-              >
-                <option value="">Select fellow...</option>
-                {fellows.map((fellow) => (
-                  <option key={fellow.id} value={fellow.id}>
-                    {fellow.name}
-                    {fellow.email ? ` (${fellow.email})` : ""}
-                  </option>
-                ))}
-              </select>
+                onChange={setFellowId}
+                options={fellows.map((fellow) => ({
+                  value: fellow.id,
+                  label: `${fellow.name}${fellow.email ? ` (${fellow.email})` : ""}`,
+                }))}
+                placeholder="Select fellow..."
+                searchPlaceholder="Search fellows..."
+                emptyText="No fellows found"
+                className="w-full"
+              />
             </div>
             <div>
               <label className="block text-xs font-semibold text-on-surface-variant uppercase tracking-wide mb-2">

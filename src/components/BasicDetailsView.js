@@ -5,71 +5,72 @@ import { formatRoleLabel } from "@/lib/roles";
 
 function Row({ label, value }) {
   return (
-    <div className="flex flex-col gap-1 min-w-0">
-      <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wide">{label}</span>
-      <span className="text-sm text-on-surface break-all">{value || "—"}</span>
+    <div className="flex min-w-0 flex-col gap-0.5">
+      <span className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">{label}</span>
+      <span className="text-sm leading-snug text-on-surface break-words">{value || "—"}</span>
     </div>
   );
 }
 
-function Section({ title, children }) {
+function Section({ title, children, className = "" }) {
   return (
-    <section className="bg-surface-container-lowest rounded-xl p-4 sm:p-6 shadow-ambient border border-outline-variant/10">
-      <h3 className="font-headline font-bold text-lg text-on-surface mb-4">{title}</h3>
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">{children}</div>
+    <section className={`rounded-xl border border-outline-variant/10 bg-surface-container-lowest p-4 shadow-ambient sm:p-5 ${className}`}>
+      <h3 className="mb-3 font-headline text-base font-bold text-on-surface sm:text-lg">{title}</h3>
+      <div className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2 md:grid-cols-4">{children}</div>
     </section>
   );
 }
 
-function ReportingSection({ manager, directReports }) {
+function ReportingSection({ manager, directReports, hideDirectReports = false }) {
   const reports = Array.isArray(directReports) ? directReports : [];
 
   return (
-    <section className="bg-surface-container-lowest rounded-xl p-4 sm:p-6 shadow-ambient border border-outline-variant/10">
-      <h3 className="font-headline font-bold text-lg text-on-surface mb-4">Reporting Lines</h3>
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div className="min-w-0 rounded-lg border border-outline-variant/20 bg-surface-container-low/40 p-4">
-          <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wide">Reports To</p>
+    <section className="rounded-xl border border-outline-variant/10 bg-surface-container-lowest p-4 shadow-ambient sm:p-5">
+      <h3 className="mb-3 font-headline text-base font-bold text-on-surface sm:text-lg">Reporting Lines</h3>
+      <div className={`grid grid-cols-1 gap-3 ${hideDirectReports ? "" : "lg:grid-cols-3"}`}>
+        <div className="min-w-0 rounded-lg border border-outline-variant/20 bg-surface-container-low/40 p-3.5">
+          <p className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Reports To</p>
           {manager ? (
-            <div className="mt-2 min-w-0">
+            <div className="mt-1.5 min-w-0">
               <p className="text-sm font-semibold text-on-surface break-words">{manager.name}</p>
-              <p className="text-xs text-on-surface-variant mt-1 break-words">
+              <p className="mt-0.5 text-xs text-on-surface-variant break-words">
                 {formatRoleLabel(manager.role)}
               </p>
             </div>
           ) : (
-            <p className="text-sm text-on-surface-variant italic mt-2">No manager / top level</p>
+            <p className="mt-1.5 text-sm italic text-on-surface-variant">No manager / top level</p>
           )}
         </div>
 
-        <div className="min-w-0 rounded-lg border border-outline-variant/20 bg-surface-container-low/40 p-4 lg:col-span-2">
+        {!hideDirectReports && (
+        <div className="min-w-0 rounded-lg border border-outline-variant/20 bg-surface-container-low/40 p-3.5 lg:col-span-2">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wide">People Reporting to You</p>
-            <span className="text-xs font-bold bg-primary/10 text-primary px-2.5 py-1 rounded-full shrink-0">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">People Reporting to You</p>
+            <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-bold text-primary">
               {reports.length}
             </span>
           </div>
           {reports.length === 0 ? (
-            <p className="text-sm text-on-surface-variant italic mt-2">No one reports to you</p>
+            <p className="mt-1.5 text-sm italic text-on-surface-variant">No one reports to you</p>
           ) : (
-            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">
+            <ul className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
               {reports.map((report) => (
                 <li
                   key={report.id}
-                  className="flex items-start justify-between gap-2 min-w-0 rounded-lg bg-surface-container-low px-3 py-2"
+                  className="flex min-w-0 items-start justify-between gap-2 rounded-lg bg-surface-container-low px-3 py-2"
                 >
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-on-surface break-words">{report.name}</p>
-                    <p className="text-xs text-on-surface-variant mt-0.5 break-words">
+                    <p className="mt-0.5 text-xs text-on-surface-variant break-words">
                       {formatRoleLabel(report.role)}
                     </p>
                   </div>
                   {report.status && (
                     <span
-                      className={`shrink-0 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide ${
+                      className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide ${
                         report.status === "ACTIVE"
-                          ? "bg-emerald-500/10 text-emerald-600"
-                          : "bg-rose-500/10 text-rose-600"
+                          ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                          : "bg-rose-500/10 text-rose-700 dark:text-rose-300"
                       }`}
                     >
                       {report.status}
@@ -80,6 +81,7 @@ function ReportingSection({ manager, directReports }) {
             </ul>
           )}
         </div>
+        )}
       </div>
     </section>
   );
@@ -93,7 +95,7 @@ export default function BasicDetailsView({ person }) {
   const hasExit = person.dateOfLeaving || person.resignationReason || person.inactiveSince;
 
   return (
-    <div className="space-y-6 font-sans">
+    <div className="space-y-4 font-sans">
       {hasEmployment && (
         <Section title="Employment">
           <Row label="Username" value={person.username} />
@@ -109,13 +111,19 @@ export default function BasicDetailsView({ person }) {
       )}
 
       {(person.manager !== undefined || person.directReports !== undefined) && (
-        <ReportingSection manager={person.manager} directReports={person.directReports} />
+        <ReportingSection
+          manager={person.manager}
+          directReports={person.directReports}
+          hideDirectReports={
+            person.role?.name === "FELLOW" || person.role === "FELLOW"
+          }
+        />
       )}
 
       {hasExit && (
         <Section title="Exit Details">
           <Row label="Date of Leaving" value={formatDate(person.dateOfLeaving)} />
-          <div className="sm:col-span-2 min-w-0">
+          <div className="min-w-0 sm:col-span-2">
             <Row label="Reason for Leaving" value={person.resignationReason} />
           </div>
         </Section>
@@ -141,7 +149,7 @@ export default function BasicDetailsView({ person }) {
         <Row label="Block" value={person.block} />
         <Row label="City / Village" value={person.village} />
         <Row label="Nearby Landmark" value={person.landmark} />
-        <div className="sm:col-span-2 min-w-0">
+        <div className="min-w-0 sm:col-span-2">
           <Row label="Address" value={person.address} />
         </div>
       </Section>

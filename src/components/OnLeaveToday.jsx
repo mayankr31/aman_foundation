@@ -42,7 +42,7 @@ export default function OnLeaveToday({ className = "" }) {
           <p className="text-xs font-bold uppercase tracking-widest text-amber-800 dark:text-amber-300">
             On Leave Today
           </p>
-          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
+          <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
             {state.data.length}
           </span>
         </div>
@@ -58,7 +58,7 @@ export default function OnLeaveToday({ className = "" }) {
                 className="inline-flex items-center gap-1.5 rounded-full bg-white/80 dark:bg-slate-900/50 border border-amber-100 dark:border-amber-900/30 px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:text-slate-200"
                 title={leave.leaveTypes?.join(", ") || "Leave"}
               >
-                <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center text-[9px] font-bold shrink-0">
+                <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center text-[11px] font-bold shrink-0">
                   {(leave.user?.name || "?").charAt(0).toUpperCase()}
                 </span>
                 <span className="truncate max-w-[180px]">{leave.user?.name || "Employee"}</span>

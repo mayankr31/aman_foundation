@@ -337,7 +337,6 @@ export async function PATCH(req, context) {
     if (body.gender !== undefined) fellowData.gender = body.gender;
     if (body.dob !== undefined) fellowData.dob = parseDate(body.dob);
     if (body.avatar !== undefined) fellowData.avatar = body.avatar;
-    if (body.progress !== undefined) fellowData.progress = parseInt(body.progress, 10) || 0;
     if (body.evaluationRating !== undefined) {
       fellowData.evaluationRating = body.evaluationRating === null || body.evaluationRating === ""
         ? null

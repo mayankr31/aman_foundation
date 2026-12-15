@@ -10,6 +10,7 @@ import PMReflectionForm from "@/components/PMReflectionForm";
 import PMReflectionViewer from "@/components/PMReflectionViewer";
 import Pagination from "@/components/ui/Pagination";
 import usePagination from "@/lib/usePagination";
+import Modal from "@/components/ui/Modal";
 import { formatDate } from "@/lib/date";
 import {
   COMPETENCY_CATEGORIES,
@@ -18,6 +19,31 @@ import {
   MATRIX_COLORS,
 } from "@/data/pmReflectionConstants";
 import { isProgramStaffRole } from "@/lib/roles";
+
+function SortHeader({ label, sortKey, sort, onSort, className = "", ...rest }) {
+  const active = sort.key === sortKey;
+  return (
+    <th
+      className={className}
+      aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}
+      {...rest}
+    >
+      <button
+        type="button"
+        onClick={() => onSort(sortKey)}
+        className={`inline-flex items-center gap-1 font-semibold uppercase tracking-[0.05em] transition-colors cursor-pointer hover:text-primary ${
+          active ? "text-primary" : ""
+        }`}
+        title={`Sort by ${label}`}
+      >
+        {label}
+        <span className="material-symbols-outlined text-[14px] leading-none">
+          {active ? (sort.dir === "asc" ? "arrow_upward" : "arrow_downward") : "unfold_more"}
+        </span>
+      </button>
+    </th>
+  );
+}
 
 
 const LEVEL_STYLES = {
@@ -48,6 +74,7 @@ export default function FellowPmReflectionPage() {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
+  const [sort, setSort] = useState({ key: "name", dir: "asc" });
 
   const [formFellowId, setFormFellowId] = useState(null);
   const [editingReflection, setEditingReflection] = useState(null);
@@ -63,11 +90,27 @@ export default function FellowPmReflectionPage() {
 
   const canManage = user?.roleName === "ADMIN" || isProgramStaffRole(user?.roleName);
 
-  const filteredRows = rows.filter((row) => {
-    if (!searchQuery.trim()) return true;
-    return (row.name || "").toLowerCase().includes(searchQuery.trim().toLowerCase());
-  });
+  const filteredRows = rows
+    .filter((row) => {
+      if (!searchQuery.trim()) return true;
+      return (row.name || "").toLowerCase().includes(searchQuery.trim().toLowerCase());
+    })
+    .sort((a, b) => {
+      const direction = sort.dir === "asc" ? 1 : -1;
+      if (sort.key === "date") {
+        return (new Date(a.latestReflection?.date || 0) - new Date(b.latestReflection?.date || 0)) * direction;
+      }
+      return (a.name || "").localeCompare(b.name || "") * direction;
+    });
   const { pageItems: pagedRows, currentPage, setCurrentPage } = usePagination(filteredRows, 10);
+
+  const toggleSort = (key) => {
+    setSort((current) => (
+      current.key === key && current.dir === "asc"
+        ? { key, dir: "desc" }
+        : { key, dir: "asc" }
+    ));
+  };
 
   const colorName = (hex) => {
     if (!hex) return "Gray";
@@ -298,25 +341,25 @@ export default function FellowPmReflectionPage() {
   }
 
   return (
-    <div className="p-4 sm:p-6 md:p-10 pb-24 max-w-7xl mx-auto w-full min-w-0 overflow-x-hidden">
+    <div className="p-4 sm:p-6 md:p-8 pb-24 max-w-7xl mx-auto w-full min-w-0 overflow-x-hidden">
       <Link
         href="/education/fellows"
-        className="flex items-center gap-2 text-slate-500 hover:text-teal-600 transition-colors mb-4 group w-fit"
+        className="flex items-center gap-2 text-slate-500 hover:text-teal-600 transition-colors mb-3 group w-fit"
       >
         <span className="material-symbols-outlined text-sm group-hover:-translate-x-1 transition-transform tracking-normal font-bold">
           arrow_back
         </span>
-        <span className="text-[10px] font-bold uppercase tracking-widest font-sans">
+        <span className="text-[11px] font-bold uppercase tracking-widest font-sans">
           Back to Fellows
         </span>
       </Link>
 
-      <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
+      <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
         <div>
-          <h2 className="page-title text-on-surface mb-3">
+          <h2 className="page-title text-on-surface">
             PM Reflection
           </h2>
-          <p className="text-sm font-medium text-on-surface-variant max-w-3xl leading-relaxed">
+          <p className="text-sm text-on-surface-variant mt-1 max-w-3xl leading-relaxed">
             Latest Leadership Development Journey Conversation reflection for each fellow. Use the
             actions to edit the latest reflection, add a new dated reflection, or review the full
             history.
@@ -330,50 +373,6 @@ export default function FellowPmReflectionPage() {
           <span className="material-symbols-outlined text-[18px]">download</span>
           {exporting ? "Exporting..." : "Export"}
         </button>
-      </div>
-
-      <div className="flex flex-wrap items-end gap-3 mb-6 font-sans">
-        <div className="flex-1 min-w-[220px]">
-          <label className="block text-xs font-semibold text-on-surface-variant uppercase tracking-wide mb-2">
-            Search by Fellow Name
-          </label>
-          <div className="relative">
-            <span className="material-symbols-outlined text-[20px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2">
-              search
-            </span>
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search fellow..."
-              className="w-full pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface text-sm"
-            />
-          </div>
-        </div>
-        {searchQuery && (
-          <button
-            onClick={() => setSearchQuery("")}
-            className="px-4 py-2 rounded-full border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary transition-colors text-xs font-semibold cursor-pointer"
-          >
-            Clear
-          </button>
-        )}
-      </div>
-
-      <div className="flex flex-wrap items-center gap-3 mb-6 font-sans text-xs text-on-surface-variant">
-        <span className="font-semibold uppercase tracking-wide">Rating legend:</span>
-        {Object.entries(LEVEL_ABBR).map(([level, abbr]) => (
-          <span key={level} className="flex items-center gap-1.5">
-            <span
-              className={`inline-flex items-center justify-center w-5 h-5 rounded-full text-[10px] font-bold ${
-                LEVEL_STYLES[level] || ""
-              }`}
-            >
-              {abbr}
-            </span>
-            {level}
-          </span>
-        ))}
       </div>
 
       <div className="md:hidden space-y-3">
@@ -399,7 +398,7 @@ export default function FellowPmReflectionPage() {
                     <div className="grid grid-cols-2 gap-2">
                       {COMPETENCY_CATEGORIES.map((category) => (
                         <div key={category.key} className="min-w-0">
-                          <p className="text-[10px] font-bold uppercase tracking-wide text-on-surface-variant">
+                          <p className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">
                             {category.label}
                           </p>
                           <div className="flex flex-wrap gap-1 mt-1">
@@ -407,7 +406,7 @@ export default function FellowPmReflectionPage() {
                               const key = `${category.prefix}${i + 1}`;
                               const level = reflection?.responses?.[key];
                               return (
-                                <span key={key} className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold ${LEVEL_STYLES[level] || "bg-surface-container text-on-surface-variant"}`}>
+                                <span key={key} className={`rounded-full px-1.5 py-0.5 text-[11px] font-bold ${LEVEL_STYLES[level] || "bg-surface-container text-on-surface-variant"}`}>
                                   {category.prefix}{i + 1} {level ? LEVEL_ABBR[level] : "—"}
                                 </span>
                               );
@@ -417,10 +416,10 @@ export default function FellowPmReflectionPage() {
                       ))}
                     </div>
                     <div>
-                      <p className="text-[10px] font-bold uppercase tracking-wide text-on-surface-variant">Skill / Will</p>
+                      <p className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Skill / Will</p>
                       <div className="grid grid-cols-2 gap-1.5 mt-1">
                         {MATRIX_HEADERS.map((header) => (
-                          <span key={header.key} className="flex items-center gap-1.5 text-[9px] font-semibold text-on-surface-variant" title={header.full}>
+                          <span key={header.key} className="flex items-center gap-1.5 text-[11px] font-semibold text-on-surface-variant" title={header.full}>
                             <span
                               className="w-3 h-3 rounded-full border border-black/10 shrink-0"
                               style={{ backgroundColor: reflection?.matrix?.[header.key] || "#d1d5db" }}
@@ -468,17 +467,65 @@ export default function FellowPmReflectionPage() {
         )}
       </div>
 
-      <div className="w-full min-w-0 bg-surface-container-lowest rounded-xl ambient-shadow overflow-hidden border border-surface-container-highest">
+      <section className="w-full min-w-0 bg-surface-container-lowest rounded-xl ambient-shadow overflow-hidden border border-surface-container-highest">
+        <div className="flex flex-col gap-3 border-b border-surface-container-high p-3 sm:p-4 font-sans">
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="flex-1 min-w-[200px]">
+              <label className="block text-[11px] font-semibold text-on-surface-variant uppercase tracking-wide mb-1">
+                Search by Fellow Name
+              </label>
+              <div className="relative">
+                <span className="material-symbols-outlined text-[20px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2">
+                  search
+                </span>
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search fellow..."
+                  aria-label="Search by fellow name"
+                  className="w-full pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface text-sm"
+                />
+              </div>
+            </div>
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery("")}
+                className="px-4 py-2 rounded-full border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary transition-colors text-xs font-semibold cursor-pointer"
+              >
+                Clear
+              </button>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-[11px] text-on-surface-variant">
+            <span className="font-semibold uppercase tracking-wide">Rating legend:</span>
+            {Object.entries(LEVEL_ABBR).map(([level, abbr]) => (
+              <span key={level} className="flex items-center gap-1.5">
+                <span
+                  className={`inline-flex items-center justify-center w-5 h-5 rounded-full text-[10px] font-bold ${
+                    LEVEL_STYLES[level] || ""
+                  }`}
+                >
+                  {abbr}
+                </span>
+                {level}
+              </span>
+            ))}
+          </div>
+        </div>
+
         <div className="hidden md:block overflow-x-auto">
           <table className="text-left border-collapse font-sans text-sm min-w-max">
             <thead>
               <tr className="bg-surface-container-low border-b border-surface-container-highest text-on-surface-variant text-[0.7rem] uppercase tracking-[0.05em] font-semibold">
-                <th
+                <SortHeader
                   rowSpan={2}
+                  label="Fellow"
+                  sortKey="name"
+                  sort={sort}
+                  onSort={toggleSort}
                   className="px-5 py-3 sticky left-0 z-20 bg-surface-container-low border-r border-surface-container-highest min-w-[180px]"
-                >
-                  Fellow
-                </th>
+                />
                 {COMPETENCY_CATEGORIES.map((category) => (
                   <th
                     key={category.key}
@@ -504,7 +551,7 @@ export default function FellowPmReflectionPage() {
                   Actions
                 </th>
               </tr>
-              <tr className="bg-surface-container-low border-b border-surface-container-highest text-on-surface-variant text-[0.65rem] uppercase tracking-[0.05em] font-semibold">
+              <tr className="bg-surface-container-low border-b border-surface-container-highest text-on-surface-variant text-[0.7rem] uppercase tracking-[0.05em] font-semibold">
                 {COMPETENCY_CATEGORIES.map((category) =>
                   Array.from({ length: CATEGORY_COUNT }, (_, i) => (
                     <th
@@ -608,7 +655,7 @@ export default function FellowPmReflectionPage() {
             {rows.length === 0 ? "No fellows found." : "No fellows match your search."}
           </p>
         )}
-      </div>
+      </section>
 
       {formFellowId && (
         <PMReflectionForm
@@ -628,40 +675,32 @@ export default function FellowPmReflectionPage() {
       )}
 
       {historyFellow && (
-        <div
-          className="fixed inset-0 bg-black/50 z-[100] flex items-start justify-center p-4 pt-12 overflow-y-auto"
-          onClick={closeHistory}
-        >
-          <div
-            className="bg-white dark:bg-slate-900 rounded-xl max-w-3xl w-full p-6 shadow-2xl space-y-5 font-sans max-h-[85vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex justify-between items-center border-b border-outline-variant/20 pb-4">
-              <div>
-                <h3 className="text-lg font-bold text-on-surface">
-                  Reflection History
-                </h3>
-                <p className="text-xs text-on-surface-variant mt-0.5">{historyFellow.name}</p>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => {
-                    openAddForm(historyFellow.id);
-                  }}
-                  className="bg-primary hover:bg-primary-container text-white px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-[16px]">add</span>
-                  Add new
-                </button>
-                <button
-                  onClick={closeHistory}
-                  className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-[20px]">close</span>
-                </button>
-              </div>
+        <Modal
+          title="Reflection History"
+          subtitle={historyFellow.name}
+          icon={<span className="material-symbols-outlined text-[20px]">history</span>}
+          onClose={closeHistory}
+          size="md"
+          footer={
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2">
+              <button
+                onClick={() => {
+                  openAddForm(historyFellow.id);
+                }}
+                className="bg-primary hover:bg-primary-container text-white px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[16px]">add</span>
+                Add new
+              </button>
+              <button
+                onClick={closeHistory}
+                className="px-4 py-2 rounded-full border border-outline-variant text-on-surface text-xs font-bold uppercase tracking-wider hover:bg-surface-container-low transition-colors cursor-pointer"
+              >
+                Close
+              </button>
             </div>
-
+          }
+        >
             {historyLoading ? (
               <div className="py-10 flex justify-center">
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
@@ -677,7 +716,7 @@ export default function FellowPmReflectionPage() {
                   return (
                     <div
                       key={reflection.id}
-                      className="bg-surface-container-lowest rounded-xl p-4 border border-outline-variant/10 flex justify-between items-start gap-4"
+                      className="bg-surface-container-lowest rounded-xl p-3 border border-outline-variant/10 flex justify-between items-start gap-3"
                     >
                       <button
                         onClick={() => setViewingReflection(reflection)}
@@ -732,8 +771,7 @@ export default function FellowPmReflectionPage() {
                 })}
               </div>
             )}
-          </div>
-        </div>
+        </Modal>
       )}
 
       <ConfirmDeleteModal

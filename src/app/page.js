@@ -116,14 +116,14 @@ export default function Dashboard() {
   const sections = role ? getDashboardSections(role, can, dashboardConfig.linkKeys) : [];
 
   return (
-    <div className="p-4 sm:p-6 md:p-10 pb-24 max-w-7xl mx-auto w-full space-y-8">
+    <div className="mx-auto w-full max-w-7xl space-y-5 p-4 pb-24 sm:space-y-6 sm:p-6 md:p-10">
       {/* Page Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div className="flex flex-col justify-between gap-3 md:flex-row md:items-end">
         <div>
           <h1 className="page-title text-on-surface">
             Dashboard
           </h1>
-          <p className="text-on-surface-variant text-sm mt-2">
+          <p className="mt-1.5 text-sm text-on-surface-variant">
             {user?.name ? `Welcome back, ${user.name}` : "Overview of your programs and impact"}
           </p>
         </div>
@@ -151,14 +151,27 @@ export default function Dashboard() {
 
       {/* Quick Links */}
       {sections.length > 0 && (
-        <div className="space-y-6">
-          <h2 className="text-xl font-bold text-on-surface tracking-tight">Quick Links</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <section className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">
+                apps
+              </span>
+              <h2 className="text-base font-bold tracking-tight text-on-surface">Quick Links</h2>
+              <span className="rounded-full bg-surface-container px-2 py-0.5 text-[11px] font-bold text-on-surface-variant">
+                {sections.length} {sections.length === 1 ? "section" : "sections"}
+              </span>
+            </div>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
+              Jump to a module
+            </p>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
             {sections.map((section) => (
               <SectionCard key={section.id} section={section} />
             ))}
           </div>
-        </div>
+        </section>
       )}
 
       <AttendanceModal

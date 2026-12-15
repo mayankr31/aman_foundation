@@ -7,6 +7,16 @@ import { notifyUsers, NOTIFICATION_TYPES } from "@/lib/notifications";
 export const TASK_STATUSES = ["Pending", "In Progress", "Completed", "Blocked", "Cancelled"];
 export const TASK_PRIORITIES = ["Low", "Medium", "High", "Urgent"];
 
+// Single source of truth for the task-title limit. The implementation lives in
+// a client-safe module (no Prisma imports) so the Tasks page and MonthlyPlanner
+// can reuse it; it is re-exported here for server routes.
+export {
+  TASK_TITLE_MAX_CHARS,
+  TASK_TITLE_MAX_WORDS,
+  countTaskTitleWords,
+  validateTaskTitle,
+} from "@/lib/taskTitle";
+
 /**
  * Institution ids a user is connected to. Fellows use their FellowSchool /
  * FellowAfterSchoolCentre / FellowLivelihoodProgram rows; program staff use the

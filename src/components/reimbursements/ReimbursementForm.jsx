@@ -4,7 +4,9 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/context/ToastContext";
+import { useConfirm } from "@/context/ConfirmContext";
 import DateInput from "@/components/ui/DateInput";
+import SearchableSelect from "@/components/ui/SearchableSelect";
 import { REIMBURSEMENT_CATEGORIES, formatINR } from "@/lib/reimbursementCategories";
 
 function todayInput() {
@@ -47,6 +49,7 @@ function itemsFromInitial(initialData) {
 
 export default function ReimbursementForm({ token, user, initialData = null }) {
   const toast = useToast();
+  const confirm = useConfirm();
   const router = useRouter();
   const isEdit = Boolean(initialData?.id);
 
@@ -71,8 +74,22 @@ export default function ReimbursementForm({ token, user, initialData = null }) {
   };
 
   const addItem = () => setItems((previous) => [...previous, makeItem()]);
-  const removeItem = (index) => {
-    setItems((previous) => (previous.length === 1 ? previous : previous.filter((_, itemIndex) => itemIndex !== index)));
+  const removeItem = async (index) => {
+    if (items.length === 1) return;
+    const target = items[index];
+    const hasContent = Boolean(
+      target?.description?.trim() || target?.amount || target?.files?.length || target?.existingReceiptFiles?.length
+    );
+    if (hasContent) {
+      const confirmed = await confirm({
+        title: "Remove Expense Line",
+        message: `Remove expense line ${index + 1}? Any details and receipts on this line will be discarded.`,
+        confirmText: "Remove",
+        variant: "danger",
+      });
+      if (!confirmed) return;
+    }
+    setItems((previous) => previous.filter((_, itemIndex) => itemIndex !== index));
   };
 
   const addFiles = (index, fileList) => {
@@ -91,7 +108,14 @@ export default function ReimbursementForm({ token, user, initialData = null }) {
     )));
   };
 
-  const removeExistingFile = (index, fileIndex) => {
+  const removeExistingFile = async (index, fileIndex) => {
+    const confirmed = await confirm({
+      title: "Remove Receipt",
+      message: "Remove this receipt from the claim? The file will be detached when you save.",
+      confirmText: "Remove",
+      variant: "danger",
+    });
+    if (!confirmed) return;
     setItems((previous) => previous.map((item, itemIndex) => (
       itemIndex === index
         ? { ...item, existingReceiptFiles: item.existingReceiptFiles.filter((_, currentFileIndex) => currentFileIndex !== fileIndex) }
@@ -172,52 +196,52 @@ export default function ReimbursementForm({ token, user, initialData = null }) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6 font-sans">
-      <section className="bg-surface-container-lowest rounded-xl p-6 lg:p-8 shadow-ambient border border-outline-variant/10 space-y-4">
-        <h2 className="text-lg font-bold text-on-surface font-headline flex items-center gap-2">
+    <form onSubmit={handleSubmit} className="space-y-5 font-sans">
+      <section className="bg-surface-container-lowest rounded-xl p-4 sm:p-6 shadow-ambient border border-outline-variant/10 space-y-4">
+        <h2 className="text-base font-bold text-on-surface font-headline flex items-center gap-2">
           <span className="material-symbols-outlined text-primary">description</span>
           Claim Details
         </h2>
 
         <div className="flex flex-col gap-1">
-          <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Claim Title *</label>
+          <label className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Claim Title *</label>
           <input
             type="text"
             required
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             placeholder="e.g. Field visit expenses - October"
-            className="px-4 py-2.5 border rounded-lg bg-transparent border-outline-variant text-on-surface text-sm outline-none focus:border-primary"
+            className="px-4 py-2 border rounded-lg bg-transparent border-outline-variant text-on-surface text-sm outline-none focus:border-primary"
           />
         </div>
 
         <div className="flex flex-col gap-1">
-          <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Purpose / Justification</label>
+          <label className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Purpose / Justification</label>
           <textarea
             rows={2}
             value={purpose}
             onChange={(event) => setPurpose(event.target.value)}
             placeholder="What was this expense for?"
-            className="px-4 py-2.5 border rounded-lg bg-transparent border-outline-variant text-on-surface text-sm outline-none focus:border-primary resize-none"
+            className="px-4 py-2 border rounded-lg bg-transparent border-outline-variant text-on-surface text-sm outline-none focus:border-primary resize-none"
           />
         </div>
 
         <div className="flex flex-col gap-1">
-          <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Additional Notes</label>
+          <label className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Additional Notes</label>
           <textarea
             rows={2}
             value={notes}
             onChange={(event) => setNotes(event.target.value)}
             placeholder="Anything the approver should know..."
-            className="px-4 py-2.5 border rounded-lg bg-transparent border-outline-variant text-on-surface text-sm outline-none focus:border-primary resize-none"
+            className="px-4 py-2 border rounded-lg bg-transparent border-outline-variant text-on-surface text-sm outline-none focus:border-primary resize-none"
           />
         </div>
       </section>
 
-      <section className="bg-surface-container-lowest rounded-xl p-6 lg:p-8 shadow-ambient border border-outline-variant/10 space-y-4">
+      <section className="bg-surface-container-lowest rounded-xl p-4 sm:p-6 shadow-ambient border border-outline-variant/10 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-on-surface font-headline flex items-center gap-2">
+            <h2 className="text-base font-bold text-on-surface font-headline flex items-center gap-2">
               <span className="material-symbols-outlined text-primary">payments</span>
               Expense Lines
             </h2>
@@ -239,7 +263,7 @@ export default function ReimbursementForm({ token, user, initialData = null }) {
           {items.map((item, index) => (
             <div key={item.key} className="rounded-xl border border-surface-container-highest bg-surface-container-low/10 p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                <p className="text-[11px] font-bold uppercase tracking-widest text-on-surface-variant">
                   Expense Line {index + 1}
                 </p>
                 {items.length > 1 && (
@@ -256,7 +280,7 @@ export default function ReimbursementForm({ token, user, initialData = null }) {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 <div className="flex flex-col gap-1 min-w-0">
-                  <label className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Date *</label>
+                  <label className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Date *</label>
                   <DateInput
                     required
                     value={item.expenseDate}
@@ -266,22 +290,18 @@ export default function ReimbursementForm({ token, user, initialData = null }) {
                 </div>
 
                 <div className="flex flex-col gap-1 min-w-0">
-                  <label className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Category *</label>
-                  <select
-                    required
+                  <label className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Category *</label>
+                  <SearchableSelect
                     value={item.category}
-                    onChange={(event) => updateItem(index, { category: event.target.value })}
-                    className="w-full min-w-0 px-3 py-2 border rounded-lg bg-transparent dark:bg-slate-900 border-outline-variant text-on-surface text-sm outline-none focus:border-primary"
-                  >
-                    <option value="">Select category</option>
-                    {REIMBURSEMENT_CATEGORIES.map((category) => (
-                      <option key={category} value={category}>{category}</option>
-                    ))}
-                  </select>
+                    onChange={(value) => updateItem(index, { category: value })}
+                    options={REIMBURSEMENT_CATEGORIES.map((category) => ({ value: category, label: category }))}
+                    placeholder="Select category"
+                    searchPlaceholder="Search categories..."
+                  />
                 </div>
 
                 <div className="flex flex-col gap-1 min-w-0">
-                  <label className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Amount (₹) *</label>
+                  <label className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Amount (₹) *</label>
                   <input
                     type="number"
                     min="0.01"
@@ -295,7 +315,7 @@ export default function ReimbursementForm({ token, user, initialData = null }) {
                 </div>
 
                 <div className="flex flex-col gap-1 min-w-0 sm:col-span-2 lg:col-span-3">
-                  <label className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Description *</label>
+                  <label className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Description *</label>
                   <input
                     type="text"
                     required
@@ -308,7 +328,7 @@ export default function ReimbursementForm({ token, user, initialData = null }) {
               </div>
 
               <div className="flex flex-col gap-2">
-                <label className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Receipts (optional)</label>
+                <label className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Receipts (optional)</label>
                 <input
                   type="file"
                   multiple
@@ -323,7 +343,7 @@ export default function ReimbursementForm({ token, user, initialData = null }) {
                 {(item.existingReceiptFiles.length > 0 || item.files.length > 0) && (
                   <div className="flex flex-wrap gap-2">
                     {item.existingReceiptFiles.map((file, fileIndex) => (
-                      <span key={`existing-${fileIndex}`} className="inline-flex items-center gap-1 rounded-full border border-primary/20 bg-primary-container/10 px-2.5 py-1 text-[10px] font-semibold text-primary">
+                      <span key={`existing-${fileIndex}`} className="inline-flex items-center gap-1 rounded-full border border-primary/20 bg-primary-container/10 px-2.5 py-1 text-[11px] font-semibold text-primary">
                         <span className="material-symbols-outlined text-[12px]">receipt</span>
                         Existing receipt {fileIndex + 1}
                         <button
@@ -337,7 +357,7 @@ export default function ReimbursementForm({ token, user, initialData = null }) {
                       </span>
                     ))}
                     {item.files.map((file, fileIndex) => (
-                      <span key={`new-${file.name}-${fileIndex}`} className="inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface-container-low px-2.5 py-1 text-[10px] font-semibold text-on-surface max-w-full">
+                      <span key={`new-${file.name}-${fileIndex}`} className="inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface-container-low px-2.5 py-1 text-[11px] font-semibold text-on-surface max-w-full">
                         <span className="material-symbols-outlined text-[12px] shrink-0">attach_file</span>
                         <span className="truncate max-w-[160px]">{file.name}</span>
                         <button
@@ -358,8 +378,8 @@ export default function ReimbursementForm({ token, user, initialData = null }) {
         </div>
       </section>
 
-      <section className="bg-surface-container-lowest rounded-xl p-6 lg:p-8 shadow-ambient border border-outline-variant/10 space-y-4">
-        <h2 className="text-lg font-bold text-on-surface font-headline flex items-center gap-2">
+      <section className="bg-surface-container-lowest rounded-xl p-4 sm:p-6 shadow-ambient border border-outline-variant/10 space-y-4">
+        <h2 className="text-base font-bold text-on-surface font-headline flex items-center gap-2">
           <span className="material-symbols-outlined text-primary">account_balance</span>
           Bank Details
         </h2>
@@ -369,7 +389,7 @@ export default function ReimbursementForm({ token, user, initialData = null }) {
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="flex flex-col gap-1">
-            <label className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Bank Name</label>
+            <label className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Bank Name</label>
             <input
               type="text"
               value={bankName}
@@ -378,7 +398,7 @@ export default function ReimbursementForm({ token, user, initialData = null }) {
             />
           </div>
           <div className="flex flex-col gap-1">
-            <label className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Account Number</label>
+            <label className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Account Number</label>
             <input
               type="text"
               value={bankAccountNo}
@@ -387,7 +407,7 @@ export default function ReimbursementForm({ token, user, initialData = null }) {
             />
           </div>
           <div className="flex flex-col gap-1">
-            <label className="text-[9px] font-bold uppercase tracking-wider text-slate-400">IFSC</label>
+            <label className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">IFSC</label>
             <input
               type="text"
               value={bankIfsc}
@@ -398,10 +418,10 @@ export default function ReimbursementForm({ token, user, initialData = null }) {
         </div>
       </section>
 
-      <div className="bg-surface-container-lowest rounded-xl p-6 shadow-ambient border border-outline-variant/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-surface-container-lowest rounded-xl p-4 sm:p-5 shadow-ambient border border-outline-variant/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Total Claim</p>
-          <p className="text-2xl font-bold text-on-surface">{formatINR(totalClaimed)}</p>
+          <p className="text-[11px] font-bold uppercase tracking-widest text-on-surface-variant">Total Claim</p>
+          <p className="text-xl font-bold text-on-surface">{formatINR(totalClaimed)}</p>
         </div>
         <div className="flex gap-3">
           <Link

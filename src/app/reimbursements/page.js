@@ -9,8 +9,18 @@ import { formatDate } from "@/lib/date";
 import { formatINR, REIMBURSEMENT_STATUSES } from "@/lib/reimbursementCategories";
 import ReimbursementStatusBadge from "@/components/reimbursements/ReimbursementStatusBadge";
 import ReimbursementSummary from "@/components/reimbursements/ReimbursementSummary";
+import Modal from "@/components/ui/Modal";
+import Pagination from "@/components/ui/Pagination";
+import usePagination from "@/lib/usePagination";
 
 const FILTERS = ["ALL", ...REIMBURSEMENT_STATUSES];
+
+const SORT_OPTIONS = [
+  { value: "newest", label: "Newest first" },
+  { value: "oldest", label: "Oldest first" },
+  { value: "amount", label: "Highest amount" },
+  { value: "title", label: "Title A–Z" },
+];
 
 function claimYear(claim) {
   const date = new Date(claim?.createdAt || Date.now());
@@ -26,6 +36,7 @@ export default function ReimbursementsPage() {
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [searchQuery, setSearchQuery] = useState("");
+  const [sortBy, setSortBy] = useState("newest");
   const [selected, setSelected] = useState(null);
   const canWrite = can("reimbursements", "WRITE");
 
@@ -88,6 +99,22 @@ export default function ReimbursementsPage() {
     });
   }, [claims, statusFilter, searchQuery]);
 
+  const sortedClaims = useMemo(() => {
+    const list = [...filteredClaims];
+    switch (sortBy) {
+      case "oldest":
+        return list.sort((a, b) => new Date(a.createdAt || 0) - new Date(b.createdAt || 0));
+      case "amount":
+        return list.sort((a, b) => Number(b.totalClaimed || 0) - Number(a.totalClaimed || 0));
+      case "title":
+        return list.sort((a, b) => (a.title || "").localeCompare(b.title || ""));
+      default:
+        return list.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+    }
+  }, [filteredClaims, sortBy]);
+
+  const { pageItems: pagedClaims, currentPage, setCurrentPage } = usePagination(sortedClaims, 10);
+
   const totals = useMemo(() => {
     return claims.reduce(
       (accumulator, claim) => {
@@ -130,12 +157,9 @@ export default function ReimbursementsPage() {
   }
 
   return (
-    <div className="p-4 sm:p-6 md:p-10 pb-24 max-w-7xl mx-auto w-full font-sans">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+    <div className="p-4 sm:p-6 md:p-8 pb-24 max-w-7xl mx-auto w-full font-sans">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant mb-1">
-            Staff Expenses
-          </p>
           <h1 className="page-title text-on-surface">Reimbursements</h1>
           <p className="text-sm text-on-surface-variant mt-1">
             Submit expense claims and track their verification, approval and payment.
@@ -144,7 +168,7 @@ export default function ReimbursementsPage() {
         {canWrite && (
           <Link
             href="/reimbursements/new"
-            className="gradient-primary bg-primary text-on-primary px-4 py-2.5 rounded-full text-sm font-semibold hover:opacity-90 transition-opacity flex items-center gap-2 shadow-glow w-fit"
+            className="gradient-primary bg-primary text-on-primary px-4 py-2 rounded-full text-sm font-semibold hover:opacity-90 transition-opacity flex items-center gap-2 shadow-glow w-fit shrink-0"
           >
             <span className="material-symbols-outlined text-[18px]">add</span>
             New Claim
@@ -152,69 +176,85 @@ export default function ReimbursementsPage() {
         )}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-5">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-amber-700">Pending Claims</p>
-          <p className="text-2xl font-bold text-amber-900 mt-2">{formatINR(totals.pending)}</p>
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 mb-5">
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+          <p className="text-[11px] font-bold uppercase tracking-widest text-amber-700">Pending Claims</p>
+          <p className="text-xl font-bold text-amber-900 mt-1.5">{formatINR(totals.pending)}</p>
           <p className="text-xs text-amber-700 mt-1">{totals.pendingCount} awaiting verification</p>
         </div>
-        <div className="rounded-xl border border-violet-200 bg-violet-50 p-5">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-violet-700">Verified</p>
-          <p className="text-2xl font-bold text-violet-900 mt-2">{formatINR(totals.verified)}</p>
+        <div className="rounded-xl border border-violet-200 bg-violet-50 p-4">
+          <p className="text-[11px] font-bold uppercase tracking-widest text-violet-700">Verified</p>
+          <p className="text-xl font-bold text-violet-900 mt-1.5">{formatINR(totals.verified)}</p>
           <p className="text-xs text-violet-700 mt-1">{totals.verifiedCount} awaiting Executive Director approval</p>
         </div>
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-5">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-700">Approved</p>
-          <p className="text-2xl font-bold text-emerald-900 mt-2">{formatINR(totals.approved)}</p>
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+          <p className="text-[11px] font-bold uppercase tracking-widest text-emerald-700">Approved</p>
+          <p className="text-xl font-bold text-emerald-900 mt-1.5">{formatINR(totals.approved)}</p>
           <p className="text-xs text-emerald-700 mt-1">{totals.approvedCount} awaiting payment</p>
         </div>
-        <div className="rounded-xl border border-blue-200 bg-blue-50 p-5">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-blue-700">Reimbursed</p>
-          <p className="text-2xl font-bold text-blue-900 mt-2">{formatINR(totals.reimbursed)}</p>
+        <div className="rounded-xl border border-blue-200 bg-blue-50 p-4">
+          <p className="text-[11px] font-bold uppercase tracking-widest text-blue-700">Reimbursed</p>
+          <p className="text-xl font-bold text-blue-900 mt-1.5">{formatINR(totals.reimbursed)}</p>
           <p className="text-xs text-blue-700 mt-1">Total paid out to you</p>
         </div>
       </div>
 
-      <div className="bg-surface-container-lowest rounded-xl p-4 shadow-ambient border border-outline-variant/10 mb-6 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
-          {FILTERS.map((status) => {
-            const count = status === "ALL" ? claims.length : claims.filter((claim) => claim.status === status).length;
-            return (
-              <button
-                key={status}
-                type="button"
-                onClick={() => setStatusFilter(status)}
-                className={`px-3 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer ${
-                  statusFilter === status
-                    ? "bg-primary text-on-primary"
-                    : "bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high"
-                }`}
-              >
-                {status === "ALL" ? "All" : status.toLowerCase()} ({count})
-              </button>
-            );
-          })}
-        </div>
-        <div className="relative w-full lg:w-72">
-          <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-slate-400">search</span>
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="Search claims..."
-            className="w-full pl-9 pr-3 py-2 rounded-full border border-outline-variant bg-transparent text-sm text-on-surface outline-none focus:border-primary"
-          />
-        </div>
-      </div>
-
-      <div
-        className="space-y-4"
+      <section
+        className="rounded-xl border border-outline-variant/10 bg-surface-container-lowest shadow-ambient overflow-hidden"
         data-list-page-param="page"
         data-list-detail-prefix="/reimbursements/new/"
       >
+        <div className="flex flex-col gap-3 border-b border-outline-variant/10 px-4 py-3">
+          <div className="flex flex-wrap gap-2">
+            {FILTERS.map((status) => {
+              const count = status === "ALL" ? claims.length : claims.filter((claim) => claim.status === status).length;
+              return (
+                <button
+                  key={status}
+                  type="button"
+                  onClick={() => setStatusFilter(status)}
+                  className={`px-3 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+                    statusFilter === status
+                      ? "bg-primary text-on-primary"
+                      : "bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high"
+                  }`}
+                >
+                  {status === "ALL" ? "All" : status.toLowerCase()} ({count})
+                </button>
+              );
+            })}
+          </div>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="relative w-full sm:max-w-xs">
+              <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-slate-400">search</span>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder="Search claims..."
+                aria-label="Search claims"
+                className="w-full pl-9 pr-3 py-2 rounded-full border border-outline-variant bg-transparent text-sm text-on-surface outline-none focus:border-primary"
+              />
+            </div>
+            <label className="flex items-center gap-2 text-xs font-semibold text-on-surface-variant">
+              Sort
+              <select
+                value={sortBy}
+                onChange={(event) => setSortBy(event.target.value)}
+                className="px-3 py-1.5 pr-8 rounded-lg border border-outline-variant bg-transparent text-xs font-semibold text-on-surface outline-none focus:border-primary cursor-pointer"
+              >
+                {SORT_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>{option.label}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div className="divide-y divide-outline-variant/10">
         {filteredClaims.length === 0 ? (
-          <div className="bg-surface-container-lowest rounded-xl p-12 text-center border border-outline-variant/10">
-            <span className="material-symbols-outlined text-5xl text-slate-300 mb-4 block">receipt_long</span>
+          <div className="p-10 text-center">
+            <span className="material-symbols-outlined text-4xl text-slate-300 mb-3 block">receipt_long</span>
             <p className="text-on-surface-variant font-medium">
               {claims.length === 0 ? "No reimbursement claims yet." : "No claims match this filter."}
             </p>
@@ -225,8 +265,8 @@ export default function ReimbursementsPage() {
             )}
           </div>
         ) : (
-          filteredClaims.map((claim) => (
-            <div key={claim.id} className="bg-surface-container-lowest rounded-xl p-5 shadow-ambient border border-outline-variant/10">
+          pagedClaims.map((claim) => (
+            <div key={claim.id} className="p-4 sm:p-5">
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
@@ -236,12 +276,12 @@ export default function ReimbursementsPage() {
                   {claim.purpose && (
                     <p className="text-sm text-on-surface-variant mt-1 line-clamp-2">{claim.purpose}</p>
                   )}
-                  <p className="text-xs text-on-surface-variant mt-2">
+                  <p className="text-xs text-on-surface-variant mt-1.5">
                     Submitted {formatDate(claim.createdAt)} · {claim.items?.length || 0} expense line{(claim.items?.length || 0) === 1 ? "" : "s"}
                   </p>
                 </div>
                 <div className="text-left sm:text-right shrink-0">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Claimed</p>
+                  <p className="text-[11px] font-bold uppercase tracking-widest text-slate-400">Claimed</p>
                   <p className="text-lg font-bold text-on-surface">{formatINR(claim.totalClaimed)}</p>
                   {claim.status === "REIMBURSED" && (
                     <p className="text-[11px] font-semibold text-emerald-700 mt-1">
@@ -251,7 +291,7 @@ export default function ReimbursementsPage() {
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-end gap-2 mt-4 pt-4 border-t border-surface-container-high">
+              <div className="flex flex-wrap items-center justify-end gap-2 mt-3 pt-3 border-t border-surface-container-high">
                 <button
                   type="button"
                   onClick={() => setSelected(claim)}
@@ -274,25 +314,19 @@ export default function ReimbursementsPage() {
             </div>
           ))
         )}
-      </div>
+        </div>
+        <Pagination currentPage={currentPage} totalItems={sortedClaims.length} itemsPerPage={10} onPageChange={setCurrentPage} />
+      </section>
 
       {selected && (
-        <div className="fixed inset-0 bg-black/60 z-[100] flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-slate-900 rounded-xl max-w-4xl w-full shadow-2xl flex flex-col max-h-[92vh] border border-outline-variant/10">
-            <div className="flex items-center justify-between border-b border-surface-container-high px-6 py-4">
-              <h3 className="text-lg font-bold text-on-surface">Reimbursement Details</h3>
-              <button
-                type="button"
-                onClick={() => setSelected(null)}
-                className="p-1.5 rounded-full hover:bg-surface-container-low transition-colors cursor-pointer"
-              >
-                <span className="material-symbols-outlined">close</span>
-              </button>
-            </div>
-            <div className="overflow-y-auto px-6 py-5">
-              <ReimbursementSummary reimbursement={selected} />
-            </div>
-            <div className="flex justify-end gap-2 border-t border-surface-container-high px-6 py-4">
+        <Modal
+          title="Reimbursement Details"
+          subtitle={selected.title}
+          icon={<span className="material-symbols-outlined text-[20px]">receipt_long</span>}
+          onClose={() => setSelected(null)}
+          size="lg"
+          footer={
+            <div className="flex justify-end gap-2">
               {canWrite && selected.status === "PENDING" && (
                 <Link
                   href={`/reimbursements/new?id=${selected.id}`}
@@ -309,8 +343,10 @@ export default function ReimbursementsPage() {
                 Close
               </button>
             </div>
-          </div>
-        </div>
+          }
+        >
+          <ReimbursementSummary reimbursement={selected} />
+        </Modal>
       )}
     </div>
   );

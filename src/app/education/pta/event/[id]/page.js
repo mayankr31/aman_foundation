@@ -5,24 +5,9 @@ import { useParams } from "next/navigation";
 import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/lib/useAuth";
 import { useToast } from "@/context/ToastContext";
+import Modal from "@/components/ui/Modal";
 import DateInput from "@/components/ui/DateInput";
 import { formatDate } from "@/lib/date";
-
-function Modal({ title, onClose, children }) {
-  return (
-    <div className="fixed inset-0 bg-black/60 z-[200] flex items-center justify-center p-4 backdrop-blur-sm">
-      <div className="bg-surface-container-lowest rounded-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
-        <div className="flex justify-between items-center p-6 border-b border-outline-variant/20 sticky top-0 bg-surface-container-lowest z-10">
-          <h3 className="text-lg font-bold font-headline text-on-surface">{title}</h3>
-          <button onClick={onClose} className="p-1.5 hover:bg-surface-container rounded-full transition-colors cursor-pointer">
-            <span className="material-symbols-outlined text-on-surface-variant">close</span>
-          </button>
-        </div>
-        <div className="p-6">{children}</div>
-      </div>
-    </div>
-  );
-}
 
 export default function PtaEventDetail() {
   const { id } = useParams();
@@ -106,7 +91,7 @@ export default function PtaEventDetail() {
       {/* Back */}
       <Link href="/education/pta" className="flex items-center gap-2 text-slate-500 hover:text-teal-600 transition-colors mb-4 group w-fit">
         <span className="material-symbols-outlined text-sm group-hover:-translate-x-1 transition-transform tracking-normal font-bold">arrow_back</span>
-        <span className="text-[10px] font-bold uppercase tracking-widest font-sans">Back to PTA Hub</span>
+        <span className="text-[11px] font-bold uppercase tracking-widest font-sans">Back to PTA Hub</span>
       </Link>
 
       {/* Hero */}
@@ -230,50 +215,39 @@ export default function PtaEventDetail() {
 
       {/* ─── MODAL: Edit Meeting ──────────────────────────────────────────────────── */}
       {modal === "edit" && (
-        <Modal title="Edit Meeting" onClose={() => setModal(null)}>
-          <form onSubmit={handleEditSave} className="space-y-4">
-            <div className="flex flex-col gap-1">
-              <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">Title</label>
-              <input value={editForm.title} onChange={e => setEditForm(f => ({ ...f, title: e.target.value }))} required
-                className="px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface text-sm focus:outline-none focus:border-primary" />
-            </div>
-            <div className="flex flex-col gap-1">
-              <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">Description / Agenda</label>
-              <textarea value={editForm.description} onChange={e => setEditForm(f => ({ ...f, description: e.target.value }))} rows="4"
-                className="px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface text-sm focus:outline-none focus:border-primary resize-none" />
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">Date</label>
-                <DateInput value={editForm.date} onChange={e => setEditForm(f => ({ ...f, date: e.target.value }))}
-                  className="px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface text-sm focus:outline-none focus:border-primary" />
-              </div>
-              <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">Time</label>
-                <input type="time" value={editForm.time} onChange={e => setEditForm(f => ({ ...f, time: e.target.value }))}
-                  className="px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface text-sm focus:outline-none focus:border-primary" />
-              </div>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">Location</label>
-                <input value={editForm.location} onChange={e => setEditForm(f => ({ ...f, location: e.target.value }))}
-                  placeholder="e.g. Classroom 4A"
-                  className="px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface text-sm focus:outline-none focus:border-primary" />
-              </div>
-              <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">Status</label>
-                <select value={editForm.status} onChange={e => setEditForm(f => ({ ...f, status: e.target.value }))}
-                  className="px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface text-sm focus:outline-none focus:border-primary">
-                  {["Scheduled", "Completed", "Cancelled", "Postponed"].map(s => <option key={s} value={s}>{s}</option>)}
-                </select>
-              </div>
-            </div>
-            <div className="flex justify-end gap-3 pt-4">
-              <button type="button" onClick={() => setModal(null)} className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer text-sm">Cancel</button>
-              <button type="submit" disabled={saving} className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:opacity-90 transition-opacity cursor-pointer text-sm disabled:opacity-50">
+        <Modal
+          title="Edit Meeting"
+          onClose={() => setModal(null)}
+          footer={
+            <div className="flex justify-end gap-3">
+              <button type="button" onClick={() => setModal(null)} className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer text-sm">Close</button>
+              <button type="submit" form="edit-meeting-form" disabled={saving} className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:opacity-90 transition-opacity cursor-pointer text-sm disabled:opacity-50">
                 {saving ? "Saving..." : "Save Changes"}
               </button>
+            </div>
+          }
+        >
+          <form id="edit-meeting-form" onSubmit={handleEditSave} className="space-y-4">
+            <input value={editForm.title} onChange={e => setEditForm(f => ({ ...f, title: e.target.value }))} required aria-label="Title" placeholder="Meeting title"
+              className="w-full px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface text-sm focus:outline-none focus:border-primary" />
+            <textarea value={editForm.description} onChange={e => setEditForm(f => ({ ...f, description: e.target.value }))} rows="4" aria-label="Description or agenda" placeholder="Meeting agenda and description"
+              className="w-full px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface text-sm focus:outline-none focus:border-primary resize-none" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <DateInput value={editForm.date} onChange={e => setEditForm(f => ({ ...f, date: e.target.value }))} aria-label="Date" placeholder="Date"
+                className="px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface text-sm focus:outline-none focus:border-primary" />
+              <input type="time" value={editForm.time} onChange={e => setEditForm(f => ({ ...f, time: e.target.value }))} aria-label="Time"
+                className="px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface text-sm focus:outline-none focus:border-primary" />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <input value={editForm.location} onChange={e => setEditForm(f => ({ ...f, location: e.target.value }))} aria-label="Location" placeholder="Location, e.g. Classroom 4A"
+                className="px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface text-sm focus:outline-none focus:border-primary" />
+              <div className="relative">
+                <select value={editForm.status} onChange={e => setEditForm(f => ({ ...f, status: e.target.value }))} aria-label="Status"
+                  className="w-full px-3 py-2 pr-10 border border-outline-variant rounded-lg bg-surface text-on-surface text-sm focus:outline-none focus:border-primary appearance-none cursor-pointer">
+                  {["Scheduled", "Completed", "Cancelled", "Postponed"].map(s => <option key={s} value={s}>{s}</option>)}
+                </select>
+                <span className="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-[18px] text-on-surface-variant pointer-events-none">expand_more</span>
+              </div>
             </div>
           </form>
         </Modal>

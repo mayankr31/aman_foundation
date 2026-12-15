@@ -21,6 +21,7 @@ import PhotoLightbox from "@/components/PhotoLightbox";
 import FilePreviewLink from "@/components/files/FilePreviewLink";
 import FilePreviewImage from "@/components/files/FilePreviewImage";
 import Avatar from "@/components/ui/Avatar";
+import Modal from "@/components/ui/Modal";
 import BasicDetailsView from "@/components/BasicDetailsView";
 import PersonalDetailsForm from "@/components/PersonalDetailsForm";
 import AssignmentsSection from "@/components/AssignmentsSection";
@@ -242,6 +243,13 @@ function FellowProfileDetailContent() {
   };
 
   const handleDeleteDebriefRecord = async (recordId) => {
+    const confirmed = await confirm({
+      title: "Delete Debrief Record",
+      message: "Delete this observational debrief record? This cannot be undone.",
+      confirmText: "Delete",
+      variant: "danger",
+    });
+    if (!confirmed) return;
     try {
       const res = await fetch(`/api/fellows/${id}/observational-debrief?recordId=${recordId}`, {
         method: "DELETE",
@@ -583,7 +591,7 @@ function FellowProfileDetailContent() {
                     className="bg-primary hover:bg-primary-container text-white px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-2 transition-colors shadow-md cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-[16px]">edit</span>
-                    Edit Personal Details
+                    Edit Profile Info
                   </button>
                 </div>
               )}
@@ -1121,42 +1129,39 @@ function FellowProfileDetailContent() {
       )}
 
       {showPersonalDetailsForm && canEditPersonalDetails && (
-        <div className="fixed inset-0 bg-black/50 z-[110] flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="bg-surface-container-lowest rounded-t-2xl sm:rounded-xl w-full max-w-3xl max-h-[90vh] overflow-y-auto shadow-2xl">
-            <div className="sticky top-0 z-10 bg-surface-container-lowest flex items-start justify-between gap-4 p-4 sm:p-6 border-b border-surface-container">
-              <div className="min-w-0">
-                <h3 className="text-lg font-bold text-on-surface">Edit Personal Details</h3>
-                <p className="text-xs text-on-surface-variant mt-1 truncate">
-                  {fellow.name}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowPersonalDetailsForm(false)}
-                className="p-2 rounded-full hover:bg-surface-container transition-colors cursor-pointer shrink-0"
-                aria-label="Close personal details editor"
-              >
-                <span className="material-symbols-outlined text-[18px]">close</span>
+        <Modal
+          title="Edit Profile Info"
+          subtitle={fellow.name}
+          size="lg"
+          onClose={() => setShowPersonalDetailsForm(false)}
+          footer={
+            <div className="flex justify-end gap-3">
+              <button type="button" onClick={() => setShowPersonalDetailsForm(false)} className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer text-sm">
+                Close
+              </button>
+              <button type="submit" form="fellow-profile-info-form" className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:opacity-90 transition-opacity cursor-pointer text-sm">
+                Save Changes
               </button>
             </div>
-            <div className="p-4 sm:p-6">
-              <PersonalDetailsForm
-                person={personDetails}
-                avatarUploadUrl={fellow.userId ? `/api/users/${fellow.userId}/avatar` : null}
-                onSubmit={handlePersonalDetailsSaved}
-                onCancel={() => setShowPersonalDetailsForm(false)}
-                showEmployment
-                canEditDepartment
-                canEditReporting
-                canEditExit
-                managerOptions={managerOptions}
-                onAvatarUpdated={(url) => {
-                  setFellow((prev) => (prev ? { ...prev, avatar: url } : prev));
-                }}
-              />
-            </div>
-          </div>
-        </div>
+          }
+        >
+          <PersonalDetailsForm
+            formId="fellow-profile-info-form"
+            renderActions={false}
+            person={personDetails}
+            avatarUploadUrl={fellow.userId ? `/api/users/${fellow.userId}/avatar` : null}
+            onSubmit={handlePersonalDetailsSaved}
+            onCancel={() => setShowPersonalDetailsForm(false)}
+            showEmployment
+            canEditDepartment
+            canEditReporting
+            canEditExit
+            managerOptions={managerOptions}
+            onAvatarUpdated={(url) => {
+              setFellow((prev) => (prev ? { ...prev, avatar: url } : prev));
+            }}
+          />
+        </Modal>
       )}
 
       <ConfirmDeleteModal

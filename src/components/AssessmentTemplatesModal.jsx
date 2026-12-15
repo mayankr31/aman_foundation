@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useToast } from "@/context/ToastContext";
+import { useConfirm } from "@/context/ConfirmContext";
 import ConfirmActionModal from "@/components/ConfirmActionModal";
 import { validateInteger } from "@/lib/validation";
 
@@ -51,6 +52,7 @@ export default function AssessmentTemplatesModal({
   includeSel = true,
 }) {
   const toast = useToast();
+  const confirm = useConfirm();
   const [templates, setTemplates] = useState({
     flnCategories: [],
     selQuestions: [],
@@ -127,7 +129,14 @@ export default function AssessmentTemplatesModal({
     setEditor((current) => ({ ...current, options: [...(current.options || []), ""] }));
   }
 
-  function removeOption(index) {
+  async function removeOption(index) {
+    const confirmed = await confirm({
+      title: "Remove Option",
+      message: "Remove this dropdown option?",
+      confirmText: "Remove",
+      variant: "danger",
+    });
+    if (!confirmed) return;
     setEditor((current) => ({
       ...current,
       options: current.options.filter((_, i) => i !== index),

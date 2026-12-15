@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { authenticateUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { syncSolutionPlanNotificationsForBeneficiary } from "@/lib/solutionPlanNotifications";
 
 export async function DELETE(req, { params }) {
   try {
@@ -23,6 +24,7 @@ export async function DELETE(req, { params }) {
     }
 
     await prisma.solutionPlan.delete({ where: { id: planId } });
+    await syncSolutionPlanNotificationsForBeneficiary(beneficiaryId);
     return NextResponse.json({ success: true, message: "Solution plan deleted" });
   } catch (err) {
     console.error("Failed to delete solution plan:", err);

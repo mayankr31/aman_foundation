@@ -1,17 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo, Fragment } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/useAuth";
 import { useToast } from "@/context/ToastContext";
+import { useConfirm } from "@/context/ConfirmContext";
 import { deriveAcademicStatus, getAcademicStatusClass, PERFORMANCE_FILTERS } from "@/lib/academicStatus";
 import { formatDate } from "@/lib/date";
 import { toMobileInput, toPersonNameInput, toAadhaarInput } from "@/lib/validation";
 import { INDIA_STATES, getDistrictsForState, withCurrentOption } from "@/lib/indiaLocations";
 import DateInput from "@/components/ui/DateInput";
 import Avatar from "@/components/ui/Avatar";
-import ConfirmDeleteModal from "@/components/ConfirmDeleteModal";
+import SearchableSelect from "@/components/ui/SearchableSelect";
+import Pagination from "@/components/ui/Pagination";
 import usePagination from "@/lib/usePagination";
 import { currentSession, recentSessions } from "@/data/assessmentOptions";
 import StudentGrowthChart from "@/components/StudentGrowthChart";
@@ -100,8 +102,10 @@ function FormField({ label, name, value, onChange, type = "text", required = fal
 
 export default function AfterSchoolStudentsModule() {
   const router = useRouter();
-  const { token, user, canDeleteRecords, can } = useAuth();
+  const { token, user, can } = useAuth();
   const toast = useToast();
+  const confirm = useConfirm();
+
   const [searchQuery, setSearchQuery] = useState("");
   const [gradeFilter, setGradeFilter] = useState("All Grades");
   const [performanceFilter, setPerformanceFilter] = useState("All Performance");
@@ -111,6 +115,8 @@ export default function AfterSchoolStudentsModule() {
   const sessions = useMemo(() => recentSessions(4), []);
   const [growthTarget, setGrowthTarget] = useState(null);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [expandedStudentId, setExpandedStudentId] = useState(null);
+  const [sort, setSort] = useState({ key: "name", dir: "asc" });
 
   const [students, setStudents] = useState([]);
   const [centres, setCentres] = useState([]);
@@ -121,8 +127,6 @@ export default function AfterSchoolStudentsModule() {
   const [centreFellows, setCentreFellows] = useState([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submitLockRef = useRef(false);
-  const [deleteTarget, setDeleteTarget] = useState(null);
-  const [deleting, setDeleting] = useState(false);
 
   const isFellow = user?.roleName === "FELLOW";
 
@@ -226,28 +230,6 @@ export default function AfterSchoolStudentsModule() {
     }
   };
 
-  const handleDeleteStudent = async () => {
-    if (!deleteTarget || deleting) return;
-    setDeleting(true);
-    try {
-      const res = await fetch(`/api/after-school-students/${deleteTarget.id}`, {
-        method: "DELETE",
-        headers: token ? { Authorization: `Bearer ${token}` } : {}
-      });
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        throw new Error(json.error || "Failed to delete student");
-      }
-      setStudents((prev) => prev.filter((s) => s.id !== deleteTarget.id));
-      setDeleteTarget(null);
-      toast.success("Student deleted successfully");
-    } catch (err) {
-      toast.error(err.message || "Failed to delete student");
-    } finally {
-      setDeleting(false);
-    }
-  };
-
   const formatPhaseForExport = (phase) => {
     if (!phase) return "";
     const score =
@@ -294,8 +276,8 @@ export default function AfterSchoolStudentsModule() {
         "Email": s.email || "",
         "Address": s.address || "",
         "Enrolment Date": formatDate(s.enrolmentDate, ""),
-        "Attendance (%)": s.attendance ?? 0,
-        "Academic Status": deriveAcademicStatus(s.attendance),
+        "Attendance (%)": Number(s.attendance) > 0 ? s.attendance : "No Data",
+        "Academic Status": deriveAcademicStatus(Number(s.attendance) > 0 ? s.attendance : null),
         "Fellow": s.fellow ? s.fellow.name : "",
         "Baseline (RF)": formatPhaseForExport(s.assessmentSummary?.phases?.BASELINE),
         "Midline (RF)": formatPhaseForExport(s.assessmentSummary?.phases?.MIDLINE),
@@ -402,7 +384,7 @@ export default function AfterSchoolStudentsModule() {
 
     const matchesPerformance =
       performanceFilter === "All Performance" ||
-      deriveAcademicStatus(s.attendance) === performanceFilter;
+      deriveAcademicStatus(Number(s.attendance) > 0 ? s.attendance : null) === performanceFilter;
 
     const matchesCentre =
       centreFilter === "All Centres" || (s.centre && s.centre.id === centreFilter);
@@ -420,12 +402,40 @@ export default function AfterSchoolStudentsModule() {
     );
   });
 
+  const sortedStudents = (() => {
+    const factor = sort.dir === "asc" ? 1 : -1;
+    const valueFor = (student) => {
+      switch (sort.key) {
+        case "centre": return ((student.centre && student.centre.name) || "").toLowerCase();
+        case "attendance": {
+          const value = student.attendance;
+          if (value === null || value === undefined || value === "") return -1;
+          const numeric = Number(value);
+          return Number.isFinite(numeric) && numeric > 0 ? numeric : -1;
+        }
+        default: return (student.name || "").toLowerCase();
+      }
+    };
+    return [...filteredStudents].sort((a, b) => {
+      const av = valueFor(a);
+      const bv = valueFor(b);
+      if (typeof av === "number" && typeof bv === "number") {
+        return (av - bv) * factor;
+      }
+      return String(av).localeCompare(String(bv)) * factor;
+    });
+  })();
+
   const {
     pageItems: paginatedStudents,
     currentPage,
     setCurrentPage,
-    totalPages,
-  } = usePagination(filteredStudents, 10, { pageParam: "page" });
+  } = usePagination(sortedStudents, 10, { pageParam: "page" });
+
+  const toggleSort = (key) => {
+    setSort((prev) => (prev.key === key ? { key, dir: prev.dir === "asc" ? "desc" : "asc" } : { key, dir: "asc" }));
+    setCurrentPage(1);
+  };
 
   return (
     <div className="p-4 sm:p-6 md:p-10 pb-24 overflow-x-hidden max-w-7xl mx-auto w-full">
@@ -437,7 +447,7 @@ export default function AfterSchoolStudentsModule() {
         <span className="material-symbols-outlined text-sm group-hover:-translate-x-1 transition-transform tracking-normal font-bold">
           arrow_back
         </span>
-        <span className="text-[10px] font-bold uppercase tracking-widest font-sans">
+        <span className="text-[11px] font-bold uppercase tracking-widest font-sans">
           Back to Education Hub
         </span>
       </Link>
@@ -452,21 +462,9 @@ export default function AfterSchoolStudentsModule() {
           </p>
         </div>
         <div className="flex items-center gap-3 w-full md:w-auto shrink-0 flex-wrap">
-          <div className="relative w-full sm:w-64">
-            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none">
-              search
-            </span>
-            <input
-              className="w-full pl-10 pr-4 py-2 bg-surface-container rounded-full border-none focus:ring-2 focus:ring-primary text-sm placeholder-on-surface-variant/70 transition-shadow"
-              placeholder="Search students..."
-              value={searchQuery}
-              onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
-              type="text"
-            />
-          </div>
           <button
             onClick={handleExport}
-            className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-surface-container hover:bg-surface-container-high transition-colors text-on-surface font-label text-sm uppercase tracking-widest flex-shrink-0 cursor-pointer"
+            className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-surface-container hover:bg-surface-container-high transition-colors text-on-surface font-label text-xs uppercase tracking-widest flex-shrink-0 cursor-pointer"
           >
             <span className="material-symbols-outlined text-[18px]">download</span>
             <span className="whitespace-nowrap">Export</span>
@@ -482,6 +480,14 @@ export default function AfterSchoolStudentsModule() {
           )}
         </div>
       </div>
+
+      <OrgLearningLevelsPanel
+        students={filteredStudents}
+        session={session}
+        sessions={sessions}
+        onSessionChange={(next) => { setSession(next); setCurrentPage(1); }}
+        token={token}
+      />
 
       {/* Filters & Stats Bento */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8 font-sans">
@@ -499,23 +505,32 @@ export default function AfterSchoolStudentsModule() {
           </div>
         </div>
 
-        <div className="md:col-span-3 bg-surface-container-lowest rounded-xl p-4 sm:p-6 shadow-[0_8px_24px_rgba(25,28,29,0.04)]">
-          <div className="flex items-center justify-between gap-3 mb-3">
-            <span className="text-xs uppercase tracking-widest text-on-surface-variant font-label">
-              Filters
-            </span>
+        <div className="md:col-span-3 bg-surface-container-lowest rounded-xl p-4 sm:p-5 shadow-[0_8px_24px_rgba(25,28,29,0.04)]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+            <div className="relative w-full sm:max-w-xs">
+              <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none text-[18px]">
+                search
+              </span>
+              <input
+                className="w-full pl-9 pr-4 py-2 bg-surface-container rounded-full border-none focus:ring-2 focus:ring-primary text-sm placeholder-on-surface-variant/70 transition-shadow"
+                placeholder="Search students..."
+                value={searchQuery}
+                onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
+                type="text"
+              />
+            </div>
             <button
               onClick={clearFilters}
-              className="text-primary text-xs font-semibold hover:underline cursor-pointer"
+              className="text-primary text-xs font-semibold hover:underline cursor-pointer self-start sm:self-auto"
             >
-              Clear
+              Clear filters
             </button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
             <select
               value={gradeFilter}
               onChange={(e) => { setGradeFilter(e.target.value); setCurrentPage(1); }}
-              className="w-full min-w-0 bg-surface-container border-none rounded-full text-sm py-2 pl-4 pr-8 text-on-surface focus:ring-2 focus:ring-primary appearance-none cursor-pointer"
+              className="w-full min-w-0 bg-surface-container border-none rounded-full text-sm py-2 pl-4 pr-8 text-on-surface focus:ring-2 focus:ring-primary cursor-pointer"
             >
               {gradeOptions.map((grade) => (
                 <option key={grade}>{grade}</option>
@@ -524,7 +539,7 @@ export default function AfterSchoolStudentsModule() {
             <select
               value={performanceFilter}
               onChange={(e) => { setPerformanceFilter(e.target.value); setCurrentPage(1); }}
-              className="w-full min-w-0 bg-surface-container border-none rounded-full text-sm py-2 pl-4 pr-8 text-on-surface focus:ring-2 focus:ring-primary appearance-none cursor-pointer"
+              className="w-full min-w-0 bg-surface-container border-none rounded-full text-sm py-2 pl-4 pr-8 text-on-surface focus:ring-2 focus:ring-primary cursor-pointer"
             >
               {PERFORMANCE_FILTERS.map((f) => (
                 <option key={f}>{f}</option>
@@ -533,7 +548,7 @@ export default function AfterSchoolStudentsModule() {
             <select
               value={centreFilter}
               onChange={(e) => { setCentreFilter(e.target.value); setCurrentPage(1); }}
-              className="w-full min-w-0 bg-surface-container border-none rounded-full text-sm py-2 pl-4 pr-8 text-on-surface focus:ring-2 focus:ring-primary appearance-none cursor-pointer"
+              className="w-full min-w-0 bg-surface-container border-none rounded-full text-sm py-2 pl-4 pr-8 text-on-surface focus:ring-2 focus:ring-primary cursor-pointer"
             >
               <option value="All Centres">All Centres</option>
               {centres.map((c) => (
@@ -543,7 +558,7 @@ export default function AfterSchoolStudentsModule() {
             <select
               value={fellowFilter}
               onChange={(e) => { setFellowFilter(e.target.value); setCurrentPage(1); }}
-              className="w-full min-w-0 bg-surface-container border-none rounded-full text-sm py-2 pl-4 pr-8 text-on-surface focus:ring-2 focus:ring-primary appearance-none cursor-pointer"
+              className="w-full min-w-0 bg-surface-container border-none rounded-full text-sm py-2 pl-4 pr-8 text-on-surface focus:ring-2 focus:ring-primary cursor-pointer"
             >
               <option value="All Fellows">All Fellows</option>
               {fellowOptions.map((fellow) => (
@@ -557,14 +572,6 @@ export default function AfterSchoolStudentsModule() {
         </div>
       </div>
 
-      <OrgLearningLevelsPanel
-        students={filteredStudents}
-        session={session}
-        sessions={sessions}
-        onSessionChange={(next) => { setSession(next); setCurrentPage(1); }}
-        token={token}
-      />
-
       {/* Student Data Container */}
       <div
         className="bg-surface-container-lowest rounded-xl overflow-hidden pt-4 pb-2 shadow-[0_8px_24px_rgba(25,28,29,0.04)]"
@@ -572,115 +579,152 @@ export default function AfterSchoolStudentsModule() {
         data-list-detail-prefix="/education/after-school-students/"
       >
         <div className="w-full overflow-x-auto">
-          <table className="mobile-card-table w-full text-left border-collapse min-w-[1180px] table-fixed font-sans">
+          <table className="mobile-card-table w-full text-left border-collapse min-w-[760px] font-sans">
             <thead>
-              <tr className="text-xs uppercase tracking-widest text-on-surface-variant font-label border-b border-surface-container">
-                <th className="w-[20%] px-6 py-4 font-semibold">Student Info</th>
-                <th className="w-[18%] px-6 py-4 font-semibold">Centre Linkage</th>
-                <th className="w-[16%] px-6 py-4 font-semibold">Academic Progress</th>
-                <th className="w-[32%] px-6 py-4 font-semibold">Learning Progress (Subjects · B / M / E)</th>
-                <th className="w-[15%] px-6 py-4 font-semibold text-right">Actions</th>
+              <tr className="text-[11px] uppercase tracking-wider text-on-surface-variant font-label border-b border-surface-container bg-surface-container-low/50">
+                {[
+                  { key: "name", label: "Student Info" },
+                  { key: "centre", label: "Centre Linkage" },
+                  { key: "attendance", label: "Attendance" },
+                ].map(({ key, label }) => {
+                  const active = sort.key === key;
+                  return (
+                    <th key={key} scope="col" className="px-4 py-3 font-semibold" aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}>
+                      <button type="button" onClick={() => toggleSort(key)} className={`inline-flex items-center gap-1 uppercase tracking-wider transition-colors cursor-pointer hover:text-primary ${active ? "text-primary" : ""}`}>
+                        <span>{label}</span>
+                        <span className="material-symbols-outlined text-[14px]">
+                          {active ? (sort.dir === "asc" ? "arrow_upward" : "arrow_downward") : "unfold_more"}
+                        </span>
+                      </button>
+                    </th>
+                  );
+                })}
+                <th scope="col" className="w-12 px-2 py-3 font-semibold text-center">Progress</th>
+                <th scope="col" className="px-4 py-3 pr-4 font-semibold text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="text-sm">
               {paginatedStudents.map((s, index) => {
                 const initials = getInitials(s.name);
                 const bgClass = getBgClass(s.name);
-                const { color: attendanceColor, bar: barColor, glow: hasGlow } = getAttendanceColors(s.attendance);
-                const academicStatus = deriveAcademicStatus(s.attendance);
+                const parsedAttendance = s.attendance === null || s.attendance === undefined || s.attendance === "" ? NaN : Number(s.attendance);
+                const hasAttendance = Number.isFinite(parsedAttendance) && parsedAttendance > 0;
+                const attendanceValue = hasAttendance ? parsedAttendance : null;
+                const { color: attendanceColor, bar: barColor, glow: hasGlow } = getAttendanceColors(attendanceValue ?? 0);
+                const academicStatus = deriveAcademicStatus(hasAttendance ? attendanceValue : null);
                 const statusClass = getAcademicStatusClass(academicStatus);
-                
+                const isExpanded = expandedStudentId === s.id;
+
                 const profileHref = `/education/after-school-students/${s.id}`;
                 return (
-                  <tr
-                    key={s.id}
-                    data-list-item-key={s.id}
-                    onClick={() => router.push(profileHref)}
-                    className={`group hover:bg-surface-container-low/50 transition-colors cursor-pointer ${
-                      index > 0 ? "border-t border-surface-container-low" : ""
-                    }`}
-                  >
-                    <td data-label="" className="px-6 py-5">
-                      <div className="flex items-center gap-4">
-                        <div
-                          className={`w-10 h-10 rounded-full overflow-hidden flex items-center justify-center font-bold text-lg shrink-0 ${bgClass}`}
-                        >
-                          <Avatar src={s.photoUrl} name={s.name} fallback={initials} />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="font-bold text-on-surface break-words">{s.name}</div>
-                          <div className="text-xs text-on-surface-variant mt-0.5 break-words">ID: {s.studentId}</div>
-                        </div>
-                      </div>
-                    </td>
-                    <td data-label="Centre Linkage" className="px-6 py-5">
-                      <div className="font-medium text-on-surface break-words">{s.centre ? s.centre.name : "Unassigned"}</div>
-                      <div className="text-xs text-on-surface-variant mt-0.5 break-words">
-                        {s.grade || s.gradeGroup || "—"} • {s.district || s.centre?.location || "Community Learning Centre"}
-                      </div>
-                      <div className="text-[10px] text-on-surface-variant mt-0.5 break-words">
-                        Fellow: {s.fellow?.name || "Unassigned"}
-                      </div>
-                    </td>
-                    <td data-label="Academic Progress" className="px-6 py-5">
-                      <div className="flex flex-col gap-1.5 w-full max-w-[8rem]">
-                        <div className="flex justify-between text-xs font-medium">
-                          <span className="text-on-surface">Attendance</span>
-                          <span className={attendanceColor}>{s.attendance}%</span>
-                        </div>
-                        <div className="w-full bg-surface-container-highest h-1.5 rounded-full overflow-hidden">
+                  <Fragment key={s.id}>
+                    <tr
+                      data-list-item-key={s.id}
+                      onClick={() => router.push(profileHref)}
+                      className={`group hover:bg-surface-container-low/50 transition-colors cursor-pointer ${
+                        index > 0 ? "border-t border-surface-container-low" : ""
+                      }`}
+                    >
+                      <td data-label="" className="px-4 py-3">
+                        <div className="flex items-center gap-3">
                           <div
-                            className={`h-full rounded-full relative ${barColor}`}
-                            style={{ width: `${s.attendance}%` }}
+                            className={`w-9 h-9 rounded-full overflow-hidden flex items-center justify-center font-bold text-base shrink-0 ${bgClass}`}
                           >
-                            {hasGlow && (
-                              <div className="absolute right-0 top-0 bottom-0 w-2 bg-white/30 rounded-full blur-[1px]"></div>
-                            )}
+                            <Avatar src={s.photoUrl} name={s.name} fallback={initials} />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="font-bold text-on-surface break-words">{s.name}</div>
+                            <div className="text-[11px] text-on-surface-variant mt-0.5 break-words">ID: {s.studentId}</div>
                           </div>
                         </div>
-                        <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider w-max mt-1 ${statusClass}`}
-                        >
-                          {academicStatus}
-                        </span>
-                      </div>
-                    </td>
-                    <td data-label="Learning Progress" className="px-6 py-5">
-                      <StudentLearningProgressCell
-                        summary={s.assessmentSummary}
-                        onView={(summary) => setGrowthTarget({ summary, student: s })}
-                      />
-                    </td>
-                    <td data-label="Actions" className="px-6 py-5 text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        <Link
-                          href={profileHref}
-                          onClick={(e) => e.stopPropagation()}
-                          className="text-primary hover:bg-primary/5 px-3 py-1.5 rounded-full text-xs font-bold transition-all inline-block hover:underline"
-                        >
-                          View Profile
-                        </Link>
-                        {canDeleteRecords && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setDeleteTarget(s);
-                            }}
-                            className="p-1.5 rounded-full text-on-surface-variant hover:text-error hover:bg-error-container transition-colors cursor-pointer"
-                            title="Delete student"
-                          >
-                            <span className="material-symbols-outlined text-[18px]">delete</span>
-                          </button>
+                      </td>
+                      <td data-label="Centre Linkage" className="px-4 py-3">
+                        <div className="font-medium text-on-surface break-words">{s.centre ? s.centre.name : "Unassigned"}</div>
+                        <div className="text-[11px] text-on-surface-variant mt-0.5 break-words">
+                          {s.grade || s.gradeGroup || "—"} • {s.district || s.centre?.location || "Community Learning Centre"}
+                        </div>
+                        <div className="text-[11px] text-on-surface-variant mt-0.5 break-words">
+                          Fellow: {s.fellow?.name || "Unassigned"}
+                        </div>
+                      </td>
+                      <td data-label="Attendance" className="px-4 py-3">
+                        {hasAttendance ? (
+                          <div className="flex flex-col gap-1.5 w-full max-w-[8rem]">
+                            <div className="flex justify-between text-xs font-medium">
+                              <span className="text-on-surface">Attendance</span>
+                              <span className={attendanceColor}>
+                                {attendanceValue}%
+                              </span>
+                            </div>
+                            <div className="w-full bg-surface-container-highest h-1.5 rounded-full overflow-hidden">
+                              <div
+                                className={`h-full rounded-full relative ${barColor}`}
+                                style={{ width: `${Math.min(100, Math.max(0, attendanceValue))}%` }}
+                              >
+                                {hasGlow && (
+                                  <div className="absolute right-0 top-0 bottom-0 w-2 bg-white/30 rounded-full blur-[1px]"></div>
+                                )}
+                              </div>
+                            </div>
+                            <span
+                              className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider w-max mt-1 ${statusClass}`}
+                            >
+                              {academicStatus}
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
+                            NO DATA
+                          </span>
                         )}
-                      </div>
-                    </td>
-                  </tr>
+                      </td>
+                      <td className="px-2 py-3 text-center">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setExpandedStudentId(isExpanded ? null : s.id);
+                          }}
+                          aria-expanded={isExpanded}
+                          aria-label={isExpanded ? `Hide learning progress for ${s.name}` : `Show learning progress for ${s.name}`}
+                          className="p-1.5 rounded-full text-on-surface-variant hover:text-primary hover:bg-primary/5 transition-colors cursor-pointer"
+                        >
+                          <span className={`material-symbols-outlined text-[20px] transition-transform ${isExpanded ? "rotate-180" : ""}`}>
+                            expand_more
+                          </span>
+                        </button>
+                      </td>
+                      <td data-label="Actions" className="px-4 py-3 pr-4 text-right">
+                        <div className="flex items-center justify-end gap-1">
+                          <Link
+                            href={profileHref}
+                            onClick={(e) => e.stopPropagation()}
+                            className="text-primary hover:bg-primary/5 px-2 py-1 rounded-full text-[11px] font-bold transition-colors inline-block hover:underline whitespace-nowrap"
+                          >
+                            View Profile
+                          </Link>
+                        </div>
+                      </td>
+                    </tr>
+                    {isExpanded && (
+                      <tr className="bg-surface-container-low/40 border-t border-surface-container-low">
+                        <td colSpan="5" className="px-4 sm:px-6 py-4">
+                          <p className="text-[11px] font-bold uppercase tracking-widest text-on-surface-variant mb-2">
+                            Learning Progress · {s.name}
+                          </p>
+                          <StudentLearningProgressCell
+                            summary={s.assessmentSummary}
+                            onView={(summary) => setGrowthTarget({ summary, student: s })}
+                          />
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
                 );
               })}
               {filteredStudents.length === 0 && (
                 <tr>
-                  <td colSpan="5" className="text-center py-12 text-slate-400 text-xs font-sans">
+                  <td colSpan="5" className="text-center py-10 text-on-surface-variant text-xs font-sans">
                     No student records match the selected filters.
                   </td>
                 </tr>
@@ -689,69 +733,12 @@ export default function AfterSchoolStudentsModule() {
           </table>
         </div>
 
-        {/* Pagination */}
-        {totalPages > 1 && (
-          <div className="px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-surface-container-low mt-2 font-sans">
-            <span className="text-xs text-on-surface-variant text-center sm:text-left">
-              Showing {(currentPage - 1) * 10 + 1} to{" "}
-              {Math.min(currentPage * 10, filteredStudents.length)} of{" "}
-              {filteredStudents.length} entries
-            </span>
-            <div className="flex flex-wrap gap-2 items-center justify-center">
-              <button
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                disabled={currentPage === 1}
-                className="px-3 py-1.5 rounded border border-outline-variant text-sm font-semibold text-on-surface hover:bg-surface-container-low transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-              >
-                Prev
-              </button>
-              
-              <div className="hidden sm:flex items-center gap-1 mx-2">
-                {(() => {
-                  const pages = [];
-                  if (totalPages <= 5) {
-                    for (let i = 1; i <= totalPages; i++) pages.push(i);
-                  } else {
-                    if (currentPage <= 3) {
-                      pages.push(1, 2, 3, '...', totalPages);
-                    } else if (currentPage >= totalPages - 2) {
-                      pages.push(1, '...', totalPages - 2, totalPages - 1, totalPages);
-                    } else {
-                      pages.push(1, '...', currentPage, '...', totalPages);
-                    }
-                  }
-                  return pages.map((page, index) => (
-                    <button
-                      key={index}
-                      onClick={() => typeof page === 'number' && setCurrentPage(page)}
-                      disabled={page === '...'}
-                      className={`w-8 h-8 flex items-center justify-center rounded-lg text-sm font-semibold transition-colors ${
-                        page === currentPage
-                          ? 'bg-primary text-white shadow-sm'
-                          : page === '...'
-                          ? 'text-on-surface-variant cursor-default'
-                          : 'text-on-surface hover:bg-surface-container-high cursor-pointer'
-                      }`}
-                    >
-                      {page}
-                    </button>
-                  ));
-                })()}
-              </div>
-              <span className="sm:hidden text-xs font-semibold text-on-surface-variant px-1">
-                Page {currentPage} of {totalPages}
-              </span>
-
-              <button
-                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                disabled={currentPage === totalPages}
-                className="px-3 py-1.5 rounded border border-outline-variant text-sm font-semibold text-on-surface hover:bg-surface-container-low transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-              >
-                Next
-              </button>
-            </div>
-          </div>
-        )}
+        <Pagination
+          currentPage={currentPage}
+          totalItems={sortedStudents.length}
+          itemsPerPage={10}
+          onPageChange={setCurrentPage}
+        />
       </div>
       
       {/* Add Student Modal */}
@@ -787,40 +774,60 @@ export default function AfterSchoolStudentsModule() {
                     />
                   </label>
                   {newStudentPhoto && (
-                    <button type="button" onClick={() => setNewStudentPhoto(null)} className="text-sm text-error font-semibold hover:underline cursor-pointer">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const confirmed = await confirm({
+                          title: "Remove Photo",
+                          message: "Remove the selected student photo?",
+                          confirmText: "Remove",
+                          variant: "danger",
+                        });
+                        if (confirmed) setNewStudentPhoto(null);
+                      }}
+                      className="text-sm text-error font-semibold hover:underline cursor-pointer"
+                    >
                       Remove
                     </button>
                   )}
                 </div>
                 <FormField label="Full Name" name="name" value={newStudentForm.name} onChange={handleNewStudentChange} required placeholder="e.g. Aarav Kumar" transform={toPersonNameInput} maxLength={60} />
                 <div className="md:col-span-2">
-                  <FormField
-                    label="Centre"
-                    name="centreId"
-                    value={newStudentForm.centreId}
-                    onChange={(name, value) => handleCentreChange(value, name)}
-                    required
-                    options={[{ value: "", label: "Select community learning centre..." }, ...centres.map((c) => ({ value: c.id, label: c.name }))]}
-                  />
+                  <div className="flex flex-col gap-1">
+                    <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">
+                      Centre<span className="text-error ml-0.5">*</span>
+                    </label>
+                    <SearchableSelect
+                      value={newStudentForm.centreId}
+                      onChange={(value) => handleCentreChange(value, "centreId")}
+                      options={centres.map((c) => ({ value: c.id, label: c.name }))}
+                      placeholder="Select community learning centre..."
+                      searchPlaceholder="Search centres..."
+                      emptyText="No centres found"
+                    />
+                  </div>
                 </div>
                 {!isFellow && (
                   <div className="md:col-span-2">
-                    <FormField
-                      label="Assign under Fellow (Optional)"
-                      name="fellowId"
-                      value={newStudentForm.fellowId}
-                      onChange={handleNewStudentChange}
-                      disabled={!newStudentForm.centreId}
-                      options={[
-                        { value: "", label: newStudentForm.centreId ? "Select fellow..." : "Select a centre first" },
-                        ...centreFellows.map((f) => ({ value: f.id, label: f.name })),
-                      ]}
-                    />
+                    <div className="flex flex-col gap-1">
+                      <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">
+                        Assign under Fellow (Optional)
+                      </label>
+                      <SearchableSelect
+                        value={newStudentForm.fellowId}
+                        onChange={(value) => handleNewStudentChange("fellowId", value)}
+                        options={centreFellows.map((f) => ({ value: f.id, label: f.name }))}
+                        placeholder={newStudentForm.centreId ? "Select fellow..." : "Select a centre first"}
+                        searchPlaceholder="Search fellows..."
+                        emptyText="No fellows found"
+                        disabled={!newStudentForm.centreId}
+                      />
+                    </div>
                   </div>
                 )}
                 <FormField label="Date of Birth" name="dob" type="date" value={newStudentForm.dob} onChange={handleNewStudentChange} required max={new Date().toISOString().slice(0, 10)} />
                 <FormField label="Gender" name="gender" value={newStudentForm.gender} onChange={handleNewStudentChange} required options={["", "Male", "Female", "Other"]} />
-                <FormField label="Grade" name="grade" value={newStudentForm.grade} onChange={handleNewStudentChange} required placeholder="e.g. Grade 6" />
+                <FormField label="Grade" name="grade" value={newStudentForm.grade} onChange={handleNewStudentChange} required options={Array.from({ length: 12 }, (_, i) => `Grade ${i + 1}`)} />
                 <FormField label="Grade Group" name="gradeGroup" value={newStudentForm.gradeGroup} onChange={handleNewStudentChange} required options={[{ value: "", label: "Not applicable" }, "Primary", "Middle", "Secondary", "Senior Secondary"]} />
                 <FormField
                   label="State"
@@ -908,13 +915,6 @@ export default function AfterSchoolStudentsModule() {
         </div>
       )}
 
-      <ConfirmDeleteModal
-        isOpen={Boolean(deleteTarget)}
-        onClose={() => setDeleteTarget(null)}
-        onConfirm={handleDeleteStudent}
-        title="Delete Student"
-        message={`Are you sure you want to permanently delete ${deleteTarget?.name || "this student"} and all of their records? This cannot be undone.`}
-      />
     </div>
   );
 }

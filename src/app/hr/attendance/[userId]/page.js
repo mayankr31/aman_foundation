@@ -1,5 +1,6 @@
 // src/app/hr/attendance/[userId]/page.js
 "use client";
+/* eslint-disable react-hooks/set-state-in-effect */
 
 import Link from "next/link";
 import { useState, useEffect, useMemo, use } from "react";
@@ -32,6 +33,27 @@ function formatDateOnly(value) {
   return formatDate(parsed ? parsed.toISOString().slice(0, 10) : value);
 }
 
+const RANGE_MAX_DAYS = 366;
+
+function toLocalDateKey(date) {
+  const yyyy = date.getFullYear();
+  const mm = String(date.getMonth() + 1).padStart(2, "0");
+  const dd = String(date.getDate()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+function enumerateDays(start, end) {
+  if (!start || !end) return [];
+  const days = [];
+  const cursor = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+  const limit = new Date(end.getFullYear(), end.getMonth(), end.getDate());
+  while (cursor <= limit && days.length < RANGE_MAX_DAYS) {
+    days.push(new Date(cursor));
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  return days;
+}
+
 // Status colors
 const statusColors = {
   logged: 'bg-emerald-100',
@@ -57,12 +79,6 @@ export default function UserAttendanceDetails({ params }) {
   const [selectedDate, setSelectedDate] = useState(null);
   const [selectedLeave, setSelectedLeave] = useState(null);
 
-  useEffect(() => {
-    if (token && userId) {
-      fetchUserLogs();
-    }
-  }, [token, userId]);
-
   const fetchUserLogs = async () => {
     setIsLoading(true);
     try {
@@ -82,6 +98,13 @@ export default function UserAttendanceDetails({ params }) {
       setIsLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (token && userId) {
+      fetchUserLogs();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token, userId]);
 
   // Process data for the selected month
   const processedData = useMemo(() => {
@@ -139,30 +162,26 @@ export default function UserAttendanceDetails({ params }) {
     return map;
   }, [holidayData]);
 
-  // Analytics for current month
+  // Analytics for the selected month
   const analytics = useMemo(() => {
     const year = currentDate.getFullYear();
     const month = currentDate.getMonth();
-    const daysInMonth = new Date(year, month + 1, 0).getDate();
-    
+    const todayKey = toLocalDateKey(new Date());
+    const start = new Date(year, month, 1);
+    const end = new Date(year, month + 1, 0);
+    const days = enumerateDays(start, end);
+
     let loggedDays = 0, absentDays = 0, leaveDays = 0, holidayDays = 0, weeklyOffDays = 0;
     let totalInMins = 0, inCount = 0;
     let totalOutMins = 0, outCount = 0;
     let tasksCompleted = 0, tasksTotal = 0;
     let extraSeconds = 0;
 
-    const now = new Date();
-    const isCurrentMonthAndYear = year === now.getFullYear() && month === now.getMonth();
-    const calculationLimitDay = isCurrentMonthAndYear ? now.getDate() : daysInMonth;
+    for (const dateObj of days) {
+      const dateKey1 = toLocalDateKey(dateObj);
+      const dateKey2 = `${dateObj.getMonth() + 1}/${dateObj.getDate()}/${dateObj.getFullYear()}`;
+      const dateKey3 = dateObj.toLocaleDateString('en-US');
 
-    for (let day = 1; day <= daysInMonth; day++) {
-      const yyyy = year;
-      const mm = String(month + 1).padStart(2, '0');
-      const dd = String(day).padStart(2, '0');
-      const dateKey1 = `${yyyy}-${mm}-${dd}`; // standard YYYY-MM-DD
-      const dateKey2 = `${month+1}/${day}/${year}`; // fallback
-      const dateKey3 = new Date(year, month, day).toLocaleDateString('en-US'); // fallback 2
-      
       const dayData = processedData[dateKey1] || processedData[dateKey2] || processedData[dateKey3] || null;
       if (dayData) {
         if (dayData.status === 'logged') loggedDays++;
@@ -191,11 +210,10 @@ export default function UserAttendanceDetails({ params }) {
 
         const inMins = parseTime(dayData.intimelog);
         if (inMins !== null) { totalInMins += inMins; inCount++; }
-        
+
         const outMins = parseTime(dayData.outtimelog);
         if (outMins !== null) { totalOutMins += outMins; outCount++; }
       } else {
-        const dateObj = new Date(year, month, day);
         const isWeekend = dateObj.getDay() === 0;
         const holiday = holidayByDate[dateKey1];
         const leave = leaveByDate[dateKey1];
@@ -205,7 +223,7 @@ export default function UserAttendanceDetails({ params }) {
           weeklyOffDays++;
         } else if (leave) {
           leaveDays++;
-        } else if (day <= calculationLimitDay) {
+        } else if (dateKey1 <= todayKey) {
           // Past weekdays (and today) with no log are treated as absent.
           absentDays++;
         }
@@ -223,11 +241,11 @@ export default function UserAttendanceDetails({ params }) {
       return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')} ${mod}`;
     };
 
-    const denominator = daysInMonth - holidayDays - weeklyOffDays - leaveDays;
+    const denominator = days.length - holidayDays - weeklyOffDays - leaveDays;
     const attendancePercentage = denominator > 0 ? Math.round((loggedDays / denominator) * 100) : 0;
 
     return {
-      totalDays: daysInMonth,
+      totalDays: days.length,
       loggedDays,
       absentDays,
       leaveDays,
@@ -244,30 +262,29 @@ export default function UserAttendanceDetails({ params }) {
   }, [processedData, currentDate, leaveByDate, holidayByDate]);
 
   // Exports
-  const exportCSV = () => {
+  const getExportDays = () => {
     const year = currentDate.getFullYear();
     const month = currentDate.getMonth();
-    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    return enumerateDays(new Date(year, month, 1), new Date(year, month + 1, 0));
+  };
+
+  const getExportLabel = () => {
+    return `${currentDate.getFullYear()}-${currentDate.getMonth() + 1}`;
+  };
+
+  const exportCSV = () => {
+    const days = getExportDays();
     const rows = [['Date', 'Status', 'Login Time', 'Logout Time', 'Work Hours', 'Early In', 'Late In', 'Early Out', 'Late Out', 'Extra Hours', 'Tasks']];
-    
-    for (let day = 1; day <= daysInMonth; day++) {
-      const yyyy = year;
-      const mm = String(month + 1).padStart(2, '0');
-      const dd = String(day).padStart(2, '0');
-      const dateKey1 = `${yyyy}-${mm}-${dd}`;
-      const dateKey2 = `${month+1}/${day}/${year}`;
-      const dateKey3 = new Date(year, month, day).toLocaleDateString('en-US');
+
+    for (const dateObj of days) {
+      const dateKey1 = toLocalDateKey(dateObj);
+      const dateKey2 = `${dateObj.getMonth()+1}/${dateObj.getDate()}/${dateObj.getFullYear()}`;
+      const dateKey3 = dateObj.toLocaleDateString('en-US');
       const data = processedData[dateKey1] || processedData[dateKey2] || processedData[dateKey3];
-      
+
       if (data) {
         const tasks = Array.isArray(data.taskDetails)
-          ? data.taskDetails.map(t => {
-              const statusStr = t.completed
-                ? `Completed${t.completionDate ? ` on ${formatDate(t.completionDate)}` : ''}`
-                : 'Pending';
-              const descPart = t.description ? ` - ${t.description}` : '';
-              return `${t.text}${descPart} (${statusStr})`;
-            }).join('; ')
+          ? data.taskDetails.map(t => t.text).filter(Boolean).join('; ')
           : '';
         rows.push([
           dateKey1,
@@ -285,7 +302,7 @@ export default function UserAttendanceDetails({ params }) {
       } else {
         const holiday = holidayByDate[dateKey1];
         const leave = leaveByDate[dateKey1];
-        const isWeekend = new Date(year, month, day).getDay() === 0;
+        const isWeekend = dateObj.getDay() === 0;
         const status = holiday
           ? `Holiday: ${holiday.name}`
           : isWeekend
@@ -296,13 +313,13 @@ export default function UserAttendanceDetails({ params }) {
         rows.push([dateKey1, status, 'N/A', 'N/A', 'N/A', 'N/A', 'N/A', 'N/A', 'N/A', 'N/A', '']);
       }
     }
-    
+
     const csvContent = rows.map(r => r.join(',')).join('\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `attendance_${userData?.name}_${year}-${month+1}.csv`;
+    link.download = `attendance_${userData?.name}_${getExportLabel()}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -314,10 +331,11 @@ export default function UserAttendanceDetails({ params }) {
         const doc = new jsPDF.default();
         const year = currentDate.getFullYear();
         const month = currentDate.getMonth();
-        
+        const rangeLabel = `${monthNames[month]} ${year}`;
+
         doc.setFontSize(18);
-        doc.text(`Attendance Report - ${userData?.name} - ${month+1}/${year}`, 14, 20);
-        
+        doc.text(`Attendance Report - ${userData?.name} - ${rangeLabel}`, 14, 20);
+
         doc.setFontSize(12);
         doc.text(`Total Days: ${analytics.totalDays}`, 14, 30);
         doc.text(`Days Present: ${analytics.loggedDays}`, 14, 36);
@@ -329,26 +347,17 @@ export default function UserAttendanceDetails({ params }) {
 
         const tableColumn = ['Date', 'Status', 'Login Time', 'Logout Time', 'Work Hours', 'Early In', 'Late In', 'Early Out', 'Late Out', 'Extra Hours', 'Tasks'];
         const tableRows = [];
-        const daysInMonth = new Date(year, month + 1, 0).getDate();
-        
-        for (let day = 1; day <= daysInMonth; day++) {
-          const yyyy = year;
-          const mm = String(month + 1).padStart(2, '0');
-          const dd = String(day).padStart(2, '0');
-          const dateKey1 = `${yyyy}-${mm}-${dd}`;
-          const dateKey2 = `${month+1}/${day}/${year}`;
-          const dateKey3 = new Date(year, month, day).toLocaleDateString('en-US');
+        const days = getExportDays();
+
+        for (const dateObj of days) {
+          const dateKey1 = toLocalDateKey(dateObj);
+          const dateKey2 = `${dateObj.getMonth()+1}/${dateObj.getDate()}/${dateObj.getFullYear()}`;
+          const dateKey3 = dateObj.toLocaleDateString('en-US');
           const data = processedData[dateKey1] || processedData[dateKey2] || processedData[dateKey3];
-          
+
           if (data) {
             const tasks = Array.isArray(data.taskDetails) && data.taskDetails.length > 0
-              ? data.taskDetails.map(t => {
-                  const statusStr = t.completed
-                    ? `Completed${t.completionDate ? ` on ${formatDate(t.completionDate)}` : ''}`
-                    : 'Pending';
-                  const descPart = t.description ? ` - ${t.description}` : '';
-                  return `• ${t.text}${descPart} (${statusStr})`;
-                }).join('\n')
+              ? data.taskDetails.map(t => `• ${t.text}`).filter(Boolean).join('\n')
               : 'No tasks';
             tableRows.push([
               dateKey1,
@@ -364,7 +373,17 @@ export default function UserAttendanceDetails({ params }) {
               tasks
             ]);
           } else {
-            tableRows.push([dateKey1, 'No Data', 'N/A', 'N/A', 'N/A', 'N/A', 'N/A', 'N/A', 'N/A', 'N/A', '']);
+            const holiday = holidayByDate[dateKey1];
+            const leave = leaveByDate[dateKey1];
+            const isWeekend = dateObj.getDay() === 0;
+            const status = holiday
+              ? `Holiday: ${holiday.name}`
+              : isWeekend
+              ? 'Weekly Off'
+              : leave
+              ? `Leave: ${leave.type}`
+              : 'No Data';
+            tableRows.push([dateKey1, status, 'N/A', 'N/A', 'N/A', 'N/A', 'N/A', 'N/A', 'N/A', 'N/A', '']);
           }
         }
 
@@ -377,7 +396,7 @@ export default function UserAttendanceDetails({ params }) {
           styles: { cellPadding: 3, fontSize: 8 }
         });
 
-        doc.save(`attendance_${userData?.name}_${year}-${month+1}.pdf`);
+        doc.save(`attendance_${userData?.name}_${getExportLabel()}.pdf`);
       }).catch(err => {
         console.error("Attendance PDF export failed:", err);
         toast.error("Failed to export attendance PDF. Please try again.");
@@ -408,23 +427,34 @@ export default function UserAttendanceDetails({ params }) {
     <div className="p-4 sm:p-6 md:p-10 flex-grow flex flex-col overflow-y-auto max-w-7xl mx-auto w-full font-sans bg-gray-50/50">
       <Link href="/hr/attendance" className="flex items-center gap-2 text-slate-500 hover:text-teal-600 transition-colors mb-4 group w-fit">
         <span className="material-symbols-outlined text-sm group-hover:-translate-x-1 transition-transform tracking-normal font-bold">arrow_back</span>
-        <span className="text-[10px] font-bold uppercase tracking-widest">Back to Attendance Logs</span>
+        <span className="text-xs font-bold uppercase tracking-widest">Back to Attendance Logs</span>
       </Link>
 
-      <div className="mb-8">
+      <div className="mb-6">
         <h2 className="text-2xl md:text-3xl font-headline font-semibold text-on-surface mb-2 break-words">Employee: {userData.name}</h2>
         <p className="text-sm text-on-surface-variant font-medium break-words">{userData.email} • {userData.department || "Unassigned"}</p>
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm p-6 mb-6 border border-gray-200">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
+      <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-6 border border-gray-200">
+        <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center mb-6 gap-4">
           <div>
-            <h2 className="text-lg font-semibold text-gray-800">Monthly Analytics</h2>
-            <p className="text-[11px] text-gray-500 mt-1">Office hours: {SHIFT_LABEL}</p>
+            <h2 className="text-lg font-semibold text-gray-800">Attendance Summary</h2>
+            <p className="text-xs text-gray-500 mt-1">
+              {monthNames[currentDate.getMonth()]} {currentDate.getFullYear()} • Office hours: {SHIFT_LABEL}
+            </p>
           </div>
-          <div className="flex space-x-2">
-            <button onClick={exportCSV} className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-sm font-semibold transition-colors cursor-pointer">Export CSV</button>
-            <button onClick={exportPDF} className="px-4 py-2 bg-emerald-600 text-white rounded-md hover:bg-emerald-700 text-sm font-semibold transition-colors cursor-pointer">Export PDF</button>
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 w-full xl:w-auto">
+            <div className="flex items-center justify-between gap-1 bg-slate-100 p-1 rounded-lg w-full sm:w-auto">
+              <button type="button" onClick={() => handleYearChange(-1)} aria-label="Previous year" className="p-2 rounded-md hover:bg-white text-slate-600 font-bold text-sm transition-colors cursor-pointer">&lt;&lt;</button>
+              <button type="button" onClick={() => handleMonthChange(-1)} aria-label="Previous month" className="p-2 rounded-md hover:bg-white text-slate-600 font-bold text-sm transition-colors cursor-pointer">&lt;</button>
+              <span className="font-semibold text-slate-800 px-2 sm:px-4 text-sm whitespace-nowrap">{monthNames[currentDate.getMonth()]} {currentDate.getFullYear()}</span>
+              <button type="button" onClick={() => handleMonthChange(1)} aria-label="Next month" className="p-2 rounded-md hover:bg-white text-slate-600 font-bold text-sm transition-colors cursor-pointer">&gt;</button>
+              <button type="button" onClick={() => handleYearChange(1)} aria-label="Next year" className="p-2 rounded-md hover:bg-white text-slate-600 font-bold text-sm transition-colors cursor-pointer">&gt;&gt;</button>
+            </div>
+            <div className="flex gap-2">
+              <button onClick={exportCSV} className="flex-1 sm:flex-none px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap">Export CSV</button>
+              <button onClick={exportPDF} className="flex-1 sm:flex-none px-4 py-2 bg-emerald-600 text-white rounded-md hover:bg-emerald-700 text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap">Export PDF</button>
+            </div>
           </div>
         </div>
 
@@ -548,7 +578,11 @@ export default function UserAttendanceDetails({ params }) {
                     else if (leave && !holiday && !isWeekend) setSelectedLeave(leave);
                   }}
                   title={!dayData && holiday ? holiday.name : undefined}
-                  className={`h-14 sm:h-28 border-r border-b border-gray-100 p-1 sm:p-2 relative flex flex-col group ${colorClass} ${isToday ? 'ring-2 ring-inset ring-blue-500' : ''} ${dayData || (leave && !holiday && !isWeekend) ? 'cursor-pointer hover:opacity-90' : ''}`}
+                  className={`h-14 sm:h-28 border-r border-b border-gray-100 p-1 sm:p-2 relative flex flex-col group ${colorClass} ${isToday ? 'ring-2 ring-inset ring-blue-500' : ''} ${
+                    dayData || (leave && !holiday && !isWeekend)
+                      ? 'cursor-pointer hover:opacity-90'
+                      : ''
+                  }`}
                 >
                   <span className={`text-[11px] sm:text-sm font-semibold self-center sm:self-end mb-0.5 sm:mb-1 ${isToday ? 'text-blue-600' : 'text-slate-600'}`}>
                     {day}

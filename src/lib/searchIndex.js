@@ -236,7 +236,6 @@ export const SEARCH_ENTRIES = [
   { id: "task-analytics", label: "Task Analytics", path: ["Dashboard", "Task Analytics"], keywords: ["task analytics", "tasks", "charts", "calendar", "reports"], href: "/#task-analytics", page: "task-analytics", group: "General", icon: "insights" },
   { id: "education-hub", label: "Education", path: ["Education"], keywords: ["school", "students", "education hub"], href: "/education", page: "education-hub", group: "Education", icon: "school" },
   { id: "livelihood-hub", label: "Livelihood", path: ["Livelihood"], keywords: ["farm", "non-farm", "programs"], href: "/livelihood", page: "livelihood-hub", group: "Livelihood", icon: "agriculture" },
-  { id: "disaster-relief", label: "Disaster Relief", path: ["Disaster Relief"], keywords: ["relief", "calamity", "disaster"], href: "/disaster-relief", page: "disaster-relief", group: "General", icon: "emergency" },
   { id: "employees", label: "Employees", path: ["HR", "Employees"], keywords: ["hr", "staff", "employees", "directory"], href: "/hr", page: "employees", group: "HR", icon: "group" },
   { id: "attendance-logs", label: "Attendance Logs", path: ["HR", "Attendance Logs"], keywords: ["attendance", "staff attendance", "login", "logs"], href: "/hr/attendance", page: "attendance", group: "HR", icon: "event_available" },
   { id: "employee-profile-hub", label: "Employee Profile", path: ["HR", "Employees", "Employee Profile"], keywords: ["employee profile", "staff profile", "employee detail"], href: "/hr", page: "employees", group: "HR", icon: "badge" },
@@ -289,11 +288,6 @@ export const SEARCH_ENTRIES = [
   { id: "admin-approvals", label: "Approvals Queue", path: ["Admin & Access", "Approvals Queue"], keywords: ["admin", "approvals", "queue", "pending"], href: "/admin?tab=approvals", page: "admin", group: "Admin", icon: "how_to_reg" },
   { id: "admin-roles", label: "Role Switches", path: ["Admin & Access", "Role Switches"], keywords: ["admin", "roles", "permissions"], href: "/admin?tab=roles", page: "admin", group: "Admin", icon: "shield" },
 
-  // ── Disaster Relief tabs ──────────────────────────────────────────
-  { id: "dr-help-providers", label: "Help Providers", path: ["Disaster Relief", "Help Providers"], keywords: ["disaster", "relief", "providers", "responders", "roster"], href: "/disaster-relief?tab=help-providers", page: "disaster-relief", group: "Disaster Relief", icon: "volunteer_activism" },
-  { id: "dr-resource-inventory", label: "Resource Inventory", path: ["Disaster Relief", "Resource Inventory"], keywords: ["disaster", "relief", "resources", "inventory", "needs"], href: "/disaster-relief?tab=resource-inventory", page: "disaster-relief", group: "Disaster Relief", icon: "inventory_2" },
-  { id: "dr-distributions", label: "Relief Distributions", path: ["Disaster Relief", "Relief Distributions"], keywords: ["disaster", "relief", "distributions", "transactions"], href: "/disaster-relief?tab=relief-distributions", page: "disaster-relief", group: "Disaster Relief", icon: "redeem" },
-
   // ── Generated sets ────────────────────────────────────────────────
   ...FELLOW_TAB_ENTRIES,
   ...BENEFICIARY_TAB_ENTRIES,
@@ -318,7 +312,6 @@ export const SEARCH_GROUPS = [
   "Livelihood",
   "Participant Profile",
   "HR",
-  "Disaster Relief",
   "Admin",
 ];
 
