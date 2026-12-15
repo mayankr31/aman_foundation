@@ -623,7 +623,7 @@ export default function ResilienceSurveyForm({
       </div>
 
       {/* Footer Actions */}
-      <div className="sticky bottom-0 z-10 bg-surface-container-low p-4 sm:p-6 border-t border-outline-variant/10 flex flex-wrap items-center justify-between gap-3 font-sans">
+      <div className="sticky bottom-0 z-10 bg-surface-container-low p-4 sm:p-6 border-t border-outline-variant/10 flex flex-col-reverse gap-3 font-sans sm:flex-row sm:items-center sm:justify-between">
         <ModalActionButton
           type="button"
           onClick={handlePrev}

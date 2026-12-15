@@ -355,7 +355,7 @@ function DashboardConfigModalContent({ onClose, scope, entity, token }) {
           >
             <RotateCcw size={13} /> Reset to default
           </ModalActionButton>
-          <div className="flex gap-2">
+          <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row">
             <ModalActionButton
               type="button"
               onClick={() => onClose(false)}

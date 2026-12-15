@@ -3,7 +3,7 @@
 import DateInput from "@/components/ui/DateInput";
 
 const INPUT_CLASS =
-  "w-32 min-w-0 rounded-lg border border-outline-variant bg-surface px-2.5 py-1.5 text-xs text-on-surface focus:border-primary focus:outline-none";
+  "w-full min-w-0 rounded-lg border border-outline-variant bg-surface px-2.5 py-1.5 text-xs text-on-surface focus:border-primary focus:outline-none sm:w-32";
 
 export default function DateRangeFilter({
   from,
@@ -15,8 +15,8 @@ export default function DateRangeFilter({
   const hasRange = Boolean(from || to);
 
   return (
-    <div className={`flex flex-wrap items-end gap-2 font-sans ${className}`}>
-      <div className="flex flex-col gap-0.5">
+    <div className={`flex w-full flex-wrap items-end gap-2 font-sans sm:w-auto ${className}`}>
+      <div className="flex w-full flex-col gap-0.5 sm:w-auto">
         <label className="text-[10px] font-semibold uppercase tracking-wide text-on-surface-variant">
           From
         </label>
@@ -26,7 +26,7 @@ export default function DateRangeFilter({
           className={INPUT_CLASS}
         />
       </div>
-      <div className="flex flex-col gap-0.5">
+      <div className="flex w-full flex-col gap-0.5 sm:w-auto">
         <label className="text-[10px] font-semibold uppercase tracking-wide text-on-surface-variant">
           To
         </label>

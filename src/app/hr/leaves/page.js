@@ -499,7 +499,7 @@ export default function LeaveWorkflow() {
           onClose={() => setShowBalances(false)}
           size="xl"
           footer={
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
               <span className="text-xs font-semibold text-on-surface-variant">
                 {balanceRows.length} employee{balanceRows.length === 1 ? "" : "s"}
               </span>

@@ -260,7 +260,7 @@ export default function IndividualFeedbackForm({
           </div>
           </div>
 
-          <div className="flex justify-end gap-3 p-6 pt-4 border-t border-outline-variant/30 shrink-0">
+          <div className="flex flex-col-reverse gap-2 p-4 pt-4 border-t border-outline-variant/30 shrink-0 sm:flex-row sm:justify-end sm:gap-3 sm:p-6 sm:pt-4">
             <ModalActionButton
               type="button"
               onClick={onClose}

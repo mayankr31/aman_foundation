@@ -955,6 +955,7 @@ export default function AfterSchoolStudentProfileDetail() {
             )}
             {filteredAssessmentForms.length > 0 && (
               <Pagination
+                compact
                 currentPage={safeAssessmentPage}
                 totalItems={filteredAssessmentForms.length}
                 itemsPerPage={assessmentItemsPerPage}

@@ -1,6 +1,7 @@
 "use client";
 
 import { pageContainerClass } from "@/components/ui/PageContainer";
+import { ModalActionButton } from "@/components/ui/ModalActions";
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -268,10 +269,10 @@ export default function SolutionPlanPage() {
         Back to Participant Profile
       </Link>
 
-      <div className="bg-surface-container-lowest rounded-xl shadow-ambient border border-outline-variant/10 overflow-hidden mb-8">
-        <div className="bg-surface-container-low p-6 border-b border-outline-variant/10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-surface-container-lowest rounded-xl shadow-ambient border border-outline-variant/10 mb-8">
+        <div className="bg-surface-container-low rounded-t-xl p-4 sm:p-6 border-b border-outline-variant/10 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold font-headline text-on-surface">{editingPlanId ? "Edit Solution Plan" : "Solution Planning Questions"}</h1>
+            <h1 className="text-xl sm:text-2xl font-bold font-headline text-on-surface">{editingPlanId ? "Edit Solution Plan" : "Solution Planning Questions"}</h1>
             <p className="text-sm text-on-surface-variant mt-2">
               Number of areas Prioritized: <span className="font-bold text-primary">{priorities.length}</span>
             </p>
@@ -285,7 +286,7 @@ export default function SolutionPlanPage() {
           </button>
         </div>
 
-        <div className="p-6 space-y-8">
+        <div className="p-4 sm:p-6 space-y-6 sm:space-y-8">
           {priorities.length === 0 && (
             <p className="text-center text-on-surface-variant italic py-8">No priority areas added yet. Click &quot;Add Priority Area&quot; to begin.</p>
           )}
@@ -427,14 +428,14 @@ export default function SolutionPlanPage() {
           ))}
         </div>
 
-        <div className="bg-surface-container-low p-6 border-t border-outline-variant/10 flex items-center justify-end font-sans">
-          <button 
+        <div className="sticky bottom-0 z-20 rounded-b-xl border-t border-outline-variant/10 bg-surface-container-low/95 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur font-sans sm:px-6 sm:py-4 flex items-center justify-end">
+          <ModalActionButton
             onClick={handleSubmit}
             disabled={isSubmitting}
-            className="gradient-primary bg-primary text-on-primary px-5 py-2.5 rounded-full font-bold text-sm hover:opacity-90 transition-opacity shadow-glow disabled:opacity-50"
+            className="gradient-primary bg-primary text-on-primary hover:opacity-90 transition-opacity shadow-glow"
           >
             {isSubmitting ? "Saving Plan..." : editingPlanId ? "Update Solution Plan" : "Save Solution Plan"}
-          </button>
+          </ModalActionButton>
         </div>
       </div>
     </div>

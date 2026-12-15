@@ -284,8 +284,8 @@ function TaskDetailModal({
       </ModalActionButton>
     </div>
   ) : (
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <div>
+    <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+      <div className="w-full sm:w-auto">
         {canWrite && canDelete && (
           <ModalActionButton
             type="button"
@@ -298,7 +298,7 @@ function TaskDetailModal({
           </ModalActionButton>
         )}
       </div>
-      <div className="ml-auto flex items-center gap-2">
+      <div className="flex w-full flex-col gap-2 sm:ml-auto sm:w-auto sm:flex-row sm:items-center">
         {canWrite && (
           <ModalActionButton type="button" onClick={() => setEditing(true)} className={PRIMARY_BTN}>
             <span className="material-symbols-outlined text-[16px]">edit</span> Edit

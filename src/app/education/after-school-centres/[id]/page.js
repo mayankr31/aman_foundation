@@ -559,10 +559,10 @@ export default function AfterSchoolCentreProfileDetail() {
               )}
             </div>
             {assignedPrograms.length === 0 ? (
-              <p className="flex-1 py-8 text-center text-on-surface-variant font-sans text-sm">No programs linked. Click "Manage Programs" to add one.</p>
+              <p className="py-8 text-center text-on-surface-variant font-sans text-sm lg:flex-1">No programs linked. Click "Manage Programs" to add one.</p>
             ) : (
               <>
-                <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto pr-1">
+                <div className="space-y-2.5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
                   {pagedPrograms.map(({ program, programId }) => (
                     <div key={programId} className="p-3.5 bg-surface-container-low rounded-lg flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
                       <div>

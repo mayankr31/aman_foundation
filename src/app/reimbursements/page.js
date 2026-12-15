@@ -328,7 +328,7 @@ export default function ReimbursementsPage() {
           onClose={() => setSelected(null)}
           size="lg"
           footer={
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
               {canWrite && selected.status === "PENDING" && (
                 <Link
                   href={`/reimbursements/new?id=${selected.id}`}

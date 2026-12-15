@@ -630,10 +630,10 @@ export default function SchoolProfileDetail() {
               )}
             </div>
             {assignedPrograms.length === 0 ? (
-              <p className="flex-1 py-8 text-center text-on-surface-variant font-sans text-sm">No programs linked. Click "Manage Programs" to add one.</p>
+              <p className="py-8 text-center text-on-surface-variant font-sans text-sm lg:flex-1">No programs linked. Click "Manage Programs" to add one.</p>
             ) : (
               <>
-                <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto pr-1">
+                <div className="space-y-2.5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
                   {pagedPrograms.map(({ program, programId }) => (
                     <div key={programId} className="p-3.5 bg-surface-container-low rounded-lg flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
                       <div>
@@ -1290,7 +1290,7 @@ export default function SchoolProfileDetail() {
           subtitle="Principal name, UDISE code and location are required."
           onClose={() => setModal(null)}
           footer={
-            <div className="flex justify-end gap-3">
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
               <ModalActionButton type="button" onClick={() => setModal(null)} disabled={saving} className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer text-sm disabled:opacity-50">Close</ModalActionButton>
               <ModalActionButton type="submit" form="edit-school-form" disabled={saving} className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:opacity-90 transition-opacity cursor-pointer text-sm disabled:opacity-50">
                 {saving ? "Saving..." : "Save Changes"}

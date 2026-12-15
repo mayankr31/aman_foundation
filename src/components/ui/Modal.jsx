@@ -117,7 +117,9 @@ export default function Modal({
             type="button"
             onClick={scrollToTop}
             className={`absolute right-4 z-10 inline-flex items-center gap-1.5 rounded-full border border-outline-variant/40 bg-surface-container-lowest/95 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-on-surface shadow-lg backdrop-blur transition-colors hover:bg-surface-container cursor-pointer ${
-              footer ? "bottom-20" : "bottom-4"
+              footer
+                ? "bottom-[calc(9.5rem+env(safe-area-inset-bottom))] sm:bottom-24"
+                : "bottom-4"
             }`}
           >
             <ArrowUp size={14} /> Back to top

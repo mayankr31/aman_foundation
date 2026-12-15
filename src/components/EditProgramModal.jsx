@@ -227,7 +227,7 @@ export default function EditProgramModal({ program, onClose, onSaved }) {
       onClose={onClose}
       size="md"
       footer={
-        <div className="flex items-center justify-end gap-3">
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
           <ModalActionButton
             type="button"
             onClick={onClose}

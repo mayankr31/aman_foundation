@@ -221,7 +221,7 @@ export default function PtaEventDetail() {
           title="Edit Meeting"
           onClose={() => setModal(null)}
           footer={
-            <div className="flex justify-end gap-3">
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
               <ModalActionButton type="button" onClick={() => setModal(null)} className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer text-sm">Close</ModalActionButton>
               <ModalActionButton type="submit" form="edit-meeting-form" disabled={saving} className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:opacity-90 transition-opacity cursor-pointer text-sm disabled:opacity-50">
                 {saving ? "Saving..." : "Save Changes"}

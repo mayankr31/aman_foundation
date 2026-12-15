@@ -295,7 +295,7 @@ export default function RolePermissionsModal({ isOpen, onClose, role, isDarkMode
       size="lg"
       footer={
         !loading ? (
-          <div className="flex justify-end gap-3">
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
             <ModalActionButton
               onClick={onClose}
               className={`px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-widest transition-colors ${theme.textLight} cursor-pointer`}

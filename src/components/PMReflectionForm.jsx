@@ -1,7 +1,8 @@
 "use client";
 
 import { ModalActionButton } from "@/components/ui/ModalActions";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { ArrowUp } from "lucide-react";
 import DateInput from "@/components/ui/DateInput";
 import {
   COMPETENCY_CATEGORIES,
@@ -31,6 +32,8 @@ export default function PMReflectionForm({
   onSave,
 }) {
   const toast = useToast();
+  const scrollRef = useRef(null);
+  const [showBackToTop, setShowBackToTop] = useState(false);
   const isNew = !reflection;
   const [date, setDate] = useState(() => {
     if (reflection?.date) {
@@ -101,27 +104,40 @@ export default function PMReflectionForm({
   const dropdownClass =
     "w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface text-sm";
 
+  const handleScroll = (event) => {
+    setShowBackToTop(event.currentTarget.scrollTop > 220);
+  };
+
+  const scrollToTop = () => {
+    scrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   return (
-    <div className="fixed inset-0 z-[200] bg-white dark:bg-slate-950 overflow-y-auto">
-      <div className="sticky top-0 z-10 bg-white dark:bg-slate-950 border-b border-outline-variant/20 px-6 py-4 flex items-center justify-between shadow-sm">
-        <div>
-          <h2 className="font-headline font-bold text-xl text-on-surface">
+    <div
+      ref={scrollRef}
+      onScroll={handleScroll}
+      className="fixed inset-0 z-[200] bg-white dark:bg-slate-950 overflow-y-auto"
+    >
+      <div className="sticky top-0 z-10 bg-white dark:bg-slate-950 border-b border-outline-variant/20 px-4 py-3 sm:px-6 sm:py-4 flex items-center justify-between gap-3 shadow-sm">
+        <div className="min-w-0">
+          <h2 className="font-headline font-bold text-lg sm:text-xl text-on-surface">
             POST LDJC PM Reflection
           </h2>
-          <p className="text-sm text-on-surface-variant mt-0.5">
+          <p className="text-xs sm:text-sm text-on-surface-variant mt-0.5">
             Leadership Development Journey Conversation review
           </p>
         </div>
         <button
           onClick={onClose}
-          className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors cursor-pointer"
+          className="p-2 shrink-0 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors cursor-pointer"
+          aria-label="Close PM reflection form"
         >
           <span className="material-symbols-outlined text-2xl">close</span>
         </button>
       </div>
 
       <form onSubmit={handleSave}>
-        <div className="max-w-4xl mx-auto px-6 py-8 space-y-10 font-sans">
+        <div className="max-w-4xl mx-auto px-4 py-6 sm:px-6 sm:py-8 space-y-8 sm:space-y-10 font-sans">
           <div className="flex flex-col sm:flex-row sm:items-center gap-3">
             <label className="text-sm font-semibold text-on-surface-variant">
               Reflection Date
@@ -230,7 +246,7 @@ export default function PMReflectionForm({
             />
           </div>
 
-          <div className="sticky bottom-0 z-20 -mx-6 -mb-8 flex flex-col-reverse gap-2 border-t border-outline-variant/20 bg-white/95 px-6 py-4 backdrop-blur sm:flex-row sm:justify-end sm:gap-3 dark:bg-slate-950/95">
+          <div className="sticky bottom-0 z-20 -mx-4 -mb-6 flex flex-col-reverse gap-2 border-t border-outline-variant/20 bg-white/95 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur sm:-mx-6 sm:-mb-8 sm:flex-row sm:justify-end sm:gap-3 sm:px-6 sm:py-4 dark:bg-slate-950/95">
             <ModalActionButton
               type="button"
               onClick={onClose}
@@ -248,6 +264,16 @@ export default function PMReflectionForm({
           </div>
         </div>
       </form>
+
+      {showBackToTop ? (
+        <button
+          type="button"
+          onClick={scrollToTop}
+          className="fixed right-4 z-30 inline-flex items-center gap-1.5 rounded-full border border-outline-variant/40 bg-surface-container-lowest/95 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-on-surface shadow-lg backdrop-blur transition-colors hover:bg-surface-container cursor-pointer sm:right-6 bottom-[calc(9.5rem+env(safe-area-inset-bottom))] sm:bottom-24"
+        >
+          <ArrowUp size={14} /> Back to top
+        </button>
+      ) : null}
     </div>
   );
 }

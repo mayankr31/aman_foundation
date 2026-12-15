@@ -138,7 +138,7 @@ export default function CreateUserModal({ isOpen, onClose, token, roles = [], on
       onClose={onClose}
       size="sm"
       footer={
-        <div className="flex justify-end gap-3">
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
           <ModalActionButton
             type="button"
             onClick={onClose}

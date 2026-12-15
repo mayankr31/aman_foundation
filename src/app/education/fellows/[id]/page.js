@@ -1145,7 +1145,7 @@ function FellowProfileDetailContent() {
           size="lg"
           onClose={() => setShowPersonalDetailsForm(false)}
           footer={
-            <div className="flex justify-end gap-3">
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
               <ModalActionButton type="button" onClick={() => setShowPersonalDetailsForm(false)} className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer text-sm">
                 Close
               </ModalActionButton>

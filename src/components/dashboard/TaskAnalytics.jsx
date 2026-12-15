@@ -650,7 +650,7 @@ function CalendarHeatmap({ calendar, showingToday = false }) {
           onClose={closeDay}
           size="md"
           footer={
-            <div className="flex justify-end">
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
               <ModalActionButton
                 type="button"
                 onClick={closeDay}

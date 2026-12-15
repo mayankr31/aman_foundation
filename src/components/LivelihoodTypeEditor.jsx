@@ -356,7 +356,7 @@ export default function LivelihoodTypeEditor({ category, token, initial, onCance
         )}
       </Section>
 
-      <div className="sticky bottom-0 -mx-6 px-6 py-4 bg-white dark:bg-slate-900 border-t border-outline-variant/20 flex justify-end gap-3">
+      <div className="sticky bottom-0 -mx-6 px-6 py-4 bg-white dark:bg-slate-900 border-t border-outline-variant/20 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
         <ModalActionButton type="button" onClick={onCancel} className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-slate-100 transition-colors cursor-pointer bg-transparent text-sm">
           Cancel
         </ModalActionButton>

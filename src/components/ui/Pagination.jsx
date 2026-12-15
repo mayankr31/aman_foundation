@@ -49,7 +49,7 @@ export default function Pagination({
 
   return (
     <div
-      className={`px-4 sm:px-6 py-4 flex border-t border-surface-container-low font-sans ${
+      className={`${compact ? "px-2.5 sm:px-6" : "px-4 sm:px-6"} py-4 flex border-t border-surface-container-low font-sans ${
         compact
           ? "flex-col items-stretch gap-2"
           : "flex-col sm:flex-row items-center justify-between gap-3"
@@ -65,7 +65,7 @@ export default function Pagination({
       {hasPagination ? (
       <div
         className={`flex items-center justify-center ${
-          compact ? "flex-nowrap gap-1 sm:gap-1.5 xl:gap-2" : "flex-wrap gap-2"
+          compact ? "min-w-0 max-w-full flex-nowrap gap-1 overflow-x-auto no-scrollbar sm:gap-1.5 xl:gap-2" : "flex-wrap gap-2"
         }`}
       >
         <button
@@ -73,7 +73,7 @@ export default function Pagination({
           onClick={() => onPageChange(Math.max(1, safePage - 1))}
           disabled={safePage === 1}
           className={`h-7 rounded border border-outline-variant text-xs font-semibold text-on-surface hover:bg-surface-container-low transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${
-            compact ? "px-2" : "px-2.5"
+            compact ? "px-1.5 sm:px-2" : "px-2.5"
           }`}
         >
           Prev
@@ -116,7 +116,7 @@ export default function Pagination({
           onClick={() => onPageChange(Math.min(totalPages, safePage + 1))}
           disabled={safePage === totalPages}
           className={`h-7 rounded border border-outline-variant text-xs font-semibold text-on-surface hover:bg-surface-container-low transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${
-            compact ? "px-2" : "px-2.5"
+            compact ? "px-1.5 sm:px-2" : "px-2.5"
           }`}
         >
           Next
@@ -155,12 +155,12 @@ export default function Pagination({
             }}
             placeholder="Page"
             aria-label={`Go to page (1 to ${totalPages})`}
-            className={`h-8 ${compact ? "w-14 sm:w-16" : "w-24"} rounded border border-outline-variant bg-transparent px-2 py-0 text-center text-xs font-semibold leading-8 text-on-surface placeholder:text-xs placeholder:font-medium placeholder:leading-8 placeholder:text-on-surface-variant/60 focus:border-primary focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`}
+            className={`h-8 ${compact ? "w-12 sm:w-16" : "w-24"} rounded border border-outline-variant bg-transparent px-2 py-0 text-center text-xs font-semibold leading-8 text-on-surface placeholder:text-xs placeholder:font-medium placeholder:leading-8 placeholder:text-on-surface-variant/60 focus:border-primary focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`}
           />
           <button
             type="button"
             onClick={goToPage}
-            className="h-8 rounded border border-outline-variant px-2.5 text-xs font-bold text-on-surface transition-colors hover:bg-surface-container-low cursor-pointer"
+            className={`h-8 rounded border border-outline-variant px-2 text-xs font-bold text-on-surface transition-colors hover:bg-surface-container-low cursor-pointer sm:px-2.5`}
           >
             Go
           </button>

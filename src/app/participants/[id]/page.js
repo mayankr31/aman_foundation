@@ -3598,7 +3598,7 @@ function BeneficiaryProfileDetailContent() {
           onClose={handleCloseIncomeForm}
           size="sm"
           footer={
-            <div className="flex justify-end gap-3 text-xs font-sans">
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3 text-xs font-sans">
               <ModalActionButton
                 type="button"
                 onClick={handleCloseIncomeForm}
@@ -3736,7 +3736,7 @@ function BeneficiaryProfileDetailContent() {
           onClose={handleCloseMigrationForm}
           size="sm"
           footer={
-            <div className="flex justify-end gap-3 text-xs font-sans">
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3 text-xs font-sans">
               <ModalActionButton
                 type="button"
                 onClick={handleCloseMigrationForm}
@@ -3833,7 +3833,7 @@ function BeneficiaryProfileDetailContent() {
           onClose={() => setShowLinkStudentModal(false)}
           size="sm"
           footer={
-            <div className="flex justify-end text-xs font-sans">
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3 text-xs font-sans">
               <ModalActionButton
                 type="button"
                 onClick={() => setShowLinkStudentModal(false)}

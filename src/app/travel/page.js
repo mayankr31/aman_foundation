@@ -437,7 +437,7 @@ export default function TravelPage() {
           onClose={() => setShowNewModal(false)}
           size="sm"
           footer={
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
               <ModalActionButton type="button" onClick={() => setShowNewModal(false)}
                 className="px-4 py-2 rounded-full border border-outline-variant text-on-surface text-xs font-bold uppercase tracking-wider hover:bg-surface-container-low transition-colors cursor-pointer">
                 Cancel
@@ -562,7 +562,7 @@ export default function TravelPage() {
           onClose={() => setShowExpenseModal(null)}
           size="md"
           footer={
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
               <ModalActionButton type="button" onClick={() => setShowExpenseModal(null)}
                 className="px-4 py-2 rounded-full border border-outline-variant text-on-surface text-xs font-bold uppercase tracking-wider hover:bg-surface-container-low transition-colors cursor-pointer">
                 Cancel

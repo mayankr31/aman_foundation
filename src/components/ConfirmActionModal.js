@@ -71,7 +71,7 @@ export default function ConfirmActionModal({
         </div>
 
         {/* Modal Actions */}
-        <div className="flex gap-3 pt-2">
+        <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:gap-3">
           <ModalActionButton
             type="button"
             onClick={onClose}

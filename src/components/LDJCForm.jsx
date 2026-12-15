@@ -631,7 +631,7 @@ export default function LDJCForm({
         </div>
 
         {/* Action buttons */}
-        <div className="sticky bottom-0 z-20 -mx-3 -mb-6 flex flex-wrap justify-end gap-3 border-t border-outline-variant/20 bg-white/95 px-3 py-4 backdrop-blur sm:-mx-6 sm:-mb-8 sm:px-6 dark:bg-slate-950/95">
+        <div className="sticky bottom-0 z-20 -mx-3 -mb-6 flex flex-col-reverse gap-2 border-t border-outline-variant/20 bg-white/95 px-3 py-4 backdrop-blur sm:-mx-6 sm:-mb-8 sm:flex-row sm:flex-wrap sm:justify-end sm:gap-3 sm:px-6 dark:bg-slate-950/95">
           {fullyLocked || isManager || !canContribute ? (
             <ModalActionButton
               onClick={onClose}
