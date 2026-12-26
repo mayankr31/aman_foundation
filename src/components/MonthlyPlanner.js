@@ -309,28 +309,28 @@ export default function MonthlyPlanner({
           <h3 className="font-headline text-lg font-bold text-on-surface sm:text-xl">{title}</h3>
           <p className="text-[11px] text-on-surface-variant">Tap a day to view or add planned tasks.</p>
         </div>
-        <div className="flex items-center justify-between gap-1.5 sm:justify-end sm:gap-2">
+        <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-1.5 sm:w-auto sm:flex-nowrap sm:justify-end sm:gap-2">
           <button
             type="button"
             onClick={() => moveMonth(-1)}
             aria-label="Previous month"
-            className="flex h-8 w-8 items-center justify-center rounded-full text-on-surface-variant transition-colors hover:bg-surface-container cursor-pointer"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-on-surface-variant transition-colors hover:bg-surface-container cursor-pointer"
           >
             <span className="material-symbols-outlined text-[20px]">chevron_left</span>
           </button>
-          <span className="min-w-[7.5rem] text-center text-sm font-bold text-on-surface">{monthLabel}</span>
+          <span className="min-w-0 flex-1 text-center text-sm font-bold text-on-surface sm:min-w-[7.5rem] sm:flex-none">{monthLabel}</span>
           <button
             type="button"
             onClick={() => moveMonth(1)}
             aria-label="Next month"
-            className="flex h-8 w-8 items-center justify-center rounded-full text-on-surface-variant transition-colors hover:bg-surface-container cursor-pointer"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-on-surface-variant transition-colors hover:bg-surface-container cursor-pointer"
           >
             <span className="material-symbols-outlined text-[20px]">chevron_right</span>
           </button>
           <button
             type="button"
             onClick={goToToday}
-            className="rounded-full bg-surface-container px-2.5 py-1 text-[11px] font-bold text-on-surface-variant transition-colors hover:bg-surface-container-high cursor-pointer"
+            className="shrink-0 whitespace-nowrap rounded-full bg-surface-container px-2.5 py-1 text-[11px] font-bold text-on-surface-variant transition-colors hover:bg-surface-container-high cursor-pointer"
           >
             Today
           </button>
@@ -395,22 +395,22 @@ export default function MonthlyPlanner({
                 type="button"
                 onClick={() => handleDayClick(date)}
                 aria-label={`Tasks for ${formatDate(dateKey)}`}
-                className={`group flex min-h-[64px] flex-col rounded-lg border p-1 text-left transition-colors sm:min-h-[92px] sm:p-1.5 ${
+                className={`group flex min-w-0 min-h-[64px] flex-col overflow-hidden rounded-lg border p-1 text-left transition-colors sm:min-h-[92px] sm:p-1.5 ${
                   isToday
                     ? "border-primary/60 bg-primary/5"
                     : "border-outline-variant/30 hover:border-outline-variant/60 hover:bg-surface-container-low/60"
                 } ${!isToday && isSunday ? "bg-surface-container-low/40" : ""}`}
               >
-                <span className="flex w-full items-center justify-between gap-1">
+                <span className="flex w-full min-w-0 items-center justify-between gap-0.5 overflow-hidden">
                   <span
-                    className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold sm:h-6 sm:w-6 sm:text-xs ${
                       isToday ? "bg-primary text-white" : "text-on-surface"
                     }`}
                   >
                     {date.getDate()}
                   </span>
                   {canEdit && !isSunday && (
-                    <span className="material-symbols-outlined hidden text-[14px] text-primary/70 group-hover:text-primary sm:inline">
+                    <span className="material-symbols-outlined hidden shrink-0 text-[13px] leading-none text-primary/70 group-hover:text-primary sm:inline-block">
                       add
                     </span>
                   )}
@@ -461,14 +461,14 @@ export default function MonthlyPlanner({
                 Task addition is disabled on Sunday (weekend/holiday).
               </p>
             ) : (
-              <div className="flex justify-end">
+              <div className="flex w-full justify-stretch sm:justify-end">
                 <ModalActionButton
                   type="button"
                   onClick={() => {
                     setShowDayModal(false);
                     setShowAddModal(true);
                   }}
-                  className={PRIMARY_BTN}
+                  className={`${PRIMARY_BTN} w-full sm:w-auto`}
                 >
                   <span className="material-symbols-outlined text-[18px]">add</span> Add Task
                 </ModalActionButton>

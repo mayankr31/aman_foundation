@@ -79,6 +79,21 @@ export function isProgramStaffRole(role) {
   return Boolean(code) && code !== "FELLOW" && !GLOBAL_ROLE_CODES.includes(code);
 }
 
+/**
+ * Roles that can review and manage other employees' leave requests.
+ * Mirrors the existing page-level reviewer rule so navigation and the page
+ * itself stay in sync.
+ */
+export const LEAVE_REVIEWER_ROLES = ["ADMIN", "EXECUTIVE_DIRECTOR", "SUPER_ADMIN", "HR"];
+
+export function isLeaveReviewer(role) {
+  const code = normalizeRoleCode(
+    role && typeof role === "object" ? role.name : role
+  );
+  if (!code) return false;
+  return LEAVE_REVIEWER_ROLES.includes(code) || isProgramStaffRole(code);
+}
+
 /** Turns a role object or stored role code into its display label. */
 export function formatRoleLabel(role) {
   if (!role) return "—";

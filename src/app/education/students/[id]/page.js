@@ -744,31 +744,31 @@ export default function StudentProfileDetail() {
               </p>
             </div>
           </div>
-          <div className="flex gap-3 shrink-0 self-end lg:self-start flex-wrap">
+          <div className="grid w-full grid-cols-2 gap-2 shrink-0 sm:flex sm:w-auto sm:flex-wrap sm:gap-3 lg:self-start">
             {canEditStudent && (
             <>
             <button
               onClick={() => setShowConfirmMigrate(true)}
               disabled={saving}
-              className="bg-surface-container text-on-surface px-4 py-2 rounded-full text-sm font-medium hover:bg-surface-container-high transition-colors flex items-center gap-2 cursor-pointer border border-outline-variant/20 disabled:opacity-50"
+              className="w-full sm:w-auto justify-center bg-surface-container text-on-surface px-3 sm:px-4 py-2 rounded-full text-[11px] sm:text-sm font-medium hover:bg-surface-container-high transition-colors flex items-center gap-1.5 sm:gap-2 cursor-pointer border border-outline-variant/20 disabled:opacity-50"
             >
-              <span className="material-symbols-outlined text-[18px]">
+              <span className="material-symbols-outlined text-[18px] shrink-0">
                 {student.isMigrated ? "undo" : "moving"}
               </span>
               {student.isMigrated ? "Unmark Migrated" : "Mark Migrated"}
             </button>
             <button
               onClick={() => setModal("edit")}
-              className="bg-surface-container text-on-surface px-4 py-2 rounded-full text-sm font-medium hover:bg-surface-container-high transition-colors flex items-center gap-2 cursor-pointer border border-outline-variant/20"
+              className="w-full sm:w-auto justify-center bg-surface-container text-on-surface px-3 sm:px-4 py-2 rounded-full text-[11px] sm:text-sm font-medium hover:bg-surface-container-high transition-colors flex items-center gap-1.5 sm:gap-2 cursor-pointer border border-outline-variant/20"
             >
-              <span className="material-symbols-outlined text-[18px]">edit</span>
+              <span className="material-symbols-outlined text-[18px] shrink-0">edit</span>
               Edit Student Info
             </button>
             <button
               onClick={() => setModal("school")}
-              className="bg-surface-container text-on-surface px-4 py-2 rounded-full text-sm font-medium hover:bg-surface-container-high transition-colors flex items-center gap-2 cursor-pointer border border-outline-variant/20"
+              className="w-full sm:w-auto justify-center bg-surface-container text-on-surface px-3 sm:px-4 py-2 rounded-full text-[11px] sm:text-sm font-medium hover:bg-surface-container-high transition-colors flex items-center gap-1.5 sm:gap-2 cursor-pointer border border-outline-variant/20"
             >
-              <span className="material-symbols-outlined text-[18px]">school</span>
+              <span className="material-symbols-outlined text-[18px] shrink-0">school</span>
               Manage School
             </button>
             </>
@@ -777,16 +777,16 @@ export default function StudentProfileDetail() {
               <button
                 onClick={() => setShowDeleteStudent(true)}
                 disabled={saving}
-                className="bg-error-container text-on-error-container px-4 py-2 rounded-full text-sm font-medium hover:opacity-90 transition-opacity flex items-center gap-2 cursor-pointer border border-error/20 disabled:opacity-50"
+                className="w-full sm:w-auto justify-center bg-error-container text-on-error-container px-3 sm:px-4 py-2 rounded-full text-[11px] sm:text-sm font-medium hover:opacity-90 transition-opacity flex items-center gap-1.5 sm:gap-2 cursor-pointer border border-error/20 disabled:opacity-50"
               >
-                <span className="material-symbols-outlined text-[18px]">delete</span>
+                <span className="material-symbols-outlined text-[18px] shrink-0">delete</span>
                 Delete Student
               </button>
             )}
           </div>
         </div>
 
-        <div className="relative z-10 grid grid-cols-1 gap-x-6 gap-y-2.5 border-t border-surface-container pt-4 text-sm font-sans sm:grid-cols-2 lg:grid-cols-4">
+        <div className="relative z-10 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-surface-container pt-4 text-sm font-sans sm:gap-x-6 lg:grid-cols-4">
           <div className="min-w-0">
             <p className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Student ID</p>
             <p className="mt-0.5 font-semibold text-on-surface break-words">{student.studentId || "—"}</p>
@@ -795,7 +795,7 @@ export default function StudentProfileDetail() {
             <p className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">District</p>
             <p className="mt-0.5 font-semibold text-on-surface break-words">{student.district || "—"}</p>
           </div>
-          <div className="min-w-0">
+          <div className="col-span-2 min-w-0 sm:col-span-1">
             <p className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Email</p>
             <p className="mt-0.5 font-semibold text-on-surface break-words">
               {student.email ? (
@@ -815,13 +815,13 @@ export default function StudentProfileDetail() {
             <p className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Guardian Phone</p>
             <p className="mt-0.5 font-semibold text-on-surface break-words">{student.guardianPhone || "—"}</p>
           </div>
-          <div className="min-w-0">
+          <div className="col-span-2 min-w-0 sm:col-span-1">
             <p className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Father</p>
             <p className="mt-0.5 font-semibold text-on-surface break-words">
               {student.fatherName || "—"}{student.fatherMobile ? ` · ${student.fatherMobile}` : ""}
             </p>
           </div>
-          <div className="min-w-0">
+          <div className="col-span-2 min-w-0 sm:col-span-1">
             <p className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Mother</p>
             <p className="mt-0.5 font-semibold text-on-surface break-words">
               {student.motherName || "—"}{student.motherMobile ? ` · ${student.motherMobile}` : ""}
@@ -836,12 +836,12 @@ export default function StudentProfileDetail() {
         <div className="contents">
 
           {/* Demographics */}
-          <div id="demographics" className="order-1 scroll-mt-24 bg-surface-container-lowest rounded-xl p-6 shadow-ambient border border-outline-variant/10">
-            <h3 className="section-title text-on-surface mb-6 flex items-center gap-2">
+          <div id="demographics" className="order-1 scroll-mt-24 bg-surface-container-lowest rounded-xl p-4 sm:p-6 shadow-ambient border border-outline-variant/10">
+            <h3 className="section-title text-on-surface mb-4 sm:mb-6 flex items-center gap-2">
               <span className="material-symbols-outlined text-primary">badge</span>
               Demographics &amp; Enrolment Records
             </h3>
-            <div className="grid grid-cols-1 gap-x-6 gap-y-3 font-sans text-xs sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-3 font-sans text-xs sm:gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
               {[
                 ["Full Name", name],
                 ["Age / Gender", `${student.dob ? `${Math.floor((new Date() - new Date(student.dob)) / 31557600000)} Years` : "—"} / ${student.gender || "—"}`],
@@ -856,7 +856,14 @@ export default function StudentProfileDetail() {
                 ["Nearby Landmark", student.landmark || "—"],
                 ["Aadhaar Number", student.aadharNumber || "—"],
               ].map(([label, val]) => (
-                <div key={label} className="min-w-0 border-b border-surface-container pb-2">
+                <div
+                  key={label}
+                  className={`min-w-0 border-b border-surface-container pb-2 ${
+                    ["Full Name", "Home Location"].includes(label)
+                      ? "col-span-2 sm:col-span-2 lg:col-span-1"
+                      : ""
+                  }`}
+                >
                   <p className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">{label}</p>
                   <p className="mt-0.5 text-sm font-semibold text-on-surface capitalize break-words">{val}</p>
                 </div>
@@ -865,7 +872,7 @@ export default function StudentProfileDetail() {
           </div>
 
           {/* Academic Assessments */}
-          <div id="academic-assessments" className="order-4 scroll-mt-24 bg-surface-container-lowest rounded-xl p-6 shadow-ambient border border-outline-variant/10">
+          <div id="academic-assessments" className="order-4 scroll-mt-24 bg-surface-container-lowest rounded-xl p-4 sm:p-6 shadow-ambient border border-outline-variant/10">
             <div className="flex items-center justify-between mb-4 gap-3 flex-wrap">
               <h3 className="section-title text-on-surface flex items-center gap-2">
                 <span className="material-symbols-outlined text-primary">analytics</span>
@@ -1066,7 +1073,7 @@ export default function StudentProfileDetail() {
 
           <div className="order-5 grid grid-cols-1 gap-6 lg:grid-cols-2">
           {/* Learning Assessment History */}
-          <div id="learning-assessment-history" className="scroll-mt-24 bg-surface-container-lowest rounded-xl p-6 shadow-ambient border border-outline-variant/10">
+          <div id="learning-assessment-history" className="scroll-mt-24 bg-surface-container-lowest rounded-xl p-4 sm:p-6 shadow-ambient border border-outline-variant/10">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
               <h3 className="section-title text-on-surface flex items-center gap-2">
                 <span className="material-symbols-outlined text-primary">menu_book</span>
@@ -1099,7 +1106,7 @@ export default function StudentProfileDetail() {
           </div>
 
           {/* Homework History */}
-          <div id="homework-history" className="scroll-mt-24 bg-surface-container-lowest rounded-xl p-6 shadow-ambient border border-outline-variant/10">
+          <div id="homework-history" className="scroll-mt-24 bg-surface-container-lowest rounded-xl p-4 sm:p-6 shadow-ambient border border-outline-variant/10">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
               <h3 className="section-title text-on-surface flex items-center gap-2">
                 <span className="material-symbols-outlined text-primary">assignment</span>
@@ -1141,7 +1148,7 @@ export default function StudentProfileDetail() {
           </div>
 
           {/* School Transition History */}
-          <div id="transition-history" className="order-6 scroll-mt-24 bg-surface-container-lowest rounded-xl p-6 shadow-ambient border border-outline-variant/10">
+          <div id="transition-history" className="order-6 scroll-mt-24 bg-surface-container-lowest rounded-xl p-4 sm:p-6 shadow-ambient border border-outline-variant/10">
             <div className="flex items-center justify-between mb-4 gap-3 flex-wrap">
               <h3 className="section-title text-on-surface flex items-center gap-2">
                 <span className="material-symbols-outlined text-primary">trending_up</span>
@@ -1218,7 +1225,7 @@ export default function StudentProfileDetail() {
           <div className="order-2 grid grid-cols-1 gap-6 lg:grid-cols-2">
 
           {/* Attendance Ledger */}
-          <div id="attendance-ledger" className="scroll-mt-24 bg-surface-container-lowest rounded-xl p-6 shadow-ambient border border-outline-variant/10">
+          <div id="attendance-ledger" className="scroll-mt-24 bg-surface-container-lowest rounded-xl p-4 sm:p-6 shadow-ambient border border-outline-variant/10">
             <div className="mb-4">
               <h3 className="section-title text-on-surface flex items-center gap-2">
                 <span className="material-symbols-outlined text-primary">calendar_month</span>
@@ -1284,7 +1291,7 @@ export default function StudentProfileDetail() {
           </div>
 
           {/* Dropout Risk */}
-          <div id="dropout-risk" className={`scroll-mt-24 bg-surface-container-lowest rounded-xl p-6 shadow-ambient border ${dropoutRisk.risk === "High" ? "border-error/30" : dropoutRisk.risk === "Medium" ? "border-yellow-500/30" : "border-outline-variant/10"}`}>
+          <div id="dropout-risk" className={`scroll-mt-24 bg-surface-container-lowest rounded-xl p-4 sm:p-6 shadow-ambient border ${dropoutRisk.risk === "High" ? "border-error/30" : dropoutRisk.risk === "Medium" ? "border-yellow-500/30" : "border-outline-variant/10"}`}>
             <h3 className="section-title text-on-surface mb-4 flex items-center gap-2">
               <span className="material-symbols-outlined text-primary">warning</span>
               Dropout Risk
@@ -1310,7 +1317,7 @@ export default function StudentProfileDetail() {
           </div>
 
           {/* Program Linkages */}
-          <div id="program-linkages" className="order-3 scroll-mt-24 bg-surface-container-lowest rounded-xl p-6 shadow-ambient border border-outline-variant/10">
+          <div id="program-linkages" className="order-3 scroll-mt-24 bg-surface-container-lowest rounded-xl p-4 sm:p-6 shadow-ambient border border-outline-variant/10">
             <h3 className="section-title text-on-surface mb-6 flex items-center gap-2">
               <span className="material-symbols-outlined text-primary">hub</span>
               Program Linkages
@@ -1391,7 +1398,7 @@ export default function StudentProfileDetail() {
           }
         >
           <form id={`${idPrefix}-edit`} onSubmit={handleEditSave} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="col-span-2 flex items-center gap-4">
                 <div className="w-16 h-16 rounded-full overflow-hidden bg-surface-container-high flex items-center justify-center shrink-0">
                   {editPhoto ? (
@@ -1746,7 +1753,7 @@ export default function StudentProfileDetail() {
           }
         >
           <form id={`${idPrefix}-transition`} onSubmit={handleTransitionSave} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <InputField label="Academic Year" name="academicYear" value={transitionForm.academicYear} onChange={e => setTransitionForm(f => ({ ...f, academicYear: e.target.value }))} options={["", ...academicYearOptions]} />
               <InputField label="Month" name="month" value={transitionForm.month} onChange={e => setTransitionForm(f => ({ ...f, month: e.target.value }))} options={["", ...academicMonths]} />
             </div>

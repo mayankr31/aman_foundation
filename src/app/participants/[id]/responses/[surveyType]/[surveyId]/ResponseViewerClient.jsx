@@ -33,27 +33,27 @@ export default function ResponseViewerClient({ surveyType, surveyData, beneficia
   };
 
   return (
-    <div className="bg-surface-container-lowest rounded-xl p-4 sm:p-6 lg:p-8 shadow-ambient border border-outline-variant/10 space-y-6 relative overflow-hidden">
+    <div className="bg-surface-container-lowest rounded-xl p-3.5 sm:p-6 lg:p-8 shadow-ambient border border-outline-variant/10 space-y-4 sm:space-y-6 relative overflow-hidden">
       {/* Decorative top border */}
       <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-primary to-secondary"></div>
       
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-surface-container-highest">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-4 sm:pb-6 border-b border-surface-container-highest">
         <div className="min-w-0">
-          <h2 className="text-xl sm:text-2xl font-bold text-on-surface flex items-center gap-2 font-headline break-words">
-            <span className="material-symbols-outlined text-primary text-3xl font-bold shrink-0">{getSurveyIcon()}</span>
-            {getSurveyTitle()}
+          <h2 className="text-lg sm:text-2xl font-bold text-on-surface flex items-start sm:items-center gap-2 font-headline break-words">
+            <span className="material-symbols-outlined text-primary text-2xl sm:text-3xl font-bold shrink-0">{getSurveyIcon()}</span>
+            <span className="min-w-0 break-words">{getSurveyTitle()}</span>
           </h2>
-          <p className="text-sm text-on-surface-variant font-sans mt-1">
+          <p className="text-xs sm:text-sm text-on-surface-variant font-sans mt-1">
             Submitted on {formatDate(surveyData.surveyDate || surveyData.createdAt || Date.now())}
           </p>
         </div>
         
         {surveyData.overallScore !== undefined && (
-          <div className="bg-surface-container-high px-4 py-2 rounded-lg text-center">
+          <div className="w-full sm:w-auto bg-surface-container-high px-3 sm:px-4 py-2 rounded-lg text-center shrink-0">
             <p className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">Overall Score</p>
             {['adaptive', 'absorptive', 'transformative'].includes(surveyType)
-              ? <p className="text-xl font-bold text-primary">{computeCapacityTotalScore(surveyType, surveyData.responses)?.toFixed(2)} / {getCapacityMaxScore(surveyType)}</p>
-              : <p className="text-xl font-bold text-primary">{parseFloat(surveyData.overallScore).toFixed(2)}</p>
+              ? <p className="text-lg sm:text-xl font-bold text-primary">{computeCapacityTotalScore(surveyType, surveyData.responses)?.toFixed(2)} / {getCapacityMaxScore(surveyType)}</p>
+              : <p className="text-lg sm:text-xl font-bold text-primary">{parseFloat(surveyData.overallScore).toFixed(2)}</p>
             }
           </div>
         )}

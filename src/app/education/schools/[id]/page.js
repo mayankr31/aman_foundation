@@ -541,26 +541,26 @@ export default function SchoolProfileDetail() {
               </p>
             </div>
           </div>
-          <div className="flex gap-3 shrink-0 self-end lg:self-start flex-wrap">
+          <div className="grid w-full grid-cols-2 gap-2 shrink-0 sm:flex sm:w-auto sm:flex-wrap sm:gap-3 lg:self-start">
             {canEditSchoolProfile && (
               <button onClick={() => setModal("edit")}
-                className="bg-surface-container text-on-surface px-4 py-2 rounded-full text-sm font-medium hover:bg-surface-container-high transition-colors flex items-center gap-2 cursor-pointer border border-outline-variant/20">
-                <span className="material-symbols-outlined text-[18px]">edit</span> Edit Profile
+                className="justify-center bg-surface-container text-on-surface px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-medium hover:bg-surface-container-high transition-colors flex items-center gap-1.5 sm:gap-2 cursor-pointer border border-outline-variant/20">
+                <span className="material-symbols-outlined text-[18px] shrink-0">edit</span> Edit Profile
               </button>
             )}
             {isAdmin && (
               <button onClick={() => setShowDeleteSchool(true)} disabled={saving}
-                className="bg-error-container text-on-error-container px-4 py-2 rounded-full text-sm font-medium hover:opacity-90 transition-opacity flex items-center gap-2 cursor-pointer border border-error/20 disabled:opacity-50">
-                <span className="material-symbols-outlined text-[18px]">delete</span> Delete School
+                className="justify-center bg-error-container text-on-error-container px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-medium hover:opacity-90 transition-opacity flex items-center gap-1.5 sm:gap-2 cursor-pointer border border-error/20 disabled:opacity-50">
+                <span className="material-symbols-outlined text-[18px] shrink-0">delete</span> Delete School
               </button>
             )}
-            <button className="bg-gradient-to-br from-primary to-primary-container text-white px-4 py-2 rounded-full text-sm font-semibold shadow-lg shadow-primary/20 hover:opacity-90 transition-opacity flex items-center gap-2 cursor-pointer">
-              <span className="material-symbols-outlined text-[18px]">download</span> Export Report
+            <button className="col-span-2 sm:col-span-1 justify-center bg-gradient-to-br from-primary to-primary-container text-white px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold shadow-lg shadow-primary/20 hover:opacity-90 transition-opacity flex items-center gap-1.5 sm:gap-2 cursor-pointer">
+              <span className="material-symbols-outlined text-[18px] shrink-0">download</span> Export Report
             </button>
           </div>
         </div>
 
-        <div className="relative z-10 grid grid-cols-1 gap-x-6 gap-y-2.5 border-t border-surface-container pt-4 text-sm font-sans sm:grid-cols-2 lg:grid-cols-4">
+        <div className="relative z-10 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-surface-container pt-4 text-sm font-sans sm:gap-x-6 sm:grid-cols-2 lg:grid-cols-4">
           <div className="min-w-0">
             <p className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Principal</p>
             <p className="mt-0.5 font-semibold text-on-surface break-words">{school.principalName || "—"}</p>
@@ -569,7 +569,7 @@ export default function SchoolProfileDetail() {
             <p className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">UDISE Code</p>
             <p className="mt-0.5 font-semibold text-on-surface break-words">{school.udiseCode || "—"}</p>
           </div>
-          <div className="min-w-0">
+          <div className="col-span-2 min-w-0 sm:col-span-2 lg:col-span-1">
             <p className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Email</p>
             <p className="mt-0.5 font-semibold text-on-surface break-words">
               {school.email ? (
@@ -590,7 +590,7 @@ export default function SchoolProfileDetail() {
             <p className="mt-0.5 font-semibold text-on-surface break-words">{school.totalTeachers ?? "—"}</p>
           </div>
           {(school.address || school.district || school.state || school.pincode) && (
-            <div className="min-w-0 break-words sm:col-span-2">
+            <div className="col-span-2 min-w-0 break-words sm:col-span-2 lg:col-span-2">
               <p className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Address</p>
               <p className="mt-0.5 font-semibold text-on-surface break-words">
                 {[school.address, school.district, school.state, school.pincode].filter(Boolean).join(", ") || "—"}
@@ -609,7 +609,7 @@ export default function SchoolProfileDetail() {
           {/* Map */}
           {safeMapUrl && (
             <div className="order-1 bg-surface-container-lowest rounded-xl p-2 shadow-ambient border border-outline-variant/10 lg:col-span-12">
-              <div className="relative w-full h-[280px] rounded-lg overflow-hidden bg-surface-container-low">
+              <div className="relative w-full h-[220px] sm:h-[280px] rounded-lg overflow-hidden bg-surface-container-low">
                 <iframe src={safeMapUrl} width="100%" height="100%" style={{ border: 0 }} allowFullScreen="" loading="lazy" referrerPolicy="no-referrer-when-downgrade" className="w-full h-full"></iframe>
               </div>
             </div>
@@ -876,7 +876,7 @@ export default function SchoolProfileDetail() {
           </div>
 
           {/* Gender Ratio */}
-          <div id="gender-ratio" className="order-3 scroll-mt-24 bg-surface-container-lowest rounded-xl p-6 shadow-ambient border border-outline-variant/10 lg:col-span-4">
+          <div id="gender-ratio" className="order-3 scroll-mt-24 bg-surface-container-lowest rounded-xl p-4 sm:p-6 shadow-ambient border border-outline-variant/10 lg:col-span-4">
             <h3 className="section-title text-on-surface mb-4">Gender Ratio</h3>
             {totalEnrolled === 0 ? (
               <p className="text-sm text-on-surface-variant text-center py-4">No students enrolled yet.</p>
@@ -916,7 +916,7 @@ export default function SchoolProfileDetail() {
           </div>
 
           {/* Assigned Fellows */}
-          <div id="assigned-fellows" className="order-3 scroll-mt-24 bg-surface-container-lowest rounded-xl p-6 shadow-ambient border border-outline-variant/10 lg:col-span-4">
+          <div id="assigned-fellows" className="order-3 scroll-mt-24 bg-surface-container-lowest rounded-xl p-4 sm:p-6 shadow-ambient border border-outline-variant/10 lg:col-span-4">
             <div className="flex items-center justify-between mb-4">
               <h3 className="section-title text-on-surface flex items-center gap-2">
                 <span className="material-symbols-outlined text-primary">people</span>
@@ -958,7 +958,7 @@ export default function SchoolProfileDetail() {
           </div>
 
           {/* Assigned Staff */}
-          <div id="assigned-staff" className="order-3 scroll-mt-24 bg-surface-container-lowest rounded-xl p-6 shadow-ambient border border-outline-variant/10 lg:col-span-4">
+          <div id="assigned-staff" className="order-3 scroll-mt-24 bg-surface-container-lowest rounded-xl p-4 sm:p-6 shadow-ambient border border-outline-variant/10 lg:col-span-4">
             <div className="flex items-center justify-between mb-4">
               <h3 className="section-title text-on-surface flex items-center gap-2">
                 <span className="material-symbols-outlined text-primary">supervisor_account</span>
@@ -1007,7 +1007,7 @@ export default function SchoolProfileDetail() {
       {/* Student Data */}
       <div
         id="student-data"
-        className="scroll-mt-24 mt-8 bg-surface-container-lowest rounded-xl p-6 shadow-ambient border border-outline-variant/10"
+        className="scroll-mt-24 mt-8 bg-surface-container-lowest rounded-xl p-4 sm:p-6 shadow-ambient border border-outline-variant/10"
       >
         <StudentDataView
           schoolId={school.id}
@@ -1418,19 +1418,19 @@ export default function SchoolProfileDetail() {
             {filteredFellows.map(f => {
               const isAssigned = schoolFellowIds.has(f.id);
               return (
-                <div key={f.id} className={`flex items-center justify-between p-3 rounded-lg border transition-colors ${isAssigned ? "border-primary/30 bg-primary/5" : "border-outline-variant hover:bg-surface-container"}`}>
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center text-xs font-bold">
+                <div key={f.id} className={`flex flex-col gap-2 p-3 rounded-lg border transition-colors sm:flex-row sm:items-center sm:justify-between ${isAssigned ? "border-primary/30 bg-primary/5" : "border-outline-variant hover:bg-surface-container"}`}>
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="w-8 h-8 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center text-xs font-bold shrink-0">
                       {f.name[0].toUpperCase()}
                     </div>
-                    <div>
-                      <p className="font-semibold text-on-surface text-sm">{f.name}</p>
-                      <p className="text-xs text-on-surface-variant">{f.email || "—"}</p>
+                    <div className="min-w-0">
+                      <p className="font-semibold text-on-surface text-sm break-words">{f.name}</p>
+                      <p className="text-xs text-on-surface-variant break-all">{f.email || "—"}</p>
                     </div>
                   </div>
                   <button
                     onClick={() => isAssigned ? handleRemoveFellow(f.id) : handleAssignFellow(f.id)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition-colors ${isAssigned ? "bg-error-container text-on-error-container hover:bg-error/20" : "bg-primary/10 text-primary hover:bg-primary/20"}`}
+                    className={`w-full rounded-full px-3 py-1.5 text-xs font-semibold cursor-pointer transition-colors sm:w-auto shrink-0 ${isAssigned ? "bg-error-container text-on-error-container hover:bg-error/20" : "bg-primary/10 text-primary hover:bg-primary/20"}`}
                   >
                     {isAssigned ? "Remove" : "Assign"}
                   </button>
@@ -1451,14 +1451,14 @@ export default function SchoolProfileDetail() {
             {filteredPrograms.map(p => {
               const isAssigned = schoolProgramIds.has(p.id);
               return (
-                <div key={p.id} className={`flex items-center justify-between p-3 rounded-lg border transition-colors ${isAssigned ? "border-primary/30 bg-primary/5" : "border-outline-variant hover:bg-surface-container"}`}>
-                  <div>
-                    <p className="font-semibold text-on-surface text-sm">{p.title}</p>
+                <div key={p.id} className={`flex flex-col gap-2 p-3 rounded-lg border transition-colors sm:flex-row sm:items-center sm:justify-between ${isAssigned ? "border-primary/30 bg-primary/5" : "border-outline-variant hover:bg-surface-container"}`}>
+                  <div className="min-w-0">
+                    <p className="font-semibold text-on-surface text-sm break-words">{p.title}</p>
                     <p className="text-xs text-on-surface-variant">{p.status} • {p.duration || "—"}</p>
                   </div>
                   <button
                     onClick={() => isAssigned ? handleRemoveProgram(p.id) : handleAssignProgram(p.id)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition-colors ${isAssigned ? "bg-error-container text-on-error-container hover:bg-error/20" : "bg-primary/10 text-primary hover:bg-primary/20"}`}
+                    className={`w-full rounded-full px-3 py-1.5 text-xs font-semibold cursor-pointer transition-colors sm:w-auto shrink-0 ${isAssigned ? "bg-error-container text-on-error-container hover:bg-error/20" : "bg-primary/10 text-primary hover:bg-primary/20"}`}
                   >
                     {isAssigned ? "Remove" : "Assign"}
                   </button>
@@ -1482,10 +1482,10 @@ export default function SchoolProfileDetail() {
             {filteredManagers.map(m => {
               const isAssigned = schoolManagerIds.has(m.id);
               return (
-                <div key={m.id} className={`flex items-center justify-between p-3 rounded-lg border transition-colors ${isAssigned ? "border-primary/30 bg-primary/5" : "border-outline-variant hover:bg-surface-container"}`}>
-                  <div>
-                    <p className="font-semibold text-on-surface text-sm">{m.name}</p>
-                    <p className="text-xs text-on-surface-variant">{m.email}</p>
+                <div key={m.id} className={`flex flex-col gap-2 p-3 rounded-lg border transition-colors sm:flex-row sm:items-center sm:justify-between ${isAssigned ? "border-primary/30 bg-primary/5" : "border-outline-variant hover:bg-surface-container"}`}>
+                  <div className="min-w-0">
+                    <p className="font-semibold text-on-surface text-sm break-words">{m.name}</p>
+                    <p className="text-xs text-on-surface-variant break-all">{m.email}</p>
                     {m.role?.name && (
                       <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-semibold uppercase tracking-wide">
                         {formatRoleLabel(m.role)}
@@ -1494,7 +1494,7 @@ export default function SchoolProfileDetail() {
                   </div>
                   <button
                     onClick={() => isAssigned ? handleRemoveManager(m.id) : handleAssignManager(m.id)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition-colors ${isAssigned ? "bg-error-container text-on-error-container hover:bg-error/20" : "bg-primary/10 text-primary hover:bg-primary/20"}`}
+                    className={`w-full rounded-full px-3 py-1.5 text-xs font-semibold cursor-pointer transition-colors sm:w-auto shrink-0 ${isAssigned ? "bg-error-container text-on-error-container hover:bg-error/20" : "bg-primary/10 text-primary hover:bg-primary/20"}`}
                   >
                     {isAssigned ? "Remove" : "Assign"}
                   </button>

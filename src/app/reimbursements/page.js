@@ -170,7 +170,7 @@ export default function ReimbursementsPage() {
         {canWrite && (
           <Link
             href="/reimbursements/new"
-            className="gradient-primary bg-primary text-on-primary px-4 py-2 rounded-full text-sm font-semibold hover:opacity-90 transition-opacity flex items-center gap-2 shadow-glow w-fit shrink-0"
+            className="w-full sm:w-auto justify-center gradient-primary bg-primary text-on-primary px-4 py-2 rounded-full text-sm font-semibold hover:opacity-90 transition-opacity flex items-center gap-2 shadow-glow shrink-0"
           >
             <span className="material-symbols-outlined text-[18px]">add</span>
             New Claim
@@ -178,26 +178,26 @@ export default function ReimbursementsPage() {
         )}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 mb-5">
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
-          <p className="text-[11px] font-bold uppercase tracking-widest text-amber-700">Pending Claims</p>
-          <p className="text-xl font-bold text-amber-900 mt-1.5">{formatINR(totals.pending)}</p>
-          <p className="text-xs text-amber-700 mt-1">{totals.pendingCount} awaiting verification</p>
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3 mb-5">
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 sm:p-4">
+          <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-amber-700">Pending Claims</p>
+          <p className="text-base sm:text-xl font-bold text-amber-900 mt-1.5 break-words">{formatINR(totals.pending)}</p>
+          <p className="text-[11px] sm:text-xs text-amber-700 mt-1">{totals.pendingCount} awaiting verification</p>
         </div>
-        <div className="rounded-xl border border-violet-200 bg-violet-50 p-4">
-          <p className="text-[11px] font-bold uppercase tracking-widest text-violet-700">Verified</p>
-          <p className="text-xl font-bold text-violet-900 mt-1.5">{formatINR(totals.verified)}</p>
-          <p className="text-xs text-violet-700 mt-1">{totals.verifiedCount} awaiting Executive Director approval</p>
+        <div className="rounded-xl border border-violet-200 bg-violet-50 p-3 sm:p-4">
+          <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-violet-700">Verified</p>
+          <p className="text-base sm:text-xl font-bold text-violet-900 mt-1.5 break-words">{formatINR(totals.verified)}</p>
+          <p className="text-[11px] sm:text-xs text-violet-700 mt-1">{totals.verifiedCount} awaiting Executive Director approval</p>
         </div>
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
-          <p className="text-[11px] font-bold uppercase tracking-widest text-emerald-700">Approved</p>
-          <p className="text-xl font-bold text-emerald-900 mt-1.5">{formatINR(totals.approved)}</p>
-          <p className="text-xs text-emerald-700 mt-1">{totals.approvedCount} awaiting payment</p>
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 sm:p-4">
+          <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-emerald-700">Approved</p>
+          <p className="text-base sm:text-xl font-bold text-emerald-900 mt-1.5 break-words">{formatINR(totals.approved)}</p>
+          <p className="text-[11px] sm:text-xs text-emerald-700 mt-1">{totals.approvedCount} awaiting payment</p>
         </div>
-        <div className="rounded-xl border border-blue-200 bg-blue-50 p-4">
-          <p className="text-[11px] font-bold uppercase tracking-widest text-blue-700">Reimbursed</p>
-          <p className="text-xl font-bold text-blue-900 mt-1.5">{formatINR(totals.reimbursed)}</p>
-          <p className="text-xs text-blue-700 mt-1">Total paid out to you</p>
+        <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 sm:p-4">
+          <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-blue-700">Reimbursed</p>
+          <p className="text-base sm:text-xl font-bold text-blue-900 mt-1.5 break-words">{formatINR(totals.reimbursed)}</p>
+          <p className="text-[11px] sm:text-xs text-blue-700 mt-1">Total paid out to you</p>
         </div>
       </div>
 

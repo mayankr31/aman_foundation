@@ -449,9 +449,9 @@ function HrEmployeeProfileContent() {
       </Link>
 
       {!isEditing && (
-      <div className="bg-surface-container-lowest rounded-xl p-5 sm:p-8 shadow-ambient border border-surface-container-low mb-8 relative overflow-hidden">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 relative z-10">
-          <div className="flex flex-col md:flex-row gap-6 items-center">
+      <div className="bg-surface-container-lowest rounded-xl p-4 sm:p-8 shadow-ambient border border-surface-container-low mb-8 relative overflow-hidden">
+        <div className="flex flex-col md:flex-row justify-between items-center gap-5 sm:gap-6 relative z-10 w-full">
+          <div className="flex w-full min-w-0 flex-col md:flex-row gap-5 sm:gap-6 items-center md:w-auto">
             <div className="w-24 h-24 md:w-32 md:h-32 rounded-full overflow-hidden shrink-0 border-4 border-surface shadow-md bg-surface-container-high flex items-center justify-center">
               <Avatar
                 src={employee.avatar}
@@ -462,19 +462,19 @@ function HrEmployeeProfileContent() {
                 onClick={() => setLightboxPhoto(employee.avatar)}
               />
             </div>
-            <div className="text-center md:text-left">
-              <h2 className="page-title text-on-surface capitalize mb-1">
+            <div className="w-full min-w-0 text-center md:text-left">
+              <h2 className="page-title text-on-surface capitalize mb-1 break-words">
                 {employee.name || employee.username}
               </h2>
               <div className="flex flex-wrap justify-center md:justify-start items-center gap-2 text-sm text-on-surface-variant">
-                <span className="text-primary font-semibold">
+                <span className="text-primary font-semibold break-words">
                   {formatRoleLabel(employee.role)}
                 </span>
-                <span className="w-1.5 h-1.5 bg-slate-300 rounded-full"></span>
-                <span>{employee.department || "Unassigned"}</span>
+                <span className="w-1.5 h-1.5 bg-slate-300 rounded-full shrink-0"></span>
+                <span className="break-words">{employee.department || "Unassigned"}</span>
               </div>
               {employee.employeeId && (
-                <p className="text-[11px] font-semibold text-slate-400 mt-2">{employee.employeeId}</p>
+                <p className="text-[11px] font-semibold text-slate-400 mt-2 break-words">{employee.employeeId}</p>
               )}
               {employee.status === "INACTIVE" && (
                 <span className="inline-flex items-center gap-1.5 mt-3 px-2.5 py-1 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 text-[10px] font-bold uppercase tracking-widest">
@@ -491,7 +491,7 @@ function HrEmployeeProfileContent() {
                 setFieldErrors({});
                 setIsEditing(true);
               }}
-              className="bg-primary hover:bg-primary-container text-white px-4 py-2 rounded-full text-sm font-semibold transition-colors flex items-center gap-2 cursor-pointer shadow-lg shadow-primary/20"
+              className="w-full sm:w-auto justify-center bg-primary hover:bg-primary-container text-white px-4 py-2 rounded-full text-sm font-semibold transition-colors flex items-center gap-2 cursor-pointer shadow-lg shadow-primary/20 shrink-0"
             >
               <span className="material-symbols-outlined text-[18px]">edit</span>
               Edit Details
@@ -716,18 +716,18 @@ function HrEmployeeProfileContent() {
             </div>
           </section>
 
-          <div className="flex justify-end gap-3 pt-2">
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end sm:gap-3 pt-2">
             <button
               type="button"
               onClick={() => setIsEditing(false)}
-              className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer font-semibold"
+              className="w-full sm:w-auto px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer font-semibold text-sm"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 rounded-full bg-primary text-white font-semibold hover:bg-primary-container transition-colors cursor-pointer disabled:opacity-60"
+              className="w-full sm:w-auto px-4 py-2 rounded-full bg-primary text-white font-semibold hover:bg-primary-container transition-colors cursor-pointer disabled:opacity-60 text-sm"
             >
               {saving ? "Saving..." : "Save Changes"}
             </button>

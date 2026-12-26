@@ -692,11 +692,11 @@ export default function ProgramDetail() {
             <h2 className="page-title text-on-surface break-words">{program.name}</h2>
             <p className="page-description mt-2 line-clamp-2" title={program.description || ""}>{program.description || "No description"}</p>
           </div>
-          <div className="flex flex-wrap gap-3 shrink-0">
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:gap-3 shrink-0">
             {(isAdmin || canManagePeople) && (
               <button
                 onClick={() => setShowEditProgram(true)}
-                className="bg-surface-container text-on-surface px-4 py-2 rounded-full text-xs font-semibold hover:bg-surface-container-high transition-colors flex items-center gap-2 cursor-pointer border border-outline-variant/20"
+                className="justify-center bg-surface-container text-on-surface px-3 sm:px-4 py-2 rounded-full text-xs font-semibold hover:bg-surface-container-high transition-colors flex items-center gap-1.5 sm:gap-2 cursor-pointer border border-outline-variant/20"
               >
                 <span className="material-symbols-outlined text-sm">edit</span>Edit Program
               </button>
@@ -704,14 +704,14 @@ export default function ProgramDetail() {
             {canDeleteRecords && (
               <button
                 onClick={handleDeleteProgram}
-                className="text-red-600 hover:bg-red-50 px-4 py-2 rounded-full text-xs font-semibold transition-colors flex items-center gap-2 cursor-pointer border border-red-200 bg-transparent"
+                className="justify-center text-red-600 hover:bg-red-50 px-3 sm:px-4 py-2 rounded-full text-xs font-semibold transition-colors flex items-center gap-1.5 sm:gap-2 cursor-pointer border border-red-200 bg-transparent"
               >
                 <span className="material-symbols-outlined text-sm">delete</span>Delete Program
               </button>
             )}
             <button
               onClick={openEnrollModal}
-              className="bg-primary text-white px-4 py-2 rounded-full text-xs font-semibold hover:bg-primary-container transition-all flex items-center gap-2 shadow-lg active:scale-95 cursor-pointer border-none"
+              className="col-span-2 sm:col-span-1 justify-center bg-primary text-white px-3 sm:px-4 py-2 rounded-full text-xs font-semibold hover:bg-primary-container transition-all flex items-center gap-1.5 sm:gap-2 shadow-lg active:scale-95 cursor-pointer border-none"
             >
               <span className="material-symbols-outlined text-sm">person_add</span>Add Participant
             </button>
@@ -719,14 +719,18 @@ export default function ProgramDetail() {
         </div>
 
         {/* Stats row */}
-        <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs font-semibold text-on-surface-variant">
-          <span><strong className="text-on-surface">{assignments.length}</strong> Enrollments</span>
-          <span><strong className="text-on-surface">{components.length}</strong> Activities</span>
+        <div className="grid grid-cols-2 gap-2 text-xs font-semibold text-on-surface-variant sm:flex sm:flex-wrap sm:gap-x-6 sm:gap-y-2">
+          <span className="rounded-lg bg-surface-container-low/50 px-3 py-2 break-words sm:bg-transparent sm:p-0">
+            <strong className="text-on-surface">{assignments.length}</strong> Enrollments
+          </span>
+          <span className="rounded-lg bg-surface-container-low/50 px-3 py-2 break-words sm:bg-transparent sm:p-0">
+            <strong className="text-on-surface">{components.length}</strong> Activities
+          </span>
           {components.map((component) => {
             const config = getTypeConfig(component.typeKey);
             const count = (assignmentsByType[component.typeKey] || []).length;
             return (
-              <span key={component.typeKey}>
+              <span key={component.typeKey} className="rounded-lg bg-surface-container-low/50 px-3 py-2 break-words sm:bg-transparent sm:p-0">
                 {config?.label || component.typeKey}: <strong className="text-on-surface">{count}</strong>
                 {component.target ? ` / ${component.target} ${config?.programTargetUnit || ""}` : ""}
               </span>

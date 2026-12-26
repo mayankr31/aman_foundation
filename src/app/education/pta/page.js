@@ -14,6 +14,30 @@ import usePagination from "@/lib/usePagination";
 import { formatDate } from "@/lib/date";
 import { isProgramStaffRole } from "@/lib/roles";
 
+function mapEventRecord(ev) {
+  const dt = ev?.date ? new Date(ev.date) : null;
+  const valid = dt && !Number.isNaN(dt.getTime());
+  const timeStr = valid
+    ? dt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    : "";
+  return {
+    id: ev.id,
+    title: ev.title,
+    status: ev.status,
+    statusClass:
+      ev.status === "Completed"
+        ? "bg-surface-container text-on-surface-variant"
+        : "bg-primary-fixed text-on-primary-fixed",
+    description: ev.description,
+    rawDate: ev.date,
+    date: `${formatDate(ev.date)}${timeStr ? ` • ${timeStr}` : ""}`,
+    location: ev.location,
+    programId: ev.programId,
+  };
+}
+
+const FORM_LABEL_CLASS =
+  "text-[11px] font-semibold text-on-surface-variant uppercase tracking-wide";
 
 export default function PtaPrograms() {
   const { token, user } = useAuth();
@@ -27,7 +51,7 @@ export default function PtaPrograms() {
   const [events, setEvents] = useState([]);
 
   // Calendar states and logic
-  const [currentDate, setCurrentDate] = useState(new Date(2026, 5, 3)); // June 2026
+  const [currentDate, setCurrentDate] = useState(() => new Date());
   const [selectedCell, setSelectedCell] = useState(null);
 
   const monthNames = [
@@ -89,16 +113,7 @@ export default function PtaPrograms() {
         const eventRes = await fetch("/api/events", { headers });
         const eventJson = await eventRes.json();
         if (eventJson.success) {
-          setEvents(eventJson.data.map(ev => ({
-            id: ev.id,
-            title: ev.title,
-            status: ev.status,
-            statusClass: ev.status === "Completed" ? "bg-surface-container text-on-surface-variant" : "bg-primary-fixed text-on-primary-fixed",
-            description: ev.description,
-            date: formatDate(ev.date) + " • " + new Date(ev.date).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
-            location: ev.location,
-            programId: ev.programId
-          })));
+          setEvents(eventJson.data.map(mapEventRecord));
         }
       } catch (err) {
         console.error("Failed to load programs/events:", err);
@@ -107,21 +122,15 @@ export default function PtaPrograms() {
     loadProgramsAndEvents();
   }, [token]);
 
-  const parseEventDate = (dateStr) => {
-    try {
-      const parts = dateStr.split(" • ");
-      const datePart = parts[0];
-      const dateObj = new Date(datePart);
-      if (isNaN(dateObj.getTime())) return null;
-      return dateObj;
-    } catch (e) {
-      return null;
-    }
+  const getEventDate = (event) => {
+    if (!event?.rawDate) return null;
+    const d = new Date(event.rawDate);
+    return Number.isNaN(d.getTime()) ? null : d;
   };
 
   const getEventsForDay = (cell) => {
     return events.filter((e) => {
-      const d = parseEventDate(e.date);
+      const d = getEventDate(e);
       if (!d) return false;
       return (
         d.getDate() === cell.day &&
@@ -161,10 +170,10 @@ export default function PtaPrograms() {
     return `${monthName} ${day}, ${yr}${timeFormatted}`;
   };
 
-  const displayedEvents = selectedCell 
+  const displayedEvents = selectedCell
     ? getEventsForDay(selectedCell)
     : events.filter((e) => {
-        const d = parseEventDate(e.date);
+        const d = getEventDate(e);
         if (!d) return false;
         return d.getMonth() === month && d.getFullYear() === year;
       });
@@ -244,16 +253,7 @@ export default function PtaPrograms() {
           const loadRes = await fetch("/api/events", { headers: token ? { Authorization: `Bearer ${token}` } : {} });
           const loadJson = await loadRes.json();
           if (loadJson.success) {
-            setEvents(loadJson.data.map(ev => ({
-              id: ev.id,
-              title: ev.title,
-              status: ev.status,
-              statusClass: ev.status === "Completed" ? "bg-surface-container text-on-surface-variant" : "bg-primary-fixed text-on-primary-fixed",
-              description: ev.description,
-              date: formatDate(ev.date) + " • " + new Date(ev.date).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
-              location: ev.location,
-              programId: ev.programId
-            })));
+            setEvents(loadJson.data.map(mapEventRecord));
           }
         } else {
           toast.error(json.error || "Failed to add event");
@@ -298,16 +298,16 @@ export default function PtaPrograms() {
               PTA &amp; Programs Hub
             </h1>
           </div>
-          <div className="flex flex-wrap gap-3 font-sans shrink-0">
+          <div className="grid w-full grid-cols-2 gap-2 font-sans sm:w-auto md:flex md:flex-wrap md:gap-3 md:shrink-0">
             {canManageEvents && (
               <button
                 onClick={() => {
                   setModalType("Event");
                   setShowAddModal(true);
                 }}
-                className="flex-1 md:flex-none bg-surface-container-lowest text-on-surface border border-outline-variant/30 px-4 py-2 rounded-full text-sm font-medium hover:bg-surface-container-low transition-colors shadow-sm flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full md:w-auto bg-surface-container-lowest text-on-surface border border-outline-variant/30 px-3 md:px-4 py-2 rounded-full text-xs md:text-sm font-medium hover:bg-surface-container-low transition-colors shadow-sm flex items-center justify-center gap-1.5 md:gap-2 cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[18px]">calendar_month</span>
+                <span className="material-symbols-outlined text-[18px] shrink-0">calendar_month</span>
                 <span className="whitespace-nowrap">Schedule Meeting</span>
               </button>
             )}
@@ -317,9 +317,9 @@ export default function PtaPrograms() {
                   setModalType("Program");
                   setShowAddModal(true);
                 }}
-                className="flex-1 md:flex-none bg-gradient-to-br from-primary to-primary-container text-on-primary px-4 py-2 rounded-full text-sm font-medium hover:opacity-90 transition-opacity shadow-[0_4px_12px_rgba(0,104,87,0.2)] flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full md:w-auto bg-gradient-to-br from-primary to-primary-container text-on-primary px-3 md:px-4 py-2 rounded-full text-xs md:text-sm font-medium hover:opacity-90 transition-opacity shadow-[0_4px_12px_rgba(0,104,87,0.2)] flex items-center justify-center gap-1.5 md:gap-2 cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[18px]">add</span>
+                <span className="material-symbols-outlined text-[18px] shrink-0">add</span>
                 <span className="whitespace-nowrap">Launch Program</span>
               </button>
             )}
@@ -435,7 +435,11 @@ export default function PtaPrograms() {
                 {/* Calendar Cells */}
                 {calendarCells.map((cell, idx) => {
                   const dayEvents = getEventsForDay(cell);
-                  const isToday = cell.day === 3 && cell.month === 5 && cell.year === 2026; // June 3, 2026
+                  const today = new Date();
+                  const isToday =
+                    cell.day === today.getDate() &&
+                    cell.month === today.getMonth() &&
+                    cell.year === today.getFullYear();
                   const isSelected = selectedCell && 
                                      selectedCell.day === cell.day && 
                                      selectedCell.month === cell.month && 
@@ -549,77 +553,112 @@ export default function PtaPrograms() {
           }
         >
           <form id="pta-add-form" onSubmit={handleAddSubmit} className="space-y-4 text-sm font-sans">
-            <input
-              type="text"
-              required
-              aria-label="Title or name"
-              placeholder={modalType === "Program" ? "Program title, e.g. Vocational Training Camp" : "Meeting title, e.g. PTA Special Assembly"}
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface"
-            />
-            <textarea
-              required
-              rows="3"
-              aria-label="Description"
-              placeholder={modalType === "Program" ? "Program description, goals and outline" : "Meeting agenda and description"}
-              value={newDesc}
-              onChange={(e) => setNewDesc(e.target.value)}
-              className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface resize-none"
-            />
-            {modalType === "Program" ? (
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="pta-add-name" className={FORM_LABEL_CLASS}>
+                {modalType === "Program" ? "Program Name" : "Event Title"} <span className="text-error">*</span>
+              </label>
               <input
+                id="pta-add-name"
                 type="text"
                 required
-                aria-label="Planned duration"
-                placeholder="Planned duration, e.g. 4 Months"
-                value={newDate}
-                onChange={(e) => setNewDate(e.target.value)}
+                placeholder={modalType === "Program" ? "Program title, e.g. Vocational Training Camp" : "Meeting title, e.g. PTA Special Assembly"}
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
                 className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface"
               />
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <DateInput
-                  required
-                  aria-label="Event date"
-                  placeholder="Event date"
-                  value={newEventDate}
-                  onChange={(e) => setNewEventDate(e.target.value)}
-                  className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent dark:bg-slate-900 text-on-surface"
-                />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="pta-add-description" className={FORM_LABEL_CLASS}>
+                Description <span className="text-error">*</span>
+              </label>
+              <textarea
+                id="pta-add-description"
+                required
+                rows="3"
+                placeholder={modalType === "Program" ? "Program description, goals and outline" : "Meeting agenda and description"}
+                value={newDesc}
+                onChange={(e) => setNewDesc(e.target.value)}
+                className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface resize-none"
+              />
+            </div>
+            {modalType === "Program" ? (
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="pta-add-duration" className={FORM_LABEL_CLASS}>
+                  Planned Duration <span className="text-error">*</span>
+                </label>
                 <input
-                  type="time"
+                  id="pta-add-duration"
+                  type="text"
                   required
-                  aria-label="Event time"
-                  value={newEventTime}
-                  onChange={(e) => setNewEventTime(e.target.value)}
-                  className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent dark:bg-slate-900 text-on-surface"
+                  placeholder="Planned duration, e.g. 4 Months"
+                  value={newDate}
+                  onChange={(e) => setNewDate(e.target.value)}
+                  className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface"
                 />
               </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="pta-add-event-date" className={FORM_LABEL_CLASS}>
+                    Event Date <span className="text-error">*</span>
+                  </label>
+                  <DateInput
+                    id="pta-add-event-date"
+                    required
+                    placeholder="Event date"
+                    value={newEventDate}
+                    onChange={(e) => setNewEventDate(e.target.value)}
+                    className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent dark:bg-slate-900 text-on-surface"
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="pta-add-event-time" className={FORM_LABEL_CLASS}>
+                    Event Time <span className="text-error">*</span>
+                  </label>
+                  <input
+                    id="pta-add-event-time"
+                    type="time"
+                    required
+                    value={newEventTime}
+                    onChange={(e) => setNewEventTime(e.target.value)}
+                    className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent dark:bg-slate-900 text-on-surface"
+                  />
+                </div>
+              </div>
             )}
-            <input
-              type="text"
-              required
-              aria-label={modalType === "Program" ? "Expected participants" : "Location or venue"}
-              placeholder={modalType === "Program" ? "Expected participants, e.g. 80 Enrolled" : "Location or venue, e.g. Classroom 4A"}
-              value={newLoc}
-              onChange={(e) => setNewLoc(e.target.value)}
-              className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface"
-            />
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="pta-add-loc" className={FORM_LABEL_CLASS}>
+                {modalType === "Program" ? "Expected Participants" : "Location or Venue"} <span className="text-error">*</span>
+              </label>
+              <input
+                id="pta-add-loc"
+                type="text"
+                required
+                placeholder={modalType === "Program" ? "Expected participants, e.g. 80 Enrolled" : "Location or venue, e.g. Classroom 4A"}
+                value={newLoc}
+                onChange={(e) => setNewLoc(e.target.value)}
+                className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface"
+              />
+            </div>
             {modalType === "Event" && (
-              <div className="relative">
-                <select
-                  aria-label="Linked program (optional)"
-                  value={newProgramId}
-                  onChange={(e) => setNewProgramId(e.target.value)}
-                  className="w-full px-4 py-2 pr-10 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent dark:bg-slate-900 text-on-surface appearance-none cursor-pointer"
-                >
-                  <option value="">No linked program (independent event)</option>
-                  {programs.map(p => (
-                    <option key={p.id} value={p.id}>{p.title}</option>
-                  ))}
-                </select>
-                <span className="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-[18px] text-on-surface-variant pointer-events-none">expand_more</span>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="pta-add-program" className={FORM_LABEL_CLASS}>
+                  Linked Program (optional)
+                </label>
+                <div className="relative">
+                  <select
+                    id="pta-add-program"
+                    value={newProgramId}
+                    onChange={(e) => setNewProgramId(e.target.value)}
+                    className="w-full px-4 py-2 pr-10 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent dark:bg-slate-900 text-on-surface appearance-none cursor-pointer"
+                  >
+                    <option value="">No linked program (independent event)</option>
+                    {programs.map(p => (
+                      <option key={p.id} value={p.id}>{p.title}</option>
+                    ))}
+                  </select>
+                  <span className="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-[18px] text-on-surface-variant pointer-events-none">expand_more</span>
+                </div>
               </div>
             )}
           </form>

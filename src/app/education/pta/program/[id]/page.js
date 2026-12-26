@@ -517,25 +517,55 @@ export default function PtaProgramDetail() {
           }
         >
           <form id="add-program-event-form" onSubmit={handleAddEvent} className="space-y-4">
-            <input value={eventForm.title} onChange={e => setEventForm(f => ({ ...f, title: e.target.value }))} required aria-label="Event title" placeholder="Event title, e.g. Kickoff Meeting"
-              className="w-full px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface text-sm focus:outline-none focus:border-primary" />
-            <textarea value={eventForm.description} onChange={e => setEventForm(f => ({ ...f, description: e.target.value }))} required rows="3" aria-label="Description" placeholder="Event description and agenda"
-              className="w-full px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface text-sm focus:outline-none focus:border-primary resize-none" />
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <DateInput value={eventForm.date} onChange={e => setEventForm(f => ({ ...f, date: e.target.value }))} required aria-label="Event date" placeholder="Event date"
-                className="px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface text-sm focus:outline-none focus:border-primary" />
-              <input type="time" value={eventForm.time} onChange={e => setEventForm(f => ({ ...f, time: e.target.value }))} required aria-label="Event time"
-                className="px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface text-sm focus:outline-none focus:border-primary" />
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="pta-event-title" className="text-[11px] font-semibold text-on-surface-variant uppercase tracking-wide">
+                Event Title <span className="text-error">*</span>
+              </label>
+              <input id="pta-event-title" value={eventForm.title} onChange={e => setEventForm(f => ({ ...f, title: e.target.value }))} required placeholder="Event title, e.g. Kickoff Meeting"
+                className="w-full px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface text-sm focus:outline-none focus:border-primary" />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="pta-event-description" className="text-[11px] font-semibold text-on-surface-variant uppercase tracking-wide">
+                Description <span className="text-error">*</span>
+              </label>
+              <textarea id="pta-event-description" value={eventForm.description} onChange={e => setEventForm(f => ({ ...f, description: e.target.value }))} required rows="3" placeholder="Event description and agenda"
+                className="w-full px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface text-sm focus:outline-none focus:border-primary resize-none" />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <input value={eventForm.location} onChange={e => setEventForm(f => ({ ...f, location: e.target.value }))} aria-label="Location or venue" placeholder="Location or venue, e.g. Auditorium"
-                className="px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface text-sm focus:outline-none focus:border-primary" />
-              <div className="relative">
-                <select value={eventForm.status} onChange={e => setEventForm(f => ({ ...f, status: e.target.value }))} aria-label="Event status"
-                  className="w-full px-3 py-2 pr-10 border border-outline-variant rounded-lg bg-surface text-on-surface text-sm focus:outline-none focus:border-primary appearance-none cursor-pointer">
-                  {["Scheduled", "Completed", "Cancelled"].map(s => <option key={s} value={s}>{s}</option>)}
-                </select>
-                <span className="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-[18px] text-on-surface-variant pointer-events-none">expand_more</span>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="pta-event-date" className="text-[11px] font-semibold text-on-surface-variant uppercase tracking-wide">
+                  Event Date <span className="text-error">*</span>
+                </label>
+                <DateInput id="pta-event-date" value={eventForm.date} onChange={e => setEventForm(f => ({ ...f, date: e.target.value }))} required placeholder="Event date"
+                  className="px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface text-sm focus:outline-none focus:border-primary" />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="pta-event-time" className="text-[11px] font-semibold text-on-surface-variant uppercase tracking-wide">
+                  Event Time <span className="text-error">*</span>
+                </label>
+                <input id="pta-event-time" type="time" value={eventForm.time} onChange={e => setEventForm(f => ({ ...f, time: e.target.value }))} required
+                  className="px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface text-sm focus:outline-none focus:border-primary" />
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="pta-event-location" className="text-[11px] font-semibold text-on-surface-variant uppercase tracking-wide">
+                  Location or Venue
+                </label>
+                <input id="pta-event-location" value={eventForm.location} onChange={e => setEventForm(f => ({ ...f, location: e.target.value }))} placeholder="Location or venue, e.g. Auditorium"
+                  className="px-3 py-2 border border-outline-variant rounded-lg bg-surface text-on-surface text-sm focus:outline-none focus:border-primary" />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="pta-event-status" className="text-[11px] font-semibold text-on-surface-variant uppercase tracking-wide">
+                  Status
+                </label>
+                <div className="relative">
+                  <select id="pta-event-status" value={eventForm.status} onChange={e => setEventForm(f => ({ ...f, status: e.target.value }))}
+                    className="w-full px-3 py-2 pr-10 border border-outline-variant rounded-lg bg-surface text-on-surface text-sm focus:outline-none focus:border-primary appearance-none cursor-pointer">
+                    {["Scheduled", "Completed", "Cancelled"].map(s => <option key={s} value={s}>{s}</option>)}
+                  </select>
+                  <span className="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-[18px] text-on-surface-variant pointer-events-none">expand_more</span>
+                </div>
               </div>
             </div>
           </form>

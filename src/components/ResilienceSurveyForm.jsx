@@ -591,9 +591,9 @@ export default function ResilienceSurveyForm({
       }
     >
       {/* Progress Header */}
-      <div className="bg-surface-container-low p-4 sm:p-6 border-b border-outline-variant/10">
-        <h1 className="text-2xl font-bold font-headline text-on-surface mb-2">{title}</h1>
-        <div className="flex items-center justify-between text-sm font-sans text-on-surface-variant font-medium">
+      <div className="bg-surface-container-low p-3.5 sm:p-6 border-b border-outline-variant/10">
+        <h1 className="text-lg sm:text-2xl font-bold font-headline text-on-surface mb-2 break-words">{title}</h1>
+        <div className="flex flex-wrap items-center justify-between gap-1 text-xs sm:text-sm font-sans text-on-surface-variant font-medium">
           <span>{isScorecardStep ? "Scorecard" : section.title}</span>
           <span>
             Step {currentStep + 1} of {TOTAL_STEPS}
@@ -608,7 +608,7 @@ export default function ResilienceSurveyForm({
       </div>
 
       {/* Content Body */}
-      <div className="p-4 sm:p-6 md:p-8 min-h-[400px]">
+      <div className="p-3.5 sm:p-6 md:p-8 min-h-[300px] sm:min-h-[400px]">
         {sectionErrors.length > 0 && (
           <div className="mb-5 p-3 rounded-lg border border-error/30 bg-error-container/10 font-sans">
             <p className="text-xs font-bold text-error mb-1">
@@ -623,14 +623,14 @@ export default function ResilienceSurveyForm({
       </div>
 
       {/* Footer Actions */}
-      <div className="sticky bottom-0 z-10 bg-surface-container-low p-4 sm:p-6 border-t border-outline-variant/10 flex flex-col-reverse gap-3 font-sans sm:flex-row sm:items-center sm:justify-between">
+      <div className="sticky bottom-0 z-10 bg-surface-container-low p-3 sm:p-4 sm:p-6 border-t border-outline-variant/10 grid grid-cols-2 gap-2 font-sans sm:flex sm:items-center sm:justify-between sm:gap-3">
         <ModalActionButton
           type="button"
           onClick={handlePrev}
           disabled={
             currentStep === 0 && !(mode === "embedded" && typeof onBack === "function")
           }
-          className={`px-5 py-2.5 rounded text-sm font-bold flex items-center gap-2 ${
+          className={`w-full sm:w-auto justify-center px-3 sm:px-5 py-2.5 rounded text-xs sm:text-sm font-bold flex items-center gap-1.5 sm:gap-2 ${
             currentStep === 0 && !(mode === "embedded" && typeof onBack === "function")
               ? "opacity-50 cursor-not-allowed text-on-surface-variant"
               : "text-primary hover:bg-primary/10 transition-colors"
@@ -644,7 +644,7 @@ export default function ResilienceSurveyForm({
           type="button"
           onClick={handleNext}
           disabled={isSubmitting}
-          className="gradient-primary bg-primary text-on-primary px-6 py-2.5 rounded font-bold text-sm hover:opacity-90 transition-opacity flex items-center gap-2 shadow-glow disabled:opacity-50"
+          className="w-full sm:w-auto justify-center gradient-primary bg-primary text-on-primary px-3 sm:px-6 py-2.5 rounded font-bold text-xs sm:text-sm hover:opacity-90 transition-opacity flex items-center gap-1.5 sm:gap-2 shadow-glow disabled:opacity-50"
         >
           {!isScorecardStep ? (
             <>

@@ -459,9 +459,9 @@ function FellowProfileDetailContent() {
       )}
 
       {/* Hero Section */}
-      <header className="bg-surface-container-lowest rounded-xl p-5 sm:p-8 shadow-ambient flex flex-col lg:flex-row gap-8 items-start justify-between relative overflow-hidden group mb-8 border border-surface-container-low">
+      <header className="bg-surface-container-lowest rounded-xl p-4 sm:p-8 shadow-ambient flex flex-col lg:flex-row gap-6 sm:gap-8 items-center lg:items-start justify-between relative overflow-hidden group mb-6 sm:mb-8 border border-surface-container-low">
         <div className="absolute top-0 right-0 w-80 h-80 bg-primary/5 rounded-bl-full blur-3xl -mr-10 -mt-10 transition-transform group-hover:scale-110 duration-700"></div>
-        <div className="flex min-w-0 flex-1 flex-col md:flex-row gap-6 items-start relative z-10">
+        <div className="flex w-full min-w-0 flex-1 flex-col md:flex-row gap-4 sm:gap-6 items-center md:items-start relative z-10">
           <div className="w-24 h-24 md:w-32 md:h-32 rounded-full overflow-hidden shrink-0 border-4 border-surface shadow-md bg-surface-container-high flex items-center justify-center">
             <Avatar
               src={fellow.avatar}
@@ -472,13 +472,13 @@ function FellowProfileDetailContent() {
               onClick={() => setLightboxPhoto(fellow.avatar)}
             />
           </div>
-          <div className="pt-2 min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-3 mb-2">
+          <div className="w-full pt-1 sm:pt-2 min-w-0 flex-1 text-center md:text-left">
+            <div className="flex flex-wrap items-center justify-center md:justify-start gap-3 mb-2">
               <h2 className="page-title text-on-surface capitalize break-words">
                 {fellow.name}
               </h2>
             </div>
-            <p className="text-on-surface-variant font-medium mb-4 flex flex-wrap items-center gap-2 break-words">
+            <p className="text-on-surface-variant font-medium mb-4 flex flex-wrap items-center justify-center md:justify-start gap-2 break-words">
               <span className="material-symbols-outlined text-sm text-primary shrink-0">location_on</span>
               <span>{fellowLocation}</span>
               <span className="hidden sm:inline text-on-surface-variant">•</span>
@@ -492,8 +492,8 @@ function FellowProfileDetailContent() {
                 <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
               </button>
             </p>
-            <div className="grid grid-cols-1 gap-x-6 gap-y-2 text-xs font-medium text-slate-500 font-sans sm:grid-cols-2 xl:grid-cols-3">
-              <div className="min-w-0 break-words">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-left text-xs font-medium text-slate-500 font-sans sm:gap-x-6 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="col-span-2 min-w-0 break-words sm:col-span-1">
                 <span className="font-bold text-on-surface">Email:</span>{" "}
                 {fellow.email ? (
                   <a
@@ -510,7 +510,7 @@ function FellowProfileDetailContent() {
                 <span className="font-bold text-on-surface">Username:</span>{" "}
                 {personDetails.username ? `@${personDetails.username}` : "—"}
               </div>
-              <div className="min-w-0 break-words">
+              <div className="col-span-2 min-w-0 break-words xl:col-span-1">
                 <span className="font-bold text-on-surface">Emergency Contact:</span>{" "}
                 {personDetails.emergencyContactName || "—"}
                 {personDetails.emergencyContactPhone ? (
@@ -525,7 +525,7 @@ function FellowProfileDetailContent() {
                   </>
                 ) : null}
               </div>
-              <div className="min-w-0 break-words">
+              <div className="col-span-2 min-w-0 break-words sm:col-span-1">
                 <span className="font-bold text-on-surface">Assigned School:</span>{" "}
                 {assignedSchool ? assignedSchool.name : "Unassigned"}
               </div>
@@ -533,7 +533,7 @@ function FellowProfileDetailContent() {
                 <span className="font-bold text-on-surface">Class Grades:</span>{" "}
                 {classGrades.length > 0 ? classGrades.join(", ") : "—"}
               </div>
-              <div className="min-w-0 break-words">
+              <div className="col-span-2 min-w-0 break-words sm:col-span-1">
                 <span className="font-bold text-on-surface">Reports To:</span>{" "}
                 {manager
                   ? `${manager.name}${manager.role ? ` (${formatRoleLabel(manager.role)})` : ""}`
@@ -542,10 +542,10 @@ function FellowProfileDetailContent() {
             </div>
           </div>
         </div>
-        <div className="flex flex-wrap gap-3 relative z-10 shrink-0 self-end lg:self-start">
+        <div className="flex w-full sm:w-auto flex-wrap justify-center gap-3 relative z-10 shrink-0 lg:self-start">
           <button
             onClick={() => setShowPDFModal(true)}
-            className="bg-surface-container text-on-surface px-4 py-2 rounded-full text-sm font-medium hover:bg-surface-container-high transition-colors flex items-center gap-2 cursor-pointer border border-outline-variant/20"
+            className="w-full sm:w-auto justify-center bg-surface-container text-on-surface px-4 py-2 rounded-full text-sm font-medium hover:bg-surface-container-high transition-colors flex items-center gap-2 cursor-pointer border border-outline-variant/20"
           >
             <span className="material-symbols-outlined text-[18px]">book</span>
             Learning Framework

@@ -7,7 +7,7 @@ import {
   SELF_SERVICE_LINKS,
   TASK_LINKS,
 } from "@/lib/dashboardRegistry";
-import { isProgramStaffRole } from "@/lib/roles";
+import { isLeaveReviewer, isProgramStaffRole } from "@/lib/roles";
 
 const KPI_GROUP_BY_KEY = new Map(
   KPI_DEFINITIONS.map((kpi) => [kpi.key, kpi.group])
@@ -146,11 +146,24 @@ export function getDashboardSections(role, can, allowedLinkKeys) {
       sections.push(makeSection(LINK_GROUPS.management, managementLinks));
     }
 
-    const selfLinks = pick([...SELF_SERVICE_LINKS, ...TASK_LINKS]).map((link) =>
-      link.key === "self.leaves" && role !== "FELLOW"
-        ? { ...link, label: "Leave Application" }
-        : link
-    );
+    const selfLinks = pick([...SELF_SERVICE_LINKS, ...TASK_LINKS])
+      .map((link) => {
+        if (link.key === "self.leaves") {
+          if (!isLeaveReviewer(role)) {
+            return {
+              ...link,
+              label: role === "FELLOW" ? "My Leaves" : "Leave Application",
+              href: "/hr/leaves",
+            };
+          }
+          return role !== "FELLOW" ? { ...link, label: "Leave Application" } : link;
+        }
+        if (link.key === "self.leave-requests" && !isLeaveReviewer(role)) {
+          return null;
+        }
+        return link;
+      })
+      .filter(Boolean);
     if (selfLinks.length) sections.push(makeSection(LINK_GROUPS.selfService, selfLinks));
 
     const adminLinks = pick(ADMIN_LINKS);

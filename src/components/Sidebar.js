@@ -422,7 +422,7 @@ export default function Sidebar({ isOpen, onClose, collapsed = false, onToggleCo
 
           {/* HR pages: employees, attendance and leave requests are each
               exposed only when the user has that page permission. */}
-          {getHrPageLinks(can).map((link) => (
+          {getHrPageLinks(can, user).map((link) => (
             <Link
               key={link.key}
               href={link.href}

@@ -86,7 +86,7 @@ export default function ProgramComponentPanel({
       </div>
 
       {kpis.length > 0 && (
-        <div className={`grid grid-cols-1 sm:grid-cols-2 ${kpiCols} gap-4 p-6 pb-0`}>
+        <div className={`grid grid-cols-2 sm:grid-cols-2 ${kpiCols} gap-2.5 sm:gap-4 p-4 sm:p-6 pb-0`}>
           {kpis.map((kpi) => {
             const value = kpi.aggregate === "avg" ? getAvg(kpi.key) : getSum(kpi.key);
             let display;
@@ -96,11 +96,11 @@ export default function ProgramComponentPanel({
             else display = Number(value).toLocaleString("en-IN");
 
             return (
-              <div key={kpi.key} className="bg-surface-container-low rounded-lg p-4 border border-outline-variant/10">
-                <span className="font-label text-[11px] uppercase tracking-[0.05em] text-on-surface-variant mb-2 block font-bold">
+              <div key={kpi.key} className="min-w-0 bg-surface-container-low rounded-lg p-3 sm:p-4 border border-outline-variant/10">
+                <span className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.05em] text-on-surface-variant mb-1.5 sm:mb-2 block font-bold break-words">
                   {kpi.label}
                 </span>
-                <span className="text-xl font-bold text-on-surface">{display}</span>
+                <span className="text-base sm:text-xl font-bold text-on-surface break-words">{display}</span>
               </div>
             );
           })}

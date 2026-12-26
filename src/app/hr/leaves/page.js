@@ -12,10 +12,11 @@ import Pagination from "@/components/ui/Pagination";
 import Modal from "@/components/ui/Modal";
 import usePagination from "@/lib/usePagination";
 import { formatDate } from "@/lib/date";
-import { formatRoleLabel, isProgramStaffRole } from "@/lib/roles";
+import { formatRoleLabel, isLeaveReviewer } from "@/lib/roles";
 import OnLeaveToday from "@/components/OnLeaveToday";
 import LeaveDetailsModal from "@/components/LeaveDetailsModal";
 import HolidayManagerModal from "@/components/holidays/HolidayManagerModal";
+import LeaveSelfServiceView from "@/components/leaves/LeaveSelfServiceView";
 import {
   CALENDAR_QUARTERS,
   QUOTA_PERIODS,
@@ -60,6 +61,14 @@ function toNullableNumber(value) {
 function toQuotaNumber(value) {
   const number = toNullableNumber(value);
   return number == null ? 0 : number;
+}
+
+function getBalanceTypeValues(type, balanceQuarter) {
+  const available = type?.available;
+  const quarterData = balanceQuarter ? type?.quarters?.[balanceQuarter - 1] : null;
+  const used = quarterData ? quarterData.used : type?.used || 0;
+  const pending = quarterData ? quarterData.pending : type?.pending || 0;
+  return { available, used, pending, quarters: type?.quarters };
 }
 
 function configPayload(config) {
@@ -120,7 +129,7 @@ export default function LeaveWorkflow() {
 
   const triggerToast = (msg, type = "success") => toast[type](msg);
 
-  const canReview = (POLICY_ADMIN_ROLES.includes(currentUser?.roleName) || currentUser?.roleName === "ADMIN" || currentUser?.roleName === "HR" || isProgramStaffRole(currentUser?.roleName));
+  const canReview = isLeaveReviewer(currentUser?.roleName || currentUser?.role);
   const canManagePolicy = POLICY_ADMIN_ROLES.includes(currentUser?.roleName);
   const canManageHolidays = ["ADMIN", "HR", "EXECUTIVE_DIRECTOR", "SUPER_ADMIN"].includes(
     currentUser?.roleName
@@ -479,6 +488,10 @@ export default function LeaveWorkflow() {
         <span className="text-[10px] font-bold uppercase tracking-widest font-sans">Back to Dashboard</span>
       </Link>
 
+      {!canReview ? (
+        <LeaveSelfServiceView />
+      ) : (
+      <>
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
         <div>
           <p className="text-primary text-xs uppercase tracking-[0.05em] font-bold mb-2 block font-sans">
@@ -523,31 +536,33 @@ export default function LeaveWorkflow() {
                 className="w-full sm:max-w-xs px-3 py-2 text-sm rounded-full border border-outline-variant bg-transparent focus:outline-none focus:border-primary"
                 aria-label="Search staff leave balances"
               />
-              <select
-                value={balanceYear}
-                onChange={(event) => setBalanceYear(Number(event.target.value))}
-                className="px-3 py-2 pr-9 text-sm font-bold rounded-full border border-outline-variant bg-transparent focus:outline-none focus:border-primary"
-                aria-label="Leave balance year"
-              >
-                {yearOptions.map((year) => (
-                  <option key={year} value={year}>
-                    {year}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={balanceQuarter}
-                onChange={(event) => setBalanceQuarter(Number(event.target.value))}
-                className="px-3 py-2 pr-9 text-sm font-bold rounded-full border border-outline-variant bg-transparent focus:outline-none focus:border-primary"
-                aria-label="Leave balance quarter"
-              >
-                <option value={0}>Full year</option>
-                {CALENDAR_QUARTERS.map((quarter) => (
-                  <option key={quarter.quarter} value={quarter.quarter}>
-                    {quarter.label} ({quarter.months})
-                  </option>
-                ))}
-              </select>
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-row sm:items-center">
+                <select
+                  value={balanceYear}
+                  onChange={(event) => setBalanceYear(Number(event.target.value))}
+                  className="w-full sm:w-auto px-3 py-2 pr-9 text-sm font-bold rounded-full border border-outline-variant bg-transparent focus:outline-none focus:border-primary"
+                  aria-label="Leave balance year"
+                >
+                  {yearOptions.map((year) => (
+                    <option key={year} value={year}>
+                      {year}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={balanceQuarter}
+                  onChange={(event) => setBalanceQuarter(Number(event.target.value))}
+                  className="w-full sm:w-auto px-3 py-2 pr-9 text-sm font-bold rounded-full border border-outline-variant bg-transparent focus:outline-none focus:border-primary"
+                  aria-label="Leave balance quarter"
+                >
+                  <option value={0}>Full year</option>
+                  {CALENDAR_QUARTERS.map((quarter) => (
+                    <option key={quarter.quarter} value={quarter.quarter}>
+                      {quarter.label} ({quarter.months})
+                    </option>
+                  ))}
+                </select>
+              </div>
               {balanceQuarter > 0 && (
                 <p className="text-xs text-on-surface-variant sm:ml-auto">
                   Showing Q{balanceQuarter} usage. “Left” is the full-year balance.
@@ -579,64 +594,148 @@ export default function LeaveWorkflow() {
                   : "No leave balance data available."}
               </p>
             ) : (
-              <div className="w-full overflow-x-auto rounded-xl border border-outline-variant/20">
-                <table className="mobile-card-table w-full min-w-[900px] table-fixed text-left border-collapse font-sans text-sm">
-                  <thead>
-                    <tr className="bg-surface-container-low/60 text-on-surface-variant text-xs uppercase tracking-wide font-semibold">
-                      <th className="w-[18%] py-3 px-4">Employee</th>
-                      <th className="w-[12%] py-3 px-4">Role</th>
-                      {balanceColumns.map((column) => (
-                        <th key={column.key} className="py-3 px-4 whitespace-nowrap">
-                          {column.name}
-                        </th>
-                      ))}
-                      <th className="py-3 px-4 whitespace-nowrap">Comp Off</th>
-                      <th className="py-3 px-4 whitespace-nowrap">Paid Leave Available</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {pagedBalanceRows.map((row, rowIndex) => (
-                      <tr
-                        key={row.user.id}
-                        className={`border-t border-surface-container/70 transition-colors hover:bg-surface-container-low/50 ${
-                          rowIndex % 2 === 1 ? "bg-surface-container-low/40" : ""
-                        }`}
-                      >
-                        <td data-label="" className="py-3.5 px-4 align-top">
-                          <div className="font-semibold text-sm text-on-surface">{row.user.name}</div>
-                          <div className="text-xs text-on-surface-variant">{row.user.department || "—"}</div>
-                        </td>
-                        <td data-label="Role" className="py-3.5 px-4 align-top text-xs text-on-surface-variant">
-                          {formatRoleLabel(row.user.role)}
-                        </td>
-                        {balanceColumns.map((column) => {
-                          const type = row.types[column.key];
-                          const available = type?.available;
-                          const quarterData = balanceQuarter
-                            ? type?.quarters?.[balanceQuarter - 1]
-                            : null;
-                          const used = quarterData ? quarterData.used : type?.used || 0;
-                          const pending = quarterData ? quarterData.pending : type?.pending || 0;
-                          return (
-                            <td key={column.key} data-label={column.name} className="py-3.5 px-4 align-top tabular-nums">
-                              {available == null ? (
-                                <span className="text-xs text-on-surface-variant">
-                                  {used ? `${used} taken` : "—"}
-                                </span>
-                              ) : (
-                                <div className="flex flex-col gap-0.5">
-                                  <span className="text-sm font-bold text-on-surface">{available} left</span>
+              <>
+                <div className="hidden w-full overflow-x-auto rounded-xl border border-outline-variant/20 md:block">
+                  <table className="w-full min-w-[760px] table-auto border-collapse text-left font-sans text-sm">
+                    <thead>
+                      <tr className="bg-surface-container-low/60 text-on-surface-variant text-xs uppercase tracking-wide font-semibold">
+                        <th className="min-w-[180px] px-3 py-3 align-bottom">Employee</th>
+                        <th className="min-w-[130px] px-3 py-3 align-bottom">Role</th>
+                        {balanceColumns.map((column) => (
+                          <th key={column.key} className="min-w-[150px] px-3 py-3 align-bottom whitespace-normal break-words">
+                            {column.name}
+                          </th>
+                        ))}
+                        <th className="min-w-[130px] px-3 py-3 align-bottom whitespace-normal break-words">Comp Off</th>
+                        <th className="min-w-[150px] px-3 py-3 align-bottom whitespace-normal break-words">Paid Leave Available</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {pagedBalanceRows.map((row, rowIndex) => (
+                        <tr
+                          key={row.user.id}
+                          className={`border-t border-surface-container/70 transition-colors hover:bg-surface-container-low/50 ${
+                            rowIndex % 2 === 1 ? "bg-surface-container-low/40" : ""
+                          }`}
+                        >
+                          <td className="px-3 py-3.5 align-top">
+                            <div className="font-semibold text-sm text-on-surface break-words">{row.user.name}</div>
+                            <div className="text-xs text-on-surface-variant break-words">{row.user.department || "—"}</div>
+                          </td>
+                          <td className="px-3 py-3.5 align-top text-xs text-on-surface-variant break-words">
+                            {formatRoleLabel(row.user.role)}
+                          </td>
+                          {balanceColumns.map((column) => {
+                            const values = getBalanceTypeValues(row.types[column.key], balanceQuarter);
+                            return (
+                              <td key={column.key} className="px-3 py-3.5 align-top tabular-nums">
+                                {values.available == null ? (
                                   <span className="text-xs text-on-surface-variant">
-                                    {used} taken{pending > 0 ? ` · ${pending} pending` : ""}
+                                    {values.used ? `${values.used} taken` : "—"}
                                   </span>
-                                </div>
+                                ) : (
+                                  <div className="flex flex-col gap-0.5">
+                                    <span className="text-sm font-bold text-on-surface">{values.available} left</span>
+                                    <span className="text-xs text-on-surface-variant">
+                                      {values.used} taken{values.pending > 0 ? ` · ${values.pending} pending` : ""}
+                                    </span>
+                                  </div>
+                                )}
+                                {Array.isArray(values.quarters) && values.quarters.length > 0 && (
+                                  <div className="mt-1.5 grid grid-cols-2 gap-1">
+                                    {values.quarters.map((quarter) => (
+                                      <span
+                                        key={quarter.quarter}
+                                        className={`text-[11px] font-semibold px-1.5 py-0.5 rounded text-center tabular-nums ${
+                                          balanceQuarter === quarter.quarter
+                                            ? "bg-primary/10 text-primary"
+                                            : "bg-surface-container text-on-surface-variant"
+                                        }`}
+                                        title={
+                                          quarter.quota != null
+                                            ? `${quarter.available} of ${quarter.quota} day(s) left in ${quarter.label}`
+                                            : undefined
+                                        }
+                                      >
+                                        {quarter.label} {quarter.used}
+                                        {quarter.quota != null ? `/${quarter.quota}` : ""}
+                                      </span>
+                                    ))}
+                                  </div>
+                                )}
+                              </td>
+                            );
+                          })}
+                          <td className="px-3 py-3.5 align-top tabular-nums">
+                            <div className="flex flex-col gap-0.5">
+                              <span className="text-sm font-bold text-on-surface">
+                                {row.compOff.available} available
+                              </span>
+                              {row.compOff.used > 0 && (
+                                <span className="text-xs text-on-surface-variant">
+                                  {row.compOff.used} used
+                                </span>
                               )}
-                              {Array.isArray(type?.quarters) && type.quarters.length > 0 && (
-                                <div className="mt-1.5 flex flex-wrap gap-1">
-                                  {type.quarters.map((quarter) => (
+                            </div>
+                          </td>
+                          <td className="px-3 py-3.5 align-top tabular-nums">
+                            <div className="flex flex-col gap-0.5">
+                              <span className="text-sm font-bold text-primary">{row.totals.paidAvailable} left</span>
+                              <span className="text-xs text-on-surface-variant">{row.totals.paidUsed} taken</span>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div className="space-y-3 md:hidden">
+                  {pagedBalanceRows.map((row) => (
+                    <div
+                      key={row.user.id}
+                      className="rounded-xl border border-outline-variant/20 bg-surface-container-lowest p-3.5 shadow-ambient"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-sm text-on-surface break-words">{row.user.name}</p>
+                          <p className="text-xs text-on-surface-variant break-words">{row.user.department || "—"}</p>
+                        </div>
+                        <span className="shrink-0 max-w-[45%] rounded-full bg-surface-container px-2 py-0.5 text-[10px] font-semibold text-on-surface-variant text-right break-words">
+                          {formatRoleLabel(row.user.role)}
+                        </span>
+                      </div>
+
+                      <div className="mt-3 divide-y divide-outline-variant/10">
+                        {balanceColumns.map((column) => {
+                          const values = getBalanceTypeValues(row.types[column.key], balanceQuarter);
+                          return (
+                            <div key={column.key} className="py-2.5 first:pt-0">
+                              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+                                <span className="text-xs font-semibold text-on-surface-variant break-words">
+                                  {column.name}
+                                </span>
+                                <div className="text-right tabular-nums">
+                                  {values.available == null ? (
+                                    <span className="text-xs text-on-surface-variant">
+                                      {values.used ? `${values.used} taken` : "—"}
+                                    </span>
+                                  ) : (
+                                    <>
+                                      <p className="text-sm font-bold text-on-surface">{values.available} left</p>
+                                      <p className="text-[11px] text-on-surface-variant">
+                                        {values.used} taken{values.pending > 0 ? ` · ${values.pending} pending` : ""}
+                                      </p>
+                                    </>
+                                  )}
+                                </div>
+                              </div>
+                              {Array.isArray(values.quarters) && values.quarters.length > 0 && (
+                                <div className="mt-1.5 grid grid-cols-4 gap-1">
+                                  {values.quarters.map((quarter) => (
                                     <span
                                       key={quarter.quarter}
-                                      className={`text-[11px] font-semibold px-1.5 py-0.5 rounded ${
+                                      className={`text-[10px] font-semibold px-1.5 py-0.5 rounded text-center tabular-nums ${
                                         balanceQuarter === quarter.quarter
                                           ? "bg-primary/10 text-primary"
                                           : "bg-surface-container text-on-surface-variant"
@@ -653,32 +752,36 @@ export default function LeaveWorkflow() {
                                   ))}
                                 </div>
                               )}
-                            </td>
+                            </div>
                           );
                         })}
-                        <td data-label="Comp Off" className="py-3.5 px-4 align-top tabular-nums">
-                          <div className="flex flex-col gap-0.5">
-                            <span className="text-sm font-bold text-on-surface">
-                              {row.compOff.available} available
-                            </span>
-                            {row.compOff.used > 0 && (
-                              <span className="text-xs text-on-surface-variant">
-                                {row.compOff.used} used
-                              </span>
-                            )}
+
+                        <div className="py-2.5">
+                          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+                            <span className="text-xs font-semibold text-on-surface-variant">Comp Off</span>
+                            <div className="text-right tabular-nums">
+                              <p className="text-sm font-bold text-on-surface">{row.compOff.available} available</p>
+                              {row.compOff.used > 0 && (
+                                <p className="text-[11px] text-on-surface-variant">{row.compOff.used} used</p>
+                              )}
+                            </div>
                           </div>
-                        </td>
-                        <td data-label="Paid Leave Available" className="py-3.5 px-4 align-top tabular-nums">
-                          <div className="flex flex-col gap-0.5">
-                            <span className="text-sm font-bold text-primary">{row.totals.paidAvailable} left</span>
-                            <span className="text-xs text-on-surface-variant">{row.totals.paidUsed} taken</span>
+                        </div>
+
+                        <div className="py-2.5 last:pb-0">
+                          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+                            <span className="text-xs font-semibold text-on-surface-variant">Paid Leave Available</span>
+                            <div className="text-right tabular-nums">
+                              <p className="text-sm font-bold text-primary">{row.totals.paidAvailable} left</p>
+                              <p className="text-[11px] text-on-surface-variant">{row.totals.paidUsed} taken</p>
+                            </div>
                           </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
             )}
 
             <Pagination
@@ -695,11 +798,11 @@ export default function LeaveWorkflow() {
       <div className="bg-surface-container-lowest rounded-xl p-4 sm:p-6 shadow-ambient border border-outline-variant/10 min-h-[450px]">
         <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
           <h3 className="font-headline font-bold text-xl text-on-surface">Leave Requests</h3>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
             {canWrite && !NO_SELF_APPLY_ROLES.includes(currentUser?.roleName) && (
               <Link
                 href="/hr/leaves/apply"
-                className="text-xs font-bold bg-primary text-white border border-primary px-3 py-1.5 rounded-full hover:bg-primary-container transition-colors"
+                className="text-center text-xs font-bold bg-primary text-white border border-primary px-3 py-1.5 rounded-full hover:bg-primary-container transition-colors"
               >
                 Apply for Leave
               </Link>
@@ -728,7 +831,7 @@ export default function LeaveWorkflow() {
                 Leave Policy
               </button>
             )}
-            <span className="text-xs text-on-surface-variant bg-surface-container px-2.5 py-1 rounded-full font-semibold">
+            <span className="col-span-2 sm:col-span-1 text-center text-xs text-on-surface-variant bg-surface-container px-2.5 py-1 rounded-full font-semibold">
               {sortedLeaveRows.length} Request{sortedLeaveRows.length !== 1 && "s"}
             </span>
           </div>
@@ -1203,6 +1306,8 @@ export default function LeaveWorkflow() {
         canManage={canManageHolidays}
         token={token}
       />
+      </>
+      )}
     </div>
   );
 }

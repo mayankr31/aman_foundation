@@ -432,7 +432,7 @@ export default function SolutionPlanPage() {
           <ModalActionButton
             onClick={handleSubmit}
             disabled={isSubmitting}
-            className="gradient-primary bg-primary text-on-primary hover:opacity-90 transition-opacity shadow-glow"
+            className="w-full sm:w-auto gradient-primary bg-primary text-on-primary hover:opacity-90 transition-opacity shadow-glow"
           >
             {isSubmitting ? "Saving Plan..." : editingPlanId ? "Update Solution Plan" : "Save Solution Plan"}
           </ModalActionButton>

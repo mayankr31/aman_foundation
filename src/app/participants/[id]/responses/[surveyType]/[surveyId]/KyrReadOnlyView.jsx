@@ -134,7 +134,7 @@ export default function KyrReadOnlyView({ responses, survey }) {
       : computedScores.overallScore;
 
   return (
-    <div className="font-sans space-y-10">
+    <div className="font-sans space-y-6 sm:space-y-10">
       {KYR_SECTIONS.map((section) => {
         const hasAnyAnswer = section.questions.some((question) =>
           questionHasAnswer(question, responses)
@@ -142,20 +142,20 @@ export default function KyrReadOnlyView({ responses, survey }) {
         if (!hasAnyAnswer) return null;
 
         return (
-          <div key={section.id} className="space-y-4">
-            <h3 className="text-xl font-bold font-headline border-b border-surface-container-highest pb-2">
+          <div key={section.id} className="space-y-3 sm:space-y-4">
+            <h3 className="text-base sm:text-xl font-bold font-headline border-b border-surface-container-highest pb-2 break-words">
               Section {section.id} - {section.title}
             </h3>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
               {section.questions.map((question) => (
                 <div
                   key={question.id}
-                  className="p-4 bg-surface-container-lowest rounded-lg border border-surface-container-highest flex flex-col justify-between"
+                  className="p-3 sm:p-4 bg-surface-container-lowest rounded-lg border border-surface-container-highest flex flex-col justify-between"
                 >
-                  <p className="text-sm font-semibold text-on-surface mb-3 leading-relaxed">
+                  <p className="text-xs sm:text-sm font-semibold text-on-surface mb-2 sm:mb-3 leading-relaxed break-words">
                     {question.displayId || question.id}. {question.text}
                   </p>
-                  <div className="bg-surface-container-low p-3 rounded text-sm text-on-surface-variant font-medium mt-auto">
+                  <div className="bg-surface-container-low p-2.5 sm:p-3 rounded text-xs sm:text-sm text-on-surface-variant font-medium mt-auto overflow-hidden">
                     <AnswerBlock question={question} responses={responses} />
                   </div>
                 </div>
@@ -166,30 +166,30 @@ export default function KyrReadOnlyView({ responses, survey }) {
       })}
 
       <div className="space-y-3">
-        <h3 className="text-xl font-bold font-headline border-b border-surface-container-highest pb-2">
+        <h3 className="text-base sm:text-xl font-bold font-headline border-b border-surface-container-highest pb-2 break-words">
           Your Family&apos;s Resilience Scorecard
         </h3>
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm border-collapse min-w-[420px]">
+          <table className="w-full table-fixed text-left text-xs sm:text-sm border-collapse">
             <thead>
-              <tr className="text-xs uppercase tracking-wider text-on-surface-variant border-b border-surface-container-highest">
-                <th className="p-2">Sn</th>
+              <tr className="text-[10px] sm:text-xs uppercase tracking-wider text-on-surface-variant border-b border-surface-container-highest">
+                <th className="w-10 sm:w-12 p-2">Sn</th>
                 <th className="p-2">Indicator</th>
-                <th className="p-2 text-right">Score</th>
+                <th className="w-16 sm:w-24 p-2 text-right">Score</th>
               </tr>
             </thead>
             <tbody>
               {scores.map((item, index) => (
                 <tr key={item.key} className="border-b border-surface-container-high last:border-0">
                   <td className="p-2 text-on-surface-variant">{index + 1}</td>
-                  <td className="p-2 font-semibold text-on-surface">{item.label}</td>
+                  <td className="p-2 font-semibold text-on-surface break-words">{item.label}</td>
                   <td className="p-2 text-right font-bold text-primary">{Number(item.value) || 0}%</td>
                 </tr>
               ))}
               <tr className="bg-surface-container-low">
                 <td className="p-2" />
-                <td className="p-2 font-bold text-on-surface">Overall Resilience Score</td>
-                <td className="p-2 text-right text-lg font-bold text-primary">
+                <td className="p-2 font-bold text-on-surface break-words">Overall Resilience Score</td>
+                <td className="p-2 text-right text-base sm:text-lg font-bold text-primary">
                   {Number(overall) || 0}%
                 </td>
               </tr>

@@ -57,7 +57,7 @@ function ComponentChips({ components, getTypeConfig }) {
 
 export default function ProgramsIndex({ category, title, description, addLabel, typeCategory }) {
   const { token, canDeleteRecords, can } = useAuth();
-  const { getTypeConfig, refresh: refreshTypes } = useLivelihoodTypes(token);
+  const { types, getTypeConfig, refresh: refreshTypes } = useLivelihoodTypes(token);
   const [programs, setPrograms] = useState([]);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -88,23 +88,20 @@ export default function ProgramsIndex({ category, title, description, addLabel, 
   }, [token, category, refreshTrigger]);
 
   const typeOptions = useMemo(() => {
-    const seen = new Map();
-    programs.forEach((program) => {
-      (program.components || []).forEach((component) => {
-        if (!component?.typeKey || seen.has(component.typeKey)) return;
-        seen.set(
-          component.typeKey,
-          getTypeConfig?.(component.typeKey)?.label || component.typeKey
-        );
-      });
+    const sourceTypes = (types || []).filter((type) => {
+      if (typeCategory) return type.category === typeCategory;
+      if (category === "FARM" || category === "NON_FARM") return type.category === category;
+      return true;
     });
-    return [
-      { value: ALL_TYPES, label: "All activity types" },
-      ...[...seen.entries()]
-        .sort((a, b) => a[1].localeCompare(b[1]))
-        .map(([value, label]) => ({ value, label })),
-    ];
-  }, [programs, getTypeConfig]);
+    const options = sourceTypes
+      .filter((type) => type.active !== false)
+      .map((type) => ({
+        value: type.key,
+        label: type.label || getTypeConfig?.(type.key)?.label || type.key,
+      }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+    return [{ value: ALL_TYPES, label: "All activity types" }, ...options];
+  }, [types, typeCategory, category, getTypeConfig]);
 
   const filteredPrograms = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -158,18 +155,18 @@ export default function ProgramsIndex({ category, title, description, addLabel, 
             <h2 className="page-title text-on-surface">{title}</h2>
             <p className="page-description mt-1.5">{description}</p>
           </div>
-          <div className="flex flex-wrap gap-2 shrink-0">
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:shrink-0">
             {typeCategory && (
               <button
                 onClick={() => setShowTypesModal(true)}
-                className="text-primary hover:bg-primary/10 px-4 py-2 rounded-full text-xs font-semibold transition-colors flex items-center gap-2 cursor-pointer border border-primary/20 bg-transparent"
+                className="justify-center text-primary hover:bg-primary/10 px-3 sm:px-4 py-2 rounded-full text-xs font-semibold transition-colors flex items-center gap-1.5 sm:gap-2 cursor-pointer border border-primary/20 bg-transparent"
               >
                 <span className="material-symbols-outlined text-sm">category</span>Manage Types
               </button>
             )}
             <button
               onClick={() => setShowAddModal(true)}
-              className="bg-primary text-white px-4 py-2 rounded-full text-xs font-semibold hover:bg-primary-container transition-all flex items-center gap-2 shadow-lg shadow-primary/30 active:scale-95 cursor-pointer border-none"
+              className="justify-center bg-primary text-white px-3 sm:px-4 py-2 rounded-full text-xs font-semibold hover:bg-primary-container transition-all flex items-center gap-1.5 sm:gap-2 shadow-lg shadow-primary/30 active:scale-95 cursor-pointer border-none"
             >
               <span className="material-symbols-outlined text-sm">add_box</span>
               {addLabel || "Add Program"}
@@ -178,24 +175,24 @@ export default function ProgramsIndex({ category, title, description, addLabel, 
         </div>
 
         {/* KPI Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-          <div className="bg-surface-container-lowest rounded-lg px-4 py-3.5 shadow-ambient border border-outline-variant/10">
-            <span className="font-label text-[11px] uppercase tracking-[0.05em] text-on-surface-variant block font-bold">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-4">
+          <div className="min-w-0 bg-surface-container-lowest rounded-lg px-3 py-3 sm:px-4 sm:py-3.5 shadow-ambient border border-outline-variant/10">
+            <span className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.05em] text-on-surface-variant block font-bold">
               Active Programs
             </span>
-            <span className={`block text-2xl font-bold mt-1 ${tone.stat}`}>{programs.length}</span>
+            <span className={`block text-lg sm:text-2xl font-bold mt-1 break-words ${tone.stat}`}>{programs.length}</span>
           </div>
-          <div className="bg-surface-container-lowest rounded-lg px-4 py-3.5 shadow-ambient border border-outline-variant/10">
-            <span className="font-label text-[11px] uppercase tracking-[0.05em] text-on-surface-variant block font-bold">
+          <div className="min-w-0 bg-surface-container-lowest rounded-lg px-3 py-3 sm:px-4 sm:py-3.5 shadow-ambient border border-outline-variant/10">
+            <span className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.05em] text-on-surface-variant block font-bold">
               Total Participants
             </span>
-            <span className="block text-2xl font-bold text-on-surface mt-1">{totalParticipants}</span>
+            <span className="block text-lg sm:text-2xl font-bold text-on-surface mt-1 break-words">{totalParticipants}</span>
           </div>
-          <div className="bg-surface-container-lowest rounded-lg px-4 py-3.5 shadow-ambient border border-outline-variant/10">
-            <span className="font-label text-[11px] uppercase tracking-[0.05em] text-on-surface-variant block font-bold">
+          <div className="col-span-2 sm:col-span-1 min-w-0 bg-surface-container-lowest rounded-lg px-3 py-3 sm:px-4 sm:py-3.5 shadow-ambient border border-outline-variant/10">
+            <span className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.05em] text-on-surface-variant block font-bold">
               {category === "MIXED" ? "Activities" : "Total Target"}
             </span>
-            <span className="block text-2xl font-bold text-on-surface mt-1">
+            <span className="block text-lg sm:text-2xl font-bold text-on-surface mt-1 break-words">
               {category === "MIXED"
                 ? totalComponents.toLocaleString("en-IN")
                 : totalTarget.toLocaleString("en-IN")}

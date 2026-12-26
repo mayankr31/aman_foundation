@@ -1319,13 +1319,13 @@ function BeneficiaryProfileDetailContent() {
             Participant Profile File
           </h1>
         </div>
-        <div className="flex gap-3 font-sans flex-wrap">
+        <div className="grid w-full grid-cols-2 gap-2 font-sans sm:flex sm:w-auto sm:flex-wrap sm:gap-3">
           {canEditParticipant && (
             <button
               onClick={() => setShowConfirmMigrate(true)}
-              className="bg-surface-container text-on-surface px-4 py-2 rounded-full text-body-md font-medium hover:bg-surface-container-high transition-colors flex items-center gap-2 cursor-pointer border border-outline-variant/20"
+              className="justify-center bg-surface-container text-on-surface px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-medium hover:bg-surface-container-high transition-colors flex items-center gap-1.5 sm:gap-2 cursor-pointer border border-outline-variant/20"
             >
-              <span className="material-symbols-outlined text-[18px]">
+              <span className="material-symbols-outlined text-[18px] shrink-0">
                 {beneficiary.isMigrated ? "undo" : "moving"}
               </span>
               {beneficiary.isMigrated ? "Unmark Migrated" : "Mark Migrated"}
@@ -1334,22 +1334,22 @@ function BeneficiaryProfileDetailContent() {
           {canEditParticipant && (
             <button
               onClick={() => setShowEditModal(true)}
-              className="bg-surface-container text-on-surface px-4 py-2 rounded-full text-body-md font-medium hover:bg-surface-container-high transition-colors flex items-center gap-2 cursor-pointer border border-outline-variant/20"
+              className="justify-center bg-surface-container text-on-surface px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-medium hover:bg-surface-container-high transition-colors flex items-center gap-1.5 sm:gap-2 cursor-pointer border border-outline-variant/20"
             >
-              <span className="material-symbols-outlined text-[18px]">edit</span>
+              <span className="material-symbols-outlined text-[18px] shrink-0">edit</span>
               Edit Profile
             </button>
           )}
-          <button className="gradient-primary bg-primary text-on-primary px-4 py-2 rounded-full text-body-md font-medium shadow-glow hover:opacity-90 transition-opacity flex items-center gap-2 cursor-pointer border-none">
-            <span className="material-symbols-outlined text-[18px]">download</span>
+          <button className="justify-center gradient-primary bg-primary text-on-primary px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-medium shadow-glow hover:opacity-90 transition-opacity flex items-center gap-1.5 sm:gap-2 cursor-pointer border-none">
+            <span className="material-symbols-outlined text-[18px] shrink-0">download</span>
             Export Data
           </button>
           {canEditParticipant && canDeleteRecords && (
             <button
               onClick={() => setShowConfirmDelete(true)}
-              className="bg-error-container text-on-error-container px-4 py-2 rounded-full text-body-md font-medium hover:bg-error-container/80 transition-colors flex items-center gap-2 cursor-pointer border border-error/20"
+              className="justify-center bg-error-container text-on-error-container px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-medium hover:bg-error-container/80 transition-colors flex items-center gap-1.5 sm:gap-2 cursor-pointer border border-error/20"
             >
-              <span className="material-symbols-outlined text-[18px]">delete</span>
+              <span className="material-symbols-outlined text-[18px] shrink-0">delete</span>
               Delete
             </button>
           )}
@@ -1395,7 +1395,7 @@ function BeneficiaryProfileDetailContent() {
       {/* Bento Grid Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Top Profile Section */}
-        <div className="lg:col-span-8 bg-surface-container-lowest rounded-xl p-4 sm:p-6 lg:p-8 shadow-ambient border border-outline-variant/10 relative overflow-hidden group">
+        <div className="lg:col-span-8 bg-surface-container-lowest rounded-xl p-3.5 sm:p-6 lg:p-8 shadow-ambient border border-outline-variant/10 relative overflow-hidden group">
           <div className="absolute top-0 right-0 w-64 h-64 bg-primary-container/5 rounded-full blur-3xl -mr-20 -mt-20 transition-transform group-hover:scale-110 duration-700"></div>
           <div className="relative z-10">
           <div className="flex items-start gap-4 sm:gap-6">
@@ -1451,58 +1451,58 @@ function BeneficiaryProfileDetailContent() {
           </div>
 
           <div className="mt-5 border-t border-outline-variant/10 pt-5">
-              <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-y-5 gap-x-4 font-sans text-sm">
-                <div>
+              <div className="grid grid-cols-2 gap-y-4 gap-x-3 font-sans text-sm sm:gap-y-5 sm:gap-x-4 sm:grid-cols-3 xl:grid-cols-4">
+                <div className="col-span-2 min-w-0">
                   <p className="text-xs text-on-surface-variant mb-1 uppercase font-bold tracking-wider">Location</p>
-                  <p className="text-on-surface font-bold">{profileAddress}</p>
+                  <p className="text-on-surface font-bold break-words">{profileAddress}</p>
                 </div>
                 {beneficiary.landmark && (
-                  <div>
+                  <div className="col-span-2 min-w-0 sm:col-span-1">
                     <p className="text-xs text-on-surface-variant mb-1 uppercase font-bold tracking-wider">Nearby Landmark</p>
-                    <p className="text-on-surface font-bold">{beneficiary.landmark}</p>
+                    <p className="text-on-surface font-bold break-words">{beneficiary.landmark}</p>
                   </div>
                 )}
-                <div>
+                <div className="min-w-0">
                   <p className="text-xs text-on-surface-variant mb-1 uppercase font-bold tracking-wider">Mobile Number</p>
-                  <p className="text-on-surface font-bold">{beneficiary.mobNumber || "N/A"}</p>
+                  <p className="text-on-surface font-bold break-words">{beneficiary.mobNumber || "N/A"}</p>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <p className="text-xs text-on-surface-variant mb-1 uppercase font-bold tracking-wider">DOB / Age</p>
-                  <p className="text-on-surface font-bold">
+                  <p className="text-on-surface font-bold break-words">
                     {formatDate(beneficiary.dob, "N/A")} ({calculateAge(beneficiary.dob)})
                   </p>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <p className="text-xs text-on-surface-variant mb-1 uppercase font-bold tracking-wider">Caste / Religion</p>
-                  <p className="text-on-surface font-bold">{beneficiary.caste || "General"} / {beneficiary.religion || "N/A"}</p>
+                  <p className="text-on-surface font-bold break-words">{beneficiary.caste || "General"} / {beneficiary.religion || "N/A"}</p>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <p className="text-xs text-on-surface-variant mb-1 uppercase font-bold tracking-wider">Enrollment ID</p>
-                  <p className="text-on-surface font-mono font-bold text-xs">{beneficiary.enrolmentId}</p>
+                  <p className="text-on-surface font-mono font-bold text-xs break-all">{beneficiary.enrolmentId}</p>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <p className="text-xs text-on-surface-variant mb-1 uppercase font-bold tracking-wider">Household Size</p>
                   <p className="text-on-surface font-bold">{beneficiary.householdSize} Members</p>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <p className="text-xs text-on-surface-variant mb-1 uppercase font-bold tracking-wider">Socio-Economic Tier</p>
                   <p className="font-bold text-on-surface">{beneficiary.tier}</p>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <p className="text-xs text-on-surface-variant mb-1 uppercase font-bold tracking-wider">Emergency Contact</p>
-                  <p className="font-bold text-on-surface">{beneficiary.emergencyContact || "N/A"}</p>
+                  <p className="font-bold text-on-surface break-words">{beneficiary.emergencyContact || "N/A"}</p>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <p className="text-xs text-on-surface-variant mb-1 uppercase font-bold tracking-wider">Primary Income Category</p>
-                  <p className="text-on-surface font-bold">{beneficiary.primaryIncomeType || "N/A"}</p>
+                  <p className="text-on-surface font-bold break-words">{beneficiary.primaryIncomeType || "N/A"}</p>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <p className="text-xs text-on-surface-variant mb-1 uppercase font-bold tracking-wider">Annual Income</p>
-                  <p className="text-on-surface font-bold">{profileAnnualIncome ? `₹${profileAnnualIncome.toLocaleString()}` : "N/A"}</p>
+                  <p className="text-on-surface font-bold break-words">{profileAnnualIncome ? `₹${profileAnnualIncome.toLocaleString()}` : "N/A"}</p>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <p className="text-xs text-on-surface-variant mb-1 uppercase font-bold tracking-wider">Monthly Income</p>
-                  <p className="text-on-surface font-bold">{beneficiary.monthlyIncome ? `₹${beneficiary.monthlyIncome.toLocaleString()}` : "N/A"}</p>
+                  <p className="text-on-surface font-bold break-words">{beneficiary.monthlyIncome ? `₹${beneficiary.monthlyIncome.toLocaleString()}` : "N/A"}</p>
                 </div>
               </div>
 
@@ -1996,7 +1996,7 @@ function BeneficiaryProfileDetailContent() {
           )}
 
           {activeTab === "KYR Form" && (
-            <div className="bg-surface-container-lowest rounded-xl p-6 lg:p-8 shadow-ambient border border-outline-variant/10 space-y-6">
+            <div className="bg-surface-container-lowest rounded-xl p-4 sm:p-6 lg:p-8 shadow-ambient border border-outline-variant/10 space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <h3 className="text-lg font-bold text-on-surface flex items-center gap-2 font-headline">
@@ -2011,7 +2011,7 @@ function BeneficiaryProfileDetailContent() {
                 {SHOW_TAKE_KYR_BUTTON && canEditParticipant && (
                   <Link
                     href={`/participants/${id}/kyr-survey`}
-                    className="gradient-primary bg-primary text-on-primary px-4 py-2 rounded-full text-sm font-medium hover:opacity-90 transition-opacity flex items-center gap-2 cursor-pointer shadow-glow whitespace-nowrap"
+                    className="w-full sm:w-auto justify-center gradient-primary bg-primary text-on-primary px-4 py-2 rounded-full text-sm font-medium hover:opacity-90 transition-opacity flex items-center gap-2 cursor-pointer shadow-glow whitespace-nowrap"
                   >
                     <span className="material-symbols-outlined text-[18px]">add</span>
                     Take KYR Form
@@ -2030,7 +2030,7 @@ function BeneficiaryProfileDetailContent() {
                         </p>
                       </div>
                       
-                      <div className="pt-4 border-t border-surface-container-highest flex flex-wrap items-center gap-4">
+                      <div className="pt-4 border-t border-surface-container-highest flex flex-wrap items-center gap-x-3 gap-y-2">
                         <Link href={`/participants/${id}/responses/kyr/${survey.id}`} className="text-primary hover:underline text-xs font-bold outline-none flex items-center gap-1 w-fit">
                           <span className="material-symbols-outlined text-[14px]">visibility</span>
                           View Full Response
@@ -2068,7 +2068,7 @@ function BeneficiaryProfileDetailContent() {
           )}
 
           {activeTab === "Adaptive Capacity" && (
-            <div className="bg-surface-container-lowest rounded-xl p-6 lg:p-8 shadow-ambient border border-outline-variant/10 space-y-6">
+            <div className="bg-surface-container-lowest rounded-xl p-4 sm:p-6 lg:p-8 shadow-ambient border border-outline-variant/10 space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <h3 className="text-lg font-bold text-on-surface flex items-center gap-2 font-headline">
@@ -2082,7 +2082,7 @@ function BeneficiaryProfileDetailContent() {
                 {canEditParticipant && (
                   <Link
                     href={`/participants/${id}/adaptive-capacity`}
-                    className="gradient-primary bg-primary text-on-primary px-4 py-2 rounded-full text-sm font-medium hover:opacity-90 transition-opacity flex items-center gap-2 cursor-pointer shadow-glow whitespace-nowrap"
+                    className="w-full sm:w-auto justify-center gradient-primary bg-primary text-on-primary px-4 py-2 rounded-full text-sm font-medium hover:opacity-90 transition-opacity flex items-center gap-2 cursor-pointer shadow-glow whitespace-nowrap"
                   >
                     <span className="material-symbols-outlined text-[18px]">add</span>
                     Take New Survey
@@ -2104,7 +2104,7 @@ function BeneficiaryProfileDetailContent() {
                           </p>
                         </div>
                       </div>
-                      <div className="mt-4 pt-4 border-t border-surface-container-highest flex flex-wrap items-center gap-4">
+                      <div className="mt-4 pt-4 border-t border-surface-container-highest flex flex-wrap items-center gap-x-3 gap-y-2">
                         <Link href={`/participants/${id}/responses/adaptive/${survey.id}`} className="text-primary hover:underline text-xs font-bold outline-none flex items-center gap-1 w-fit">
                           <span className="material-symbols-outlined text-[14px]">visibility</span>
                           View Full Response
@@ -2128,7 +2128,7 @@ function BeneficiaryProfileDetailContent() {
           )}
 
           {activeTab === "Absorptive Capacity" && (
-            <div className="bg-surface-container-lowest rounded-xl p-6 lg:p-8 shadow-ambient border border-outline-variant/10 space-y-6">
+            <div className="bg-surface-container-lowest rounded-xl p-4 sm:p-6 lg:p-8 shadow-ambient border border-outline-variant/10 space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <h3 className="text-lg font-bold text-on-surface flex items-center gap-2 font-headline">
@@ -2142,7 +2142,7 @@ function BeneficiaryProfileDetailContent() {
                 {canEditParticipant && (
                   <Link
                     href={`/participants/${id}/absorptive-capacity`}
-                    className="gradient-primary bg-primary text-on-primary px-4 py-2 rounded-full text-sm font-medium hover:opacity-90 transition-opacity flex items-center gap-2 cursor-pointer shadow-glow whitespace-nowrap"
+                    className="w-full sm:w-auto justify-center gradient-primary bg-primary text-on-primary px-4 py-2 rounded-full text-sm font-medium hover:opacity-90 transition-opacity flex items-center gap-2 cursor-pointer shadow-glow whitespace-nowrap"
                   >
                     <span className="material-symbols-outlined text-[18px]">add</span>
                     Take New Survey
@@ -2164,7 +2164,7 @@ function BeneficiaryProfileDetailContent() {
                           </p>
                         </div>
                       </div>
-                      <div className="mt-4 pt-4 border-t border-surface-container-highest flex flex-wrap items-center gap-4">
+                      <div className="mt-4 pt-4 border-t border-surface-container-highest flex flex-wrap items-center gap-x-3 gap-y-2">
                         <Link href={`/participants/${id}/responses/absorptive/${survey.id}`} className="text-primary hover:underline text-xs font-bold outline-none flex items-center gap-1 w-fit">
                           <span className="material-symbols-outlined text-[14px]">visibility</span>
                           View Full Response
@@ -2188,7 +2188,7 @@ function BeneficiaryProfileDetailContent() {
           )}
 
           {activeTab === "Transformative Capacity" && (
-            <div className="bg-surface-container-lowest rounded-xl p-6 lg:p-8 shadow-ambient border border-outline-variant/10 space-y-6">
+            <div className="bg-surface-container-lowest rounded-xl p-4 sm:p-6 lg:p-8 shadow-ambient border border-outline-variant/10 space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <h3 className="text-lg font-bold text-on-surface flex items-center gap-2 font-headline">
@@ -2202,7 +2202,7 @@ function BeneficiaryProfileDetailContent() {
                 {canEditParticipant && (
                   <Link
                     href={`/participants/${id}/transformative-capacity`}
-                    className="gradient-primary bg-primary text-on-primary px-4 py-2 rounded-full text-sm font-medium hover:opacity-90 transition-opacity flex items-center gap-2 cursor-pointer shadow-glow whitespace-nowrap"
+                    className="w-full sm:w-auto justify-center gradient-primary bg-primary text-on-primary px-4 py-2 rounded-full text-sm font-medium hover:opacity-90 transition-opacity flex items-center gap-2 cursor-pointer shadow-glow whitespace-nowrap"
                   >
                     <span className="material-symbols-outlined text-[18px]">add</span>
                     Take New Survey
@@ -2224,7 +2224,7 @@ function BeneficiaryProfileDetailContent() {
                           </p>
                         </div>
                       </div>
-                      <div className="mt-4 pt-4 border-t border-surface-container-highest flex flex-wrap items-center gap-4">
+                      <div className="mt-4 pt-4 border-t border-surface-container-highest flex flex-wrap items-center gap-x-3 gap-y-2">
                         <Link href={`/participants/${id}/responses/transformative/${survey.id}`} className="text-primary hover:underline text-xs font-bold outline-none flex items-center gap-1 w-fit">
                           <span className="material-symbols-outlined text-[14px]">visibility</span>
                           View Full Response
@@ -2248,7 +2248,7 @@ function BeneficiaryProfileDetailContent() {
           )}
 
           {activeTab === "Vulnerability" && (
-            <div className="bg-surface-container-lowest rounded-xl p-6 lg:p-8 shadow-ambient border border-outline-variant/10 space-y-6">
+            <div className="bg-surface-container-lowest rounded-xl p-4 sm:p-6 lg:p-8 shadow-ambient border border-outline-variant/10 space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <h3 className="text-lg font-bold text-on-surface flex items-center gap-2 font-headline">
@@ -2262,7 +2262,7 @@ function BeneficiaryProfileDetailContent() {
                 {canEditParticipant && (
                   <Link
                     href={`/participants/${id}/vulnerability`}
-                    className="gradient-primary bg-primary text-on-primary px-4 py-2 rounded-full text-sm font-medium hover:opacity-90 transition-opacity flex items-center gap-2 cursor-pointer shadow-glow whitespace-nowrap"
+                    className="w-full sm:w-auto justify-center gradient-primary bg-primary text-on-primary px-4 py-2 rounded-full text-sm font-medium hover:opacity-90 transition-opacity flex items-center gap-2 cursor-pointer shadow-glow whitespace-nowrap"
                   >
                     <span className="material-symbols-outlined text-[18px]">add</span>
                     Take New Survey
@@ -2280,7 +2280,7 @@ function BeneficiaryProfileDetailContent() {
                           <p className="text-xs text-on-surface-variant mt-1">Shocks, Hardships, and Severities Recorded</p>
                         </div>
                       </div>
-                      <div className="mt-4 pt-4 border-t border-surface-container-highest flex flex-wrap items-center gap-4">
+                      <div className="mt-4 pt-4 border-t border-surface-container-highest flex flex-wrap items-center gap-x-3 gap-y-2">
                         <Link href={`/participants/${id}/responses/vulnerability/${survey.id}`} className="text-primary hover:underline text-xs font-bold outline-none flex items-center gap-1 w-fit">
                           <span className="material-symbols-outlined text-[14px]">visibility</span>
                           View Full Response
@@ -2304,7 +2304,7 @@ function BeneficiaryProfileDetailContent() {
           )}
 
           {activeTab === "Solution Board & Planning" && (
-            <div className="bg-surface-container-lowest rounded-xl p-6 lg:p-8 shadow-ambient border border-outline-variant/10 space-y-6 font-sans">
+            <div className="bg-surface-container-lowest rounded-xl p-4 sm:p-6 lg:p-8 shadow-ambient border border-outline-variant/10 space-y-6 font-sans">
               <div className="flex flex-col md:flex-row md:items-start justify-between gap-6 mb-4 border-b border-surface-container-highest pb-6">
                 <div>
                   <h3 className="text-xl font-bold text-on-surface flex items-center gap-2 font-headline">
@@ -2315,20 +2315,20 @@ function BeneficiaryProfileDetailContent() {
                     View the reference documents to understand resilience gaps, then create a customized action plan prioritizing key areas for the household.
                   </p>
                 </div>
-                <div className="flex flex-col gap-3 min-w-[200px]">
+                <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-col sm:gap-3 sm:min-w-[200px]">
                   <Link
                     href={`/participants/${id}/solution-board-reference`}
-                    className="w-full bg-surface-container-highest text-on-surface border border-outline-variant/30 px-4 py-2 rounded-full text-sm font-semibold hover:bg-surface-container-highest/80 transition-colors flex items-center justify-center gap-2 text-center"
+                    className="w-full bg-surface-container-highest text-on-surface border border-outline-variant/30 px-2.5 sm:px-4 py-2 rounded-full text-[11px] sm:text-sm font-semibold hover:bg-surface-container-highest/80 transition-colors flex items-center justify-center gap-1.5 sm:gap-2 text-center leading-tight"
                   >
-                    <span className="material-symbols-outlined text-[18px]">menu_book</span>
+                    <span className="material-symbols-outlined text-[18px] shrink-0">menu_book</span>
                     View Reference Board
                   </Link>
                   {canEditParticipant && (
                     <Link
                       href={`/participants/${id}/solution-plan`}
-                      className="w-full gradient-primary bg-primary text-on-primary px-4 py-2 rounded-full text-sm font-bold hover:opacity-90 transition-opacity flex items-center justify-center gap-2 shadow-glow text-center"
+                      className="w-full gradient-primary bg-primary text-on-primary px-2.5 sm:px-4 py-2 rounded-full text-[11px] sm:text-sm font-bold hover:opacity-90 transition-opacity flex items-center justify-center gap-1.5 sm:gap-2 shadow-glow text-center leading-tight"
                     >
-                      <span className="material-symbols-outlined text-[18px]">add</span>
+                      <span className="material-symbols-outlined text-[18px] shrink-0">add</span>
                       Create Solution Plan
                     </Link>
                   )}
@@ -2382,7 +2382,7 @@ function BeneficiaryProfileDetailContent() {
                             </span>
                           </div>
                         </div>
-                        <div className="mt-4 pt-4 border-t border-surface-container-highest flex items-center gap-4 flex-wrap">
+                        <div className="mt-4 pt-4 border-t border-surface-container-highest flex items-center gap-x-3 gap-y-2 flex-wrap">
                           <Link href={`/participants/${id}/responses/solution-plan/${plan.id}`} className="text-primary hover:underline text-xs font-bold outline-none flex items-center gap-1 w-fit">
                             <span className="material-symbols-outlined text-[14px]">visibility</span>
                             View Full Plan
@@ -2415,7 +2415,7 @@ function BeneficiaryProfileDetailContent() {
           )}
 
           {activeTab === "Income Tracking" && (
-            <div className="bg-surface-container-lowest rounded-xl p-6 lg:p-8 shadow-ambient border border-outline-variant/10 space-y-6 font-sans">
+            <div className="bg-surface-container-lowest rounded-xl p-4 sm:p-6 lg:p-8 shadow-ambient border border-outline-variant/10 space-y-6 font-sans">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="min-w-0">
                   <h3 className="text-lg font-bold text-on-surface flex items-center gap-2 font-headline">
@@ -2426,13 +2426,13 @@ function BeneficiaryProfileDetailContent() {
                     One income entry per month. The submission date is saved automatically.
                   </p>
                 </div>
-                <div className="flex items-center gap-3 flex-wrap ml-auto">
-                  <label className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-on-surface-variant">
-                    Year
+                <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center sm:gap-3">
+                  <label className="col-span-2 sm:col-span-1 flex items-center gap-2 rounded-full border border-outline-variant bg-surface-container-lowest px-3 py-2 text-xs font-bold uppercase tracking-wider text-on-surface-variant sm:border-0 sm:bg-transparent sm:px-0 sm:py-0">
+                    <span className="shrink-0">Year</span>
                     <select
                       value={incomeYearFilter}
                       onChange={(event) => setIncomeYearFilter(Number(event.target.value))}
-                      className="px-3 py-2 pr-8 rounded-full border border-outline-variant bg-surface-container-lowest text-sm font-semibold text-on-surface outline-none cursor-pointer"
+                      className="min-w-0 flex-1 rounded-lg border border-outline-variant bg-transparent px-2 py-1 text-sm font-semibold normal-case tracking-normal text-on-surface outline-none cursor-pointer sm:flex-none sm:px-3 sm:py-2 sm:pr-8 sm:rounded-full sm:bg-surface-container-lowest"
                     >
                       {incomeYearOptions.map((year) => (
                         <option key={year} value={year}>{year}</option>
@@ -2442,7 +2442,7 @@ function BeneficiaryProfileDetailContent() {
                   {canEditParticipant && (
                     <button
                       onClick={() => handleOpenIncomeForm()}
-                      className="gradient-primary bg-primary text-on-primary px-4 py-2 rounded-full text-sm font-medium hover:opacity-90 transition-opacity flex items-center gap-2 cursor-pointer shadow-glow whitespace-nowrap"
+                      className="col-span-2 sm:col-span-1 justify-center gradient-primary bg-primary text-on-primary px-4 py-2 rounded-full text-sm font-medium hover:opacity-90 transition-opacity flex items-center gap-2 cursor-pointer shadow-glow whitespace-nowrap"
                     >
                       <span className="material-symbols-outlined text-[18px]">add</span>
                       Add Income
@@ -2451,26 +2451,26 @@ function BeneficiaryProfileDetailContent() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="md:col-span-1 rounded-xl border border-primary/15 bg-primary-container/10 p-5">
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-4">
+                <div className="col-span-2 md:col-span-1 min-w-0 rounded-xl border border-primary/15 bg-primary-container/10 p-4 sm:p-5">
                   <p className="text-[10px] font-bold uppercase tracking-widest text-primary">
                     Annual Tracked Income
                   </p>
-                  <p className="text-3xl font-bold text-on-surface mt-2">
+                  <p className="text-2xl sm:text-3xl font-bold text-on-surface mt-2 break-words">
                     ₹{annualTrackedIncome.toLocaleString("en-IN")}
                   </p>
-                  <p className="text-xs text-on-surface-variant mt-1">
+                  <p className="text-[11px] sm:text-xs text-on-surface-variant mt-1">
                     Total income recorded for {incomeYearFilter}
                   </p>
                 </div>
 
-                <div className="rounded-xl border border-surface-container-highest bg-surface-container-low/20 p-5">
+                <div className="min-w-0 rounded-xl border border-surface-container-highest bg-surface-container-low/20 p-3.5 sm:p-5">
                   <p className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">
                     Months Recorded
                   </p>
-                  <p className="text-2xl font-bold text-on-surface mt-2">
+                  <p className="text-xl sm:text-2xl font-bold text-on-surface mt-2 break-words">
                     {recordedMonths}
-                    <span className="text-sm font-medium text-on-surface-variant"> / 12</span>
+                    <span className="text-xs sm:text-sm font-medium text-on-surface-variant"> / 12</span>
                   </p>
                   <div className="w-full bg-surface-container-highest h-2 rounded-full overflow-hidden mt-3">
                     <div
@@ -2480,14 +2480,14 @@ function BeneficiaryProfileDetailContent() {
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-surface-container-highest bg-surface-container-low/20 p-5">
+                <div className="min-w-0 rounded-xl border border-surface-container-highest bg-surface-container-low/20 p-3.5 sm:p-5">
                   <p className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">
                     Monthly Average
                   </p>
-                  <p className="text-2xl font-bold text-on-surface mt-2">
+                  <p className="text-xl sm:text-2xl font-bold text-on-surface mt-2 break-words">
                     ₹{Math.round(monthlyAverageIncome).toLocaleString("en-IN")}
                   </p>
-                  <p className="text-xs text-on-surface-variant mt-1">
+                  <p className="text-[11px] sm:text-xs text-on-surface-variant mt-1">
                     Across months with an entry
                   </p>
                 </div>
@@ -2506,8 +2506,8 @@ function BeneficiaryProfileDetailContent() {
                 <div className="space-y-4">
                   {incomeYearRecords.length > 0 ? (
                     incomeYearRecords.map(({ record, period }) => (
-                      <div key={record.id} className="p-4 border border-surface-container-highest rounded-lg bg-surface-container-low/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4 font-sans">
-                        <div className="flex-1">
+                      <div key={record.id} className="p-3.5 sm:p-4 border border-surface-container-highest rounded-lg bg-surface-container-low/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 font-sans">
+                        <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2 mb-2 flex-wrap">
                             <p className="font-bold text-on-surface text-lg">₹{Number(record.amount).toLocaleString("en-IN")}</p>
                             <span className="px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-primary-container/30 text-primary">
@@ -2534,7 +2534,7 @@ function BeneficiaryProfileDetailContent() {
                           )}
                         </div>
                         {canEditParticipant && (
-                          <div className="flex items-center gap-2 shrink-0">
+                          <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
                             <button
                               onClick={() => handleOpenIncomeForm(record)}
                               className="p-1.5 hover:bg-surface-container-high rounded-full transition-colors cursor-pointer border-none bg-transparent text-on-surface-variant"
@@ -2564,7 +2564,7 @@ function BeneficiaryProfileDetailContent() {
           )}
 
           {activeTab === "Migration History" && (
-            <div className="bg-surface-container-lowest rounded-xl p-6 lg:p-8 shadow-ambient border border-outline-variant/10 space-y-6 font-sans">
+            <div className="bg-surface-container-lowest rounded-xl p-4 sm:p-6 lg:p-8 shadow-ambient border border-outline-variant/10 space-y-6 font-sans">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <h3 className="text-lg font-bold text-on-surface flex items-center gap-2 font-headline">
@@ -2578,7 +2578,7 @@ function BeneficiaryProfileDetailContent() {
                 {canEditParticipant && (
                   <button
                     onClick={() => handleOpenMigrationForm()}
-                    className="gradient-primary bg-primary text-on-primary px-4 py-2 rounded-full text-sm font-medium hover:opacity-90 transition-opacity flex items-center gap-2 cursor-pointer shadow-glow whitespace-nowrap"
+                    className="w-full sm:w-auto justify-center gradient-primary bg-primary text-on-primary px-4 py-2 rounded-full text-sm font-medium hover:opacity-90 transition-opacity flex items-center gap-2 cursor-pointer shadow-glow whitespace-nowrap"
                   >
                     <span className="material-symbols-outlined text-[18px]">add</span>
                     Add Migration
@@ -2651,7 +2651,7 @@ function BeneficiaryProfileDetailContent() {
           )}
 
           {activeTab === "Family Directory" && (
-            <div className="bg-surface-container-lowest rounded-xl p-6 lg:p-8 shadow-ambient border border-outline-variant/10 space-y-6">
+            <div className="bg-surface-container-lowest rounded-xl p-4 sm:p-6 lg:p-8 shadow-ambient border border-outline-variant/10 space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <h3 className="text-lg font-bold text-on-surface flex items-center gap-2 font-headline">
                   <span className="material-symbols-outlined text-primary">group</span>
@@ -2762,7 +2762,7 @@ function BeneficiaryProfileDetailContent() {
           )}
 
           {canBrowseDirectory && activeTab === "ID Proofs & Bank Details" && (
-            <div className="bg-surface-container-lowest rounded-xl p-6 lg:p-8 shadow-ambient border border-outline-variant/10 space-y-6">
+            <div className="bg-surface-container-lowest rounded-xl p-4 sm:p-6 lg:p-8 shadow-ambient border border-outline-variant/10 space-y-6">
               <div>
                 <h3 className="text-lg font-bold text-on-surface flex items-center gap-2 font-headline">
                   <span className="material-symbols-outlined text-primary">description</span>
@@ -2784,7 +2784,7 @@ function BeneficiaryProfileDetailContent() {
                       <h4 className="text-xs font-bold uppercase tracking-wide text-primary">
                         {section.label}
                       </h4>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
                         {sectionDocuments.map((document) => {
                           if (document.isCustomList) {
                             const items = documentRegistry.OTHER?.items || [];
@@ -2797,7 +2797,7 @@ function BeneficiaryProfileDetailContent() {
                                   return (
                                     <div
                                       key={item.id}
-                                      className="p-4 border border-surface-container-highest rounded-lg font-sans bg-surface-container-low/10"
+                                      className="p-3 sm:p-4 border border-surface-container-highest rounded-lg font-sans bg-surface-container-low/10"
                                     >
                                       <p className="text-[10px] text-on-surface-variant font-bold uppercase tracking-wider break-words">
                                         {item.label || "Other document"}
@@ -2851,9 +2851,9 @@ function BeneficiaryProfileDetailContent() {
                           return (
                             <div
                               key={document.type}
-                              className="p-4 border border-surface-container-highest rounded-lg font-sans bg-surface-container-low/10"
+                              className="p-3 sm:p-4 border border-surface-container-highest rounded-lg font-sans bg-surface-container-low/10"
                             >
-                              <p className="text-[10px] text-on-surface-variant font-bold uppercase tracking-wider">
+                              <p className="text-[10px] text-on-surface-variant font-bold uppercase tracking-wider break-words">
                                 {document.label}
                               </p>
 
@@ -2940,18 +2940,18 @@ function BeneficiaryProfileDetailContent() {
                       : "Needs help opening a bank account"}
                   </p>
                 )}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 font-sans text-xs">
-                  <div className="p-4 border border-surface-container-highest rounded-lg bg-surface-container-low/10">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-4 font-sans text-xs">
+                  <div className="min-w-0 p-3 sm:p-4 border border-surface-container-highest rounded-lg bg-surface-container-low/10">
                     <p className="text-[10px] text-on-surface-variant font-bold uppercase tracking-wider">Bank Name</p>
-                    <p className="font-bold text-sm text-on-surface mt-1">{beneficiary.bankName || "Not Seeded"}</p>
+                    <p className="font-bold text-sm text-on-surface mt-1 break-words">{beneficiary.bankName || "Not Seeded"}</p>
                   </div>
-                  <div className="p-4 border border-surface-container-highest rounded-lg bg-surface-container-low/10">
-                    <p className="text-[10px] text-on-surface-variant font-bold uppercase tracking-wider">Account Number</p>
-                    <p className="font-bold text-sm text-on-surface mt-1 font-mono">{beneficiary.bankAccountNo || "Not Seeded"}</p>
-                  </div>
-                  <div className="p-4 border border-surface-container-highest rounded-lg bg-surface-container-low/10">
+                  <div className="min-w-0 p-3 sm:p-4 border border-surface-container-highest rounded-lg bg-surface-container-low/10">
                     <p className="text-[10px] text-on-surface-variant font-bold uppercase tracking-wider">IFSC Code</p>
-                    <p className="font-bold text-sm text-on-surface mt-1 font-mono uppercase">{beneficiary.bankIfsc || "Not Seeded"}</p>
+                    <p className="font-bold text-sm text-on-surface mt-1 font-mono uppercase break-all">{beneficiary.bankIfsc || "Not Seeded"}</p>
+                  </div>
+                  <div className="col-span-2 sm:col-span-1 min-w-0 p-3 sm:p-4 border border-surface-container-highest rounded-lg bg-surface-container-low/10">
+                    <p className="text-[10px] text-on-surface-variant font-bold uppercase tracking-wider">Account Number</p>
+                    <p className="font-bold text-sm text-on-surface mt-1 font-mono break-all">{beneficiary.bankAccountNo || "Not Seeded"}</p>
                   </div>
                 </div>
               </div>
@@ -2960,7 +2960,7 @@ function BeneficiaryProfileDetailContent() {
 
           {activeTab === "Impact Summary" && (
             <div className="space-y-6">
-              <div className="bg-surface-container-lowest rounded-xl p-6 lg:p-8 shadow-ambient border border-outline-variant/10 font-sans">
+              <div className="bg-surface-container-lowest rounded-xl p-4 sm:p-6 lg:p-8 shadow-ambient border border-outline-variant/10 font-sans">
                 <h3 className="text-lg font-bold text-on-surface flex items-center gap-2 font-headline">
                   <span className="material-symbols-outlined text-primary font-bold">insights</span>
                   Household Socio-Economic Impact Summary
@@ -3010,7 +3010,7 @@ function BeneficiaryProfileDetailContent() {
                 </div>
               </div>
 
-              <div className="bg-surface-container-lowest rounded-xl p-6 lg:p-8 shadow-ambient border border-outline-variant/10 font-sans">
+              <div className="bg-surface-container-lowest rounded-xl p-4 sm:p-6 lg:p-8 shadow-ambient border border-outline-variant/10 font-sans">
                 <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                   <div>
                     <h3 className="text-base font-bold text-on-surface flex items-center gap-2">
@@ -3145,18 +3145,18 @@ function BeneficiaryProfileDetailContent() {
           onClose={() => setShowEditModal(false)}
           size="lg"
           footer={
-            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 sm:gap-3 text-xs font-sans">
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end sm:gap-3 text-[11px] sm:text-xs font-sans">
               <ModalActionButton
                 type="button"
                 onClick={() => setShowEditModal(false)}
-                className="w-full sm:w-auto px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer font-bold uppercase tracking-wider bg-transparent"
+                className="w-full sm:w-auto px-3 sm:px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer font-bold uppercase tracking-wider bg-transparent"
               >
                 Close
               </ModalActionButton>
               <ModalActionButton
                 type="submit"
                 form="edit-participant-form"
-                className="w-full sm:w-auto px-4 py-2 rounded-full bg-primary text-white hover:bg-primary/95 transition-colors cursor-pointer border-none font-bold uppercase tracking-wider shadow-glow"
+                className="w-full sm:w-auto px-3 sm:px-4 py-2 rounded-full bg-primary text-white hover:bg-primary/95 transition-colors cursor-pointer border-none font-bold uppercase tracking-wider shadow-glow"
               >
                 Save Profile Updates
               </ModalActionButton>
@@ -3390,12 +3390,12 @@ function BeneficiaryProfileDetailContent() {
 
               {editTab === "Family" && (
                 <div className="space-y-4 text-xs">
-                  <div className="flex justify-between items-center">
+                  <div className="flex flex-wrap justify-between items-center gap-2">
                     <h4 className="font-bold text-sm text-primary uppercase tracking-wide">Family Members List</h4>
                     <button
                       type="button"
                       onClick={addFamilyMemberRow}
-                      className="px-3 py-1 bg-primary/10 text-primary border border-primary/20 hover:bg-primary/20 transition-colors rounded text-[10px] font-bold uppercase tracking-wider cursor-pointer"
+                      className="px-3 py-1.5 bg-primary/10 text-primary border border-primary/20 hover:bg-primary/20 transition-colors rounded text-[10px] font-bold uppercase tracking-wider cursor-pointer whitespace-nowrap"
                     >
                       + Add Member
                     </button>
@@ -3403,27 +3403,27 @@ function BeneficiaryProfileDetailContent() {
 
                   <div className="space-y-3">
                     {familyMembers.map((m, idx) => (
-                      <div key={idx} className="flex flex-wrap md:flex-nowrap gap-3 items-end p-3 border border-surface-container-high bg-surface-container-low/20 rounded-lg">
-                        <div className="flex-1 min-w-[150px] flex flex-col gap-1">
+                      <div key={idx} className="grid grid-cols-2 gap-3 md:flex md:flex-nowrap md:items-end p-3 border border-surface-container-high bg-surface-container-low/20 rounded-lg">
+                        <div className="col-span-2 md:flex-1 min-w-0 flex flex-col gap-1">
                           <label className="font-semibold text-on-surface-variant text-[11px] uppercase tracking-wider">Full Name</label>
-                          <input type="text" required maxLength={60} value={m.name} onChange={e => updateFamilyMemberRow(idx, "name", toPersonNameInput(e.target.value))} className="px-2 py-1.5 border rounded bg-transparent border-outline-variant text-on-surface text-xs" />
+                          <input type="text" required maxLength={60} value={m.name} onChange={e => updateFamilyMemberRow(idx, "name", toPersonNameInput(e.target.value))} className="w-full px-2 py-1.5 border rounded bg-transparent border-outline-variant text-on-surface text-xs" />
                         </div>
-                        <div className="w-32 flex flex-col gap-1">
+                        <div className="md:w-32 min-w-0 flex flex-col gap-1">
                           <label className="font-semibold text-on-surface-variant text-[11px] uppercase tracking-wider">Relation</label>
-                          <input type="text" required value={m.relation} onChange={e => updateFamilyMemberRow(idx, "relation", e.target.value)} className="px-2 py-1.5 border rounded bg-transparent border-outline-variant text-on-surface text-xs" />
+                          <input type="text" required value={m.relation} onChange={e => updateFamilyMemberRow(idx, "relation", e.target.value)} className="w-full px-2 py-1.5 border rounded bg-transparent border-outline-variant text-on-surface text-xs" />
                         </div>
-                        <div className="w-40 flex flex-col gap-1">
+                        <div className="md:w-40 min-w-0 flex flex-col gap-1">
                           <label className="font-semibold text-on-surface-variant text-[11px] uppercase tracking-wider">DOB</label>
-                          <DateInput max={new Date().toISOString().slice(0, 10)} value={m.dob} onChange={e => updateFamilyMemberRow(idx, "dob", e.target.value)} className="px-2 py-1.5 border rounded bg-transparent border-outline-variant text-on-surface text-xs" />
+                          <DateInput max={new Date().toISOString().slice(0, 10)} value={m.dob} onChange={e => updateFamilyMemberRow(idx, "dob", e.target.value)} className="w-full px-2 py-1.5 border rounded bg-transparent border-outline-variant text-on-surface text-xs" />
                         </div>
-                        <div className="w-44 flex flex-col gap-1">
+                        <div className="md:w-44 min-w-0 flex flex-col gap-1">
                           <label className="font-semibold text-on-surface-variant text-[11px] uppercase tracking-wider">Contact Mobile</label>
-                          <input type="tel" inputMode="numeric" maxLength={10} pattern="[0-9]{10}" title="Enter exactly 10 digits, without +91 or spaces." value={m.contactInfo} onChange={e => updateFamilyMemberRow(idx, "contactInfo", toMobileInput(e.target.value))} className="px-2 py-1.5 border rounded bg-transparent border-outline-variant text-on-surface text-xs" />
+                          <input type="tel" inputMode="numeric" maxLength={10} pattern="[0-9]{10}" title="Enter exactly 10 digits, without +91 or spaces." value={m.contactInfo} onChange={e => updateFamilyMemberRow(idx, "contactInfo", toMobileInput(e.target.value))} className="w-full px-2 py-1.5 border rounded bg-transparent border-outline-variant text-on-surface text-xs" />
                         </div>
                         <button
                           type="button"
                           onClick={() => removeFamilyMemberRow(idx)}
-                          className="px-2 py-1.5 bg-error-container text-on-error-container hover:bg-error-container/80 transition-colors rounded cursor-pointer border-none flex items-center justify-center self-stretch shrink-0 mt-1 md:mt-0"
+                          className="col-span-2 md:col-span-1 px-2 py-1.5 bg-error-container text-on-error-container hover:bg-error-container/80 transition-colors rounded cursor-pointer border-none flex items-center justify-center self-stretch shrink-0"
                         >
                           <span className="material-symbols-outlined text-sm">delete</span>
                         </button>
@@ -3438,12 +3438,12 @@ function BeneficiaryProfileDetailContent() {
 
               {editTab === "Livestock" && (
                 <div className="space-y-4 text-xs">
-                  <div className="flex justify-between items-center">
+                  <div className="flex flex-wrap justify-between items-center gap-2">
                     <h4 className="font-bold text-sm text-primary uppercase tracking-wide">Livestock Assets Directory</h4>
                     <button
                       type="button"
                       onClick={addLivestockRow}
-                      className="px-3 py-1 bg-primary/10 text-primary border border-primary/20 hover:bg-primary/20 transition-colors rounded text-[10px] font-bold uppercase tracking-wider cursor-pointer"
+                      className="px-3 py-1.5 bg-primary/10 text-primary border border-primary/20 hover:bg-primary/20 transition-colors rounded text-[10px] font-bold uppercase tracking-wider cursor-pointer whitespace-nowrap"
                     >
                       + Add Animal Asset
                     </button>
@@ -3451,28 +3451,28 @@ function BeneficiaryProfileDetailContent() {
 
                   <div className="space-y-3">
                     {livestock.map((l, idx) => (
-                      <div key={idx} className="flex flex-wrap md:flex-nowrap gap-3 items-end p-3 border border-surface-container-high bg-surface-container-low/20 rounded-lg">
-                        <div className="w-48 flex flex-col gap-1">
+                      <div key={idx} className="grid grid-cols-2 gap-3 md:flex md:flex-nowrap md:items-end p-3 border border-surface-container-high bg-surface-container-low/20 rounded-lg">
+                        <div className="col-span-2 md:w-48 min-w-0 flex flex-col gap-1">
                           <label className="font-semibold text-on-surface-variant text-[11px] uppercase tracking-wider">Animal ID (Auto-generated)</label>
-                          <div className="px-2 py-1.5 border rounded bg-surface-container/50 border-outline-variant text-on-surface text-xs font-mono flex items-center min-h-[34px]">
+                          <div className="px-2 py-1.5 border rounded bg-surface-container/50 border-outline-variant text-on-surface text-xs font-mono flex items-center min-h-[34px] break-all">
                             {l.tagNumber || "Generated on save"}
                           </div>
                         </div>
-                        <div className="w-32 flex flex-col gap-1">
+                        <div className="md:w-32 min-w-0 flex flex-col gap-1">
                           <label className="font-semibold text-on-surface-variant text-[11px] uppercase tracking-wider">Animal Type</label>
-                          <input type="text" required value={l.animalType} onChange={e => updateLivestockRow(idx, "animalType", e.target.value)} className="px-2 py-1.5 border rounded bg-transparent border-outline-variant text-on-surface text-xs" />
+                          <input type="text" required value={l.animalType} onChange={e => updateLivestockRow(idx, "animalType", e.target.value)} className="w-full px-2 py-1.5 border rounded bg-transparent border-outline-variant text-on-surface text-xs" />
                         </div>
-                        <div className="flex-1 min-w-[120px] flex flex-col gap-1">
+                        <div className="md:flex-1 min-w-0 flex flex-col gap-1">
                           <label className="font-semibold text-on-surface-variant text-[11px] uppercase tracking-wider">Breed Name</label>
-                          <input type="text" value={l.breed} onChange={e => updateLivestockRow(idx, "breed", e.target.value)} className="px-2 py-1.5 border rounded bg-transparent border-outline-variant text-on-surface text-xs" />
+                          <input type="text" value={l.breed} onChange={e => updateLivestockRow(idx, "breed", e.target.value)} className="w-full px-2 py-1.5 border rounded bg-transparent border-outline-variant text-on-surface text-xs" />
                         </div>
-                        <div className="w-24 flex flex-col gap-1">
+                        <div className="md:w-24 min-w-0 flex flex-col gap-1">
                           <label className="font-semibold text-on-surface-variant text-[11px] uppercase tracking-wider">Age (Months)</label>
-                          <input type="number" value={l.ageMonths} onChange={e => updateLivestockRow(idx, "ageMonths", e.target.value)} className="px-2 py-1.5 border rounded bg-transparent border-outline-variant text-on-surface text-xs" />
+                          <input type="number" value={l.ageMonths} onChange={e => updateLivestockRow(idx, "ageMonths", e.target.value)} className="w-full px-2 py-1.5 border rounded bg-transparent border-outline-variant text-on-surface text-xs" />
                         </div>
-                        <div className="w-36 flex flex-col gap-1">
+                        <div className="md:w-36 min-w-0 flex flex-col gap-1">
                           <label className="font-semibold text-on-surface-variant text-[11px] uppercase tracking-wider">Health Status</label>
-                          <select value={l.healthStatus} onChange={e => updateLivestockRow(idx, "healthStatus", e.target.value)} className="px-2 py-1.5 pr-8 border rounded bg-transparent dark:bg-slate-900 border-outline-variant text-on-surface text-xs">
+                          <select value={l.healthStatus} onChange={e => updateLivestockRow(idx, "healthStatus", e.target.value)} className="w-full px-2 py-1.5 pr-8 border rounded bg-transparent dark:bg-slate-900 border-outline-variant text-on-surface text-xs">
                             <option value="Healthy">Healthy</option>
                             <option value="Needs Check">Needs Check</option>
                             <option value="Sick">Sick</option>
@@ -3482,7 +3482,7 @@ function BeneficiaryProfileDetailContent() {
                         <button
                           type="button"
                           onClick={() => removeLivestockRow(idx)}
-                          className="px-2 py-1.5 bg-error-container text-on-error-container hover:bg-error-container/80 transition-colors rounded cursor-pointer border-none flex items-center justify-center self-stretch shrink-0 mt-1 md:mt-0"
+                          className="col-span-2 md:col-span-1 px-2 py-1.5 bg-error-container text-on-error-container hover:bg-error-container/80 transition-colors rounded cursor-pointer border-none flex items-center justify-center self-stretch shrink-0"
                         >
                           <span className="material-symbols-outlined text-sm">delete</span>
                         </button>
@@ -3598,18 +3598,18 @@ function BeneficiaryProfileDetailContent() {
           onClose={handleCloseIncomeForm}
           size="sm"
           footer={
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3 text-xs font-sans">
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end sm:gap-3 text-[11px] sm:text-xs font-sans">
               <ModalActionButton
                 type="button"
                 onClick={handleCloseIncomeForm}
-                className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer font-bold uppercase tracking-wider bg-transparent"
+                className="w-full sm:w-auto px-3 sm:px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer font-bold uppercase tracking-wider bg-transparent"
               >
                 Cancel
               </ModalActionButton>
               <ModalActionButton
                 type="submit"
                 form="income-form"
-                className="px-4 py-2 rounded-full bg-primary text-white hover:bg-primary/95 transition-colors cursor-pointer border-none font-bold uppercase tracking-wider shadow-glow"
+                className="w-full sm:w-auto px-3 sm:px-4 py-2 rounded-full bg-primary text-white hover:bg-primary/95 transition-colors cursor-pointer border-none font-bold uppercase tracking-wider shadow-glow"
               >
                 {editIncomeId ? "Update Record" : duplicateIncomeRecord ? "Update Existing Entry" : "Save Record"}
               </ModalActionButton>
@@ -3736,18 +3736,18 @@ function BeneficiaryProfileDetailContent() {
           onClose={handleCloseMigrationForm}
           size="sm"
           footer={
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3 text-xs font-sans">
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end sm:gap-3 text-[11px] sm:text-xs font-sans">
               <ModalActionButton
                 type="button"
                 onClick={handleCloseMigrationForm}
-                className="px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer font-bold uppercase tracking-wider bg-transparent"
+                className="w-full sm:w-auto px-3 sm:px-4 py-2 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer font-bold uppercase tracking-wider bg-transparent"
               >
                 Cancel
               </ModalActionButton>
               <ModalActionButton
                 type="submit"
                 form="migration-form"
-                className="px-4 py-2 rounded-full bg-primary text-white hover:bg-primary/95 transition-colors cursor-pointer border-none font-bold uppercase tracking-wider shadow-glow"
+                className="w-full sm:w-auto px-3 sm:px-4 py-2 rounded-full bg-primary text-white hover:bg-primary/95 transition-colors cursor-pointer border-none font-bold uppercase tracking-wider shadow-glow"
               >
                 {editMigrationId ? "Update Record" : "Save Record"}
               </ModalActionButton>

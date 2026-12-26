@@ -42,51 +42,51 @@ export default function CapacityReadOnlyView({ type, responses }) {
   if (type === 'transformative') questions = transformativeQuestions;
 
   return (
-    <div className="space-y-8 font-sans">
+    <div className="space-y-6 sm:space-y-8 font-sans">
       {/* Metadata Section */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-surface-container-low p-4 rounded-xl border border-surface-container-highest">
-        <div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 bg-surface-container-low p-3.5 sm:p-4 rounded-xl border border-surface-container-highest">
+        <div className="min-w-0">
           <p className="text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-1">Facilitator</p>
-          <p className="font-semibold text-sm">{responses.facilitator || "N/A"}</p>
+          <p className="font-semibold text-sm break-words">{responses.facilitator || "N/A"}</p>
         </div>
-        <div>
+        <div className="min-w-0">
           <p className="text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-1">Vulnerability Note</p>
-          <p className="font-semibold text-sm text-error">{responses.vulnerabilityNote || "None"}</p>
+          <p className="font-semibold text-sm text-error break-words">{responses.vulnerabilityNote || "None"}</p>
         </div>
       </div>
 
       {/* Questions Section */}
-      <div className="space-y-6">
-        <h3 className="text-lg font-bold font-headline border-b border-surface-container-highest pb-2">Survey Responses</h3>
+      <div className="space-y-4 sm:space-y-6">
+        <h3 className="text-base sm:text-lg font-bold font-headline border-b border-surface-container-highest pb-2">Survey Responses</h3>
         {questions.map((q) => {
           const selectedValue = responses[q.id];
           const option = q.options.find(o => o.value === parseInt(selectedValue));
 
           return (
-            <div key={q.id} className="p-5 bg-surface-container-lowest rounded-xl border border-surface-container-highest">
-              <p className="font-bold text-on-surface mb-4">{q.id}. {q.text}</p>
+            <div key={q.id} className="p-3.5 sm:p-5 bg-surface-container-lowest rounded-xl border border-surface-container-highest">
+              <p className="text-sm sm:text-base font-bold text-on-surface mb-3 sm:mb-4 break-words">{q.id}. {q.text}</p>
               
               {option ? (
-                <div className="flex items-center gap-4 bg-surface-container-low p-3 rounded-lg border border-primary/30">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 bg-surface-container-low p-3 rounded-lg border border-primary/30">
                   {option.img && (
-                    <div className="flex-shrink-0 w-24 h-24 sm:w-32 sm:h-32 rounded-lg overflow-hidden relative shadow-sm">
+                    <div className="flex-shrink-0 w-full h-36 sm:w-32 sm:h-32 rounded-lg overflow-hidden relative shadow-sm">
                        {/* The img path in capacityDictionaries might have an extension or not. Let's just use ImageWithFallback and strip extension if any */}
                        <ImageWithFallback 
                          srcPrefix={option.img.replace(/\.[^/.]+$/, "")} 
                          alt={option.label}
-                         sizes="(max-width: 640px) 96px, 128px"
+                         sizes="(max-width: 640px) 100vw, 128px"
                          className="w-full h-full"
                        />
                     </div>
                   )}
                   <div className="flex-grow min-w-0">
                     <span className="inline-block px-2 py-1 bg-primary text-on-primary text-[10px] font-bold uppercase rounded mb-2">Selected Answer</span>
-                    <p className="text-base sm:text-lg font-bold text-on-surface break-words">{option.label}</p>
-                    <p className="text-sm text-on-surface-variant mt-1">Score value: {option.score}</p>
+                    <p className="text-sm sm:text-lg font-bold text-on-surface break-words">{option.label}</p>
+                    <p className="text-xs sm:text-sm text-on-surface-variant mt-1">Score value: {option.score}</p>
                   </div>
                 </div>
               ) : (
-                <div className="p-4 bg-surface-container rounded-lg text-on-surface-variant italic text-sm">
+                <div className="p-3 sm:p-4 bg-surface-container rounded-lg text-on-surface-variant italic text-xs sm:text-sm">
                   No answer provided or invalid answer.
                 </div>
               )}

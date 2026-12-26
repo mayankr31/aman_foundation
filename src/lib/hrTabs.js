@@ -1,3 +1,5 @@
+import { isLeaveReviewer } from "@/lib/roles";
+
 // Shared HR page links. Visibility is always permission-driven so role-name
 // checks cannot hide a page that an admin has explicitly granted.
 export const HR_PAGE_LINKS = [
@@ -24,7 +26,13 @@ export const HR_PAGE_LINKS = [
   },
 ];
 
-export function getHrPageLinks(can) {
+export function getHrPageLinks(can, user = null) {
   const canFn = typeof can === "function" ? can : () => false;
-  return HR_PAGE_LINKS.filter((link) => canFn(link.page));
+  const role = user?.roleName || user?.role?.name || user?.role || null;
+  const reviewer = isLeaveReviewer(role);
+  return HR_PAGE_LINKS.filter((link) => canFn(link.page)).map((link) =>
+    link.key === "leaves" && !reviewer
+      ? { ...link, label: "My Leaves", icon: "event_available" }
+      : link
+  );
 }

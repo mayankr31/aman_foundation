@@ -3,10 +3,15 @@
 import { formatDate } from "@/lib/date";
 import { formatRoleLabel } from "@/lib/roles";
 
-function Row({ label, value }) {
+function Row({ label, value, fullWidth = false, wide = false }) {
+  const spanClass = fullWidth
+    ? "col-span-2 md:col-span-4"
+    : wide
+      ? "col-span-2 md:col-span-2"
+      : "";
   return (
-    <div className="flex min-w-0 flex-col gap-0.5">
-      <span className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">{label}</span>
+    <div className={`flex min-w-0 flex-col gap-0.5 ${spanClass}`}>
+      <span className="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant break-words">{label}</span>
       <span className="text-sm leading-snug text-on-surface break-words">{value || "—"}</span>
     </div>
   );
@@ -14,9 +19,9 @@ function Row({ label, value }) {
 
 function Section({ title, children, className = "" }) {
   return (
-    <section className={`rounded-xl border border-outline-variant/10 bg-surface-container-lowest p-4 shadow-ambient sm:p-5 ${className}`}>
+    <section className={`rounded-xl border border-outline-variant/10 bg-surface-container-lowest p-3.5 shadow-ambient sm:p-5 ${className}`}>
       <h3 className="mb-3 font-headline text-base font-bold text-on-surface sm:text-lg">{title}</h3>
-      <div className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2 md:grid-cols-4">{children}</div>
+      <div className="grid grid-cols-2 gap-x-3 gap-y-3 sm:gap-x-4 sm:grid-cols-2 md:grid-cols-4">{children}</div>
     </section>
   );
 }
@@ -25,7 +30,7 @@ function ReportingSection({ manager, directReports, hideDirectReports = false })
   const reports = Array.isArray(directReports) ? directReports : [];
 
   return (
-    <section className="rounded-xl border border-outline-variant/10 bg-surface-container-lowest p-4 shadow-ambient sm:p-5">
+    <section className="rounded-xl border border-outline-variant/10 bg-surface-container-lowest p-3.5 shadow-ambient sm:p-5">
       <h3 className="mb-3 font-headline text-base font-bold text-on-surface sm:text-lg">Reporting Lines</h3>
       <div className={`grid grid-cols-1 gap-3 ${hideDirectReports ? "" : "lg:grid-cols-3"}`}>
         <div className="min-w-0 rounded-lg border border-outline-variant/20 bg-surface-container-low/40 p-3.5">
@@ -122,14 +127,12 @@ export default function BasicDetailsView({ person }) {
       {hasExit && (
         <Section title="Exit Details">
           <Row label="Date of Leaving" value={formatDate(person.dateOfLeaving)} />
-          <div className="min-w-0 sm:col-span-2">
-            <Row label="Reason for Leaving" value={person.resignationReason} />
-          </div>
+          <Row label="Reason for Leaving" value={person.resignationReason} fullWidth />
         </Section>
       )}
 
       <Section title="Personal">
-        <Row label="Email" value={person.email} />
+        <Row label="Email" value={person.email} wide />
         <Row label="Phone" value={person.mobile || person.phone} />
         <Row
           label="Highest Qualification"
@@ -138,6 +141,7 @@ export default function BasicDetailsView({ person }) {
               ? `Other — ${person.highestQualificationDetail}`
               : person.highestQualification
           }
+          wide
         />
         <Row label="Gender" value={person.gender} />
         <Row label="Date of Birth" value={formatDate(person.dob)} />
@@ -148,9 +152,7 @@ export default function BasicDetailsView({ person }) {
         <Row label="Block" value={person.block} />
         <Row label="City / Village" value={person.village} />
         <Row label="Nearby Landmark" value={person.landmark} />
-        <div className="min-w-0 sm:col-span-2">
-          <Row label="Address" value={person.address} />
-        </div>
+        <Row label="Address" value={person.address} fullWidth />
       </Section>
 
       {!isFellow && (

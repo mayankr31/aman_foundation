@@ -623,18 +623,18 @@ export default function PersonalDetailsForm({
       </section>
 
       {renderActions && (
-        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-2">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end sm:gap-3 pt-2">
           <button
             type="button"
             onClick={onCancel}
-            className="w-full sm:w-auto px-5 py-2.5 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer text-sm font-semibold"
+            className="w-full sm:w-auto px-4 sm:px-5 py-2.5 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container transition-colors cursor-pointer text-sm font-semibold"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={submitting}
-            className="w-full sm:w-auto px-5 py-2.5 rounded-full bg-primary text-white font-semibold hover:bg-primary-container transition-colors cursor-pointer text-sm disabled:opacity-60"
+            className="w-full sm:w-auto px-4 sm:px-5 py-2.5 rounded-full bg-primary text-white font-semibold hover:bg-primary-container transition-colors cursor-pointer text-sm disabled:opacity-60"
           >
             {submitting ? "Saving..." : "Save Changes"}
           </button>

@@ -266,8 +266,91 @@ export default function HrAttendanceLogs() {
               Showing latest record per employee within the selected dates.
             </p>
             
+            <div className="space-y-3 md:hidden">
+              {pagedAttendance.map((log) => {
+                const name = log.user?.name || log.email || "Unknown";
+                const initial = name.charAt(0).toUpperCase();
+                const metrics = computeAttendanceMetrics(log);
+                return (
+                  <div
+                    key={log.id}
+                    data-list-item-key={log.userId}
+                    onClick={() => router.push(`/hr/attendance/${log.userId}`)}
+                    className="rounded-xl border border-outline-variant/20 bg-surface-container-lowest p-3.5 shadow-ambient cursor-pointer"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2 sm:gap-3">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm font-bold text-blue-600">
+                          {initial}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-on-surface break-words">{name}</p>
+                          <p className="text-[11px] text-on-surface-variant break-all">{log.email}</p>
+                        </div>
+                      </div>
+                      <div className="shrink-0">{renderStatusPill(log.workstatus)}</div>
+                    </div>
+
+                    <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
+                      <div className="rounded-lg bg-surface-container-low/60 p-2.5">
+                        <p className="text-[10px] font-bold uppercase tracking-wide text-on-surface-variant">Work Hours</p>
+                        <p className="mt-1 font-semibold text-on-surface">
+                          {metrics?.autoClosed ? "—" : log.workhours || metrics?.workHours || "N/A"}
+                        </p>
+                        {metrics?.extraSeconds > 0 && (
+                          <p className="text-[10px] font-bold text-emerald-600">+{metrics.extraHours} extra</p>
+                        )}
+                        {metrics?.autoClosed && (
+                          <p className="text-[10px] font-semibold text-amber-600">Auto checkout</p>
+                        )}
+                      </div>
+                      <div className="rounded-lg bg-surface-container-low/60 p-2.5">
+                        <p className="text-[10px] font-bold uppercase tracking-wide text-on-surface-variant">Login Time</p>
+                        <p className="mt-1 font-semibold text-on-surface">{log.intimelog || "N/A"}</p>
+                      </div>
+                      <div className="col-span-2 rounded-lg bg-surface-container-low/60 p-2.5">
+                        <p className="text-[10px] font-bold uppercase tracking-wide text-on-surface-variant">Daily Tasks</p>
+                        {log.taskDetails && log.taskDetails.length > 0 ? (
+                          <button
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              handleTaskClick(log);
+                            }}
+                            className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:underline cursor-pointer"
+                          >
+                            <span className="material-symbols-outlined text-[17px]">check_box</span>
+                            {log.taskDetails.length} {log.taskDetails.length === 1 ? "task" : "tasks"}
+                          </button>
+                        ) : (
+                          <p className="mt-1 inline-flex items-center gap-1 text-xs text-slate-400">
+                            <span className="material-symbols-outlined text-[17px]">close</span>
+                            No tasks
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <button
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        router.push(`/hr/attendance/${log.userId}`);
+                      }}
+                      className="mt-3 w-full rounded-full bg-primary/10 px-3 py-2 text-xs font-bold text-primary hover:bg-primary/20 transition-colors cursor-pointer"
+                    >
+                      View Details
+                    </button>
+                  </div>
+                );
+              })}
+              {groupedAttendance.length === 0 && (
+                <p className="rounded-xl border border-dashed border-outline-variant/30 py-8 text-center text-sm text-on-surface-variant">
+                  No attendance records found.
+                </p>
+              )}
+            </div>
+
             <div
-              className="w-full overflow-x-auto"
+              className="hidden w-full overflow-x-auto md:block"
               data-list-page-param="page"
               data-list-detail-prefix="/hr/attendance/"
             >

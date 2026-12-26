@@ -271,7 +271,7 @@ export default function TravelManagePage() {
               className="w-full pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface text-sm"
             />
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center lg:w-auto">
             <SearchableSelect
               value={staffFilter}
               onChange={setStaffFilter}
@@ -281,12 +281,12 @@ export default function TravelManagePage() {
               ariaLabel="Filter by staff member"
               className="w-full sm:w-56"
             />
-            <label className="flex items-center gap-2 text-xs font-semibold text-on-surface-variant">
-              Sort
+            <label className="flex w-full flex-col gap-1 text-xs font-semibold text-on-surface-variant sm:w-auto sm:flex-row sm:items-center sm:gap-2">
+              <span className="shrink-0">Sort</span>
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
-                className="px-3 py-2 pr-8 rounded-lg border border-outline-variant bg-transparent text-xs font-semibold text-on-surface outline-none focus:border-primary cursor-pointer"
+                className="w-full sm:w-auto px-3 py-2 pr-8 rounded-lg border border-outline-variant bg-transparent text-xs font-semibold text-on-surface outline-none focus:border-primary cursor-pointer"
               >
                 {SORT_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>{option.label}</option>
@@ -296,7 +296,7 @@ export default function TravelManagePage() {
             {(searchQuery || staffFilter !== "All") && (
               <button
                 onClick={() => { setSearchQuery(""); setStaffFilter("All"); }}
-                className="px-4 py-2 rounded-full border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary transition-colors text-xs font-semibold cursor-pointer"
+                className="w-full sm:w-auto px-4 py-2 rounded-full border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary transition-colors text-xs font-semibold cursor-pointer"
               >
                 Clear
               </button>
@@ -317,23 +317,23 @@ export default function TravelManagePage() {
         ) : (
           pagedRequests.map(req => (
             <div key={req.id} className="p-4 sm:p-5 space-y-3">
-              <div className="flex justify-between items-start flex-wrap gap-3">
-                <div>
-                  <div className="flex items-center gap-3 mb-1">
-                    <h3 className="font-bold text-lg text-on-surface">{req.destination}</h3>
+              <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-start">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-1">
+                    <h3 className="font-bold text-lg text-on-surface break-words min-w-0">{req.destination}</h3>
                     {statusBadge(req.status)}
                   </div>
-                  <p className="text-sm text-on-surface-variant">{req.purpose}</p>
-                  <p className="text-xs text-slate-500 mt-1">
+                  <p className="text-sm text-on-surface-variant break-words">{req.purpose}</p>
+                  <p className="text-xs text-slate-500 mt-1 break-words">
                     Requested by: <span className="font-semibold text-on-surface">{req.user?.name}</span>
                     {req.user?.department && <span> • {req.user.department}</span>}
                   </p>
                 </div>
-                <div className="text-right text-sm">
+                <div className="w-full sm:w-auto text-left sm:text-right text-sm shrink-0">
                   <p className="text-xs text-slate-500 uppercase font-semibold">
                     {formatDate(req.startDate)} - {formatDate(req.endDate)}
                   </p>
-                  <p className="font-bold text-on-surface mt-1">
+                  <p className="font-bold text-on-surface mt-1 break-words">
                     Est: {req.expectedExpenses?.toLocaleString('en-IN', { style: 'currency', currency: 'INR' }) || "N/A"}
                   </p>
                   {canDeleteRecords && (
@@ -349,10 +349,10 @@ export default function TravelManagePage() {
               </div>
 
               {req.status === "PENDING" && (
-                <div className="flex flex-wrap justify-end gap-3">
+                <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:justify-end sm:gap-3">
                   <button
                     onClick={() => { setShowRevertModal(req.id); setRevertReason(""); }}
-                    className="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-sm font-semibold transition-colors cursor-pointer"
+                    className="col-span-2 sm:col-span-1 px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-sm font-semibold transition-colors cursor-pointer"
                   >
                     Revert for Changes
                   </button>
@@ -374,9 +374,9 @@ export default function TravelManagePage() {
               {req.status === "REVERTED" && req.revertReason && (
                 <div className="bg-amber-50 border border-amber-200 p-3 rounded-lg">
                   <p className="text-xs font-bold text-amber-700 uppercase mb-1">Sent Back for Changes</p>
-                  <p className="text-sm text-amber-900">{req.revertReason}</p>
+                  <p className="text-sm text-amber-900 break-words">{req.revertReason}</p>
                   {req.reverter && (
-                    <p className="text-xs text-amber-700 mt-1">
+                    <p className="text-xs text-amber-700 mt-1 break-words">
                       By {req.reverter.name} on {formatDate(req.revertedAt)}
                     </p>
                   )}
@@ -386,9 +386,9 @@ export default function TravelManagePage() {
               {req.status === "REJECTED" && req.rejectionReason && (
                 <div className="bg-rose-50 border border-rose-200 p-3 rounded-lg">
                   <p className="text-xs font-bold text-rose-700 uppercase mb-1">Rejection Reason</p>
-                  <p className="text-sm text-rose-800">{req.rejectionReason}</p>
+                  <p className="text-sm text-rose-800 break-words">{req.rejectionReason}</p>
                   {req.approver && (
-                    <p className="text-xs text-rose-600 mt-1">
+                    <p className="text-xs text-rose-600 mt-1 break-words">
                       Rejected by {req.approver.name} on {formatDate(req.approvedAt)}
                     </p>
                   )}
@@ -397,19 +397,19 @@ export default function TravelManagePage() {
 
               {req.status === "APPROVED" && (
                 <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
-                  <span className="text-xs text-emerald-600 font-semibold">
+                  <span className="text-xs text-emerald-600 font-semibold break-words">
                     Approved by {req.approver?.name || "Manager"} on {formatDate(req.approvedAt)}
                   </span>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                     <button
                       onClick={() => { setShowRevertModal(req.id); setRevertReason(""); }}
-                      className="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-sm font-semibold transition-colors cursor-pointer"
+                      className="px-3 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
                     >
                       Revert for Changes
                     </button>
                     <button
                       onClick={() => handleMarkCompleted(req.id)}
-                      className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold transition-colors cursor-pointer"
+                      className="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
                     >
                       Mark as Completed
                     </button>
@@ -418,17 +418,17 @@ export default function TravelManagePage() {
               )}
 
               {req.status === "COMPLETED" && req.expenses && req.expenses.length > 0 && (
-                <div className="bg-slate-50 p-4 rounded-lg">
+                <div className="bg-slate-50 p-3 sm:p-4 rounded-lg">
                   <p className="text-xs font-bold text-slate-600 uppercase mb-2">Actual Expense Report</p>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <p className="text-2xl font-bold text-on-surface">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                    <div className="min-w-0">
+                      <p className="text-lg sm:text-2xl font-bold text-on-surface break-words">
                         {req.expenses[0].actualExpense?.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}
                       </p>
                       <p className="text-xs text-slate-500">Total Actual Expense</p>
                     </div>
-                    <div>
-                      <p className="text-2xl font-bold text-on-surface">
+                    <div className="min-w-0">
+                      <p className="text-lg sm:text-2xl font-bold text-on-surface break-words">
                         {req.expectedExpenses?.toLocaleString('en-IN', { style: 'currency', currency: 'INR' }) || "N/A"}
                       </p>
                       <p className="text-xs text-slate-500">Expected Expense</p>

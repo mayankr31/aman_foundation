@@ -97,7 +97,7 @@ function SectionHeading({ number, title }) {
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
         {number}
       </span>
-      <h2 className="text-xl md:text-2xl font-bold font-headline text-on-surface leading-tight pt-0.5 min-w-0 break-words">
+      <h2 className="text-lg sm:text-xl md:text-2xl font-bold font-headline text-on-surface leading-tight pt-0.5 min-w-0 break-words">
         {title}
       </h2>
     </div>
@@ -116,7 +116,7 @@ export default function SolutionBoardReferencePage() {
       </Link>
 
       <div className="bg-surface-container-lowest rounded-xl shadow-ambient border border-outline-variant/10 overflow-hidden mb-8">
-        <header className="bg-surface-container-low p-5 md:p-8 border-b border-outline-variant/10">
+        <header className="bg-surface-container-low p-4 sm:p-5 md:p-8 border-b border-outline-variant/10">
           <p className="text-[11px] md:text-xs font-bold uppercase tracking-[0.22em] text-primary mb-2">
             AMAN Foundation
           </p>
@@ -129,7 +129,7 @@ export default function SolutionBoardReferencePage() {
           <p className="mt-1 text-sm italic text-on-surface-variant">Sustainable Livelihood with Dignity</p>
         </header>
 
-        <div className="p-5 md:p-8 space-y-10 text-on-surface leading-relaxed">
+        <div className="p-4 sm:p-5 md:p-8 space-y-8 sm:space-y-10 text-on-surface leading-relaxed">
           <section>
             <SectionHeading number="1" title="Purpose and local context" />
             <div className="space-y-4 max-w-4xl text-[15px] md:text-base">

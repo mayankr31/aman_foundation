@@ -77,6 +77,9 @@ export default function EditProgramModal({ program, onClose, onSaved }) {
 
   const farmTypes = (types || []).filter((t) => t.category === "FARM");
   const nonFarmTypes = (types || []).filter((t) => t.category === "NON_FARM");
+  const programCategory = program?.category || "MIXED";
+  const showFarmTypes = programCategory === "MIXED" || programCategory === "FARM";
+  const showNonFarmTypes = programCategory === "MIXED" || programCategory === "NON_FARM";
 
   const nameWords = countProgramWords(name);
   const descWords = countProgramWords(description);
@@ -316,17 +319,21 @@ export default function EditProgramModal({ program, onClose, onSaved }) {
             A type with enrolled participants cannot be removed. Remove those assignments first.
           </p>
           <div className="space-y-3">
-            {farmTypes.length > 0 && (
+            {showFarmTypes && farmTypes.length > 0 && (
               <div className="space-y-2">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Farm</p>
+                {programCategory === "MIXED" && (
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Farm</p>
+                )}
                 {farmTypes.map((type) => (
                   <TypeOption key={type.key} type={type} />
                 ))}
               </div>
             )}
-            {nonFarmTypes.length > 0 && (
+            {showNonFarmTypes && nonFarmTypes.length > 0 && (
               <div className="space-y-2">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Non-Farm</p>
+                {programCategory === "MIXED" && (
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Non-Farm</p>
+                )}
                 {nonFarmTypes.map((type) => (
                   <TypeOption key={type.key} type={type} />
                 ))}

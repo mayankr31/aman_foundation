@@ -112,6 +112,13 @@ export default function FellowPmReflectionPage() {
         ? { key, dir: "desc" }
         : { key, dir: "asc" }
     ));
+    setCurrentPage(1);
+  };
+
+  const handleSortSelect = (value) => {
+    const [key, dir] = value.split("-");
+    setSort({ key, dir });
+    setCurrentPage(1);
   };
 
   const colorName = (hex) => {
@@ -377,6 +384,83 @@ export default function FellowPmReflectionPage() {
         </button>
       </div>
 
+      <div className="mb-4 rounded-xl border border-surface-container-highest bg-surface-container-lowest p-3 shadow-ambient font-sans sm:p-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+          <div className="flex-1 min-w-0 sm:min-w-[200px]">
+            <label
+              htmlFor="pm-reflection-search"
+              className="block text-[11px] font-semibold text-on-surface-variant uppercase tracking-wide mb-1"
+            >
+              Search by Fellow Name
+            </label>
+            <div className="relative">
+              <span className="material-symbols-outlined text-[20px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2">
+                search
+              </span>
+              <input
+                id="pm-reflection-search"
+                type="text"
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setCurrentPage(1);
+                }}
+                placeholder="Search fellow..."
+                className="w-full pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface text-sm"
+              />
+            </div>
+          </div>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+            <div className="min-w-0 sm:w-56">
+              <label
+                htmlFor="pm-reflection-sort"
+                className="block text-[11px] font-semibold text-on-surface-variant uppercase tracking-wide mb-1"
+              >
+                Sort By
+              </label>
+              <select
+                id="pm-reflection-sort"
+                value={`${sort.key}-${sort.dir}`}
+                onChange={(e) => handleSortSelect(e.target.value)}
+                className="w-full px-3 py-2 pr-9 rounded-lg border border-outline-variant bg-transparent text-sm font-semibold text-on-surface focus:outline-none focus:border-primary cursor-pointer"
+              >
+                <option value="name-asc">Fellow Name (A–Z)</option>
+                <option value="name-desc">Fellow Name (Z–A)</option>
+                <option value="date-desc">Latest Reflection (Newest)</option>
+                <option value="date-asc">Latest Reflection (Oldest)</option>
+              </select>
+            </div>
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery("");
+                  setCurrentPage(1);
+                }}
+                className="w-full sm:w-auto px-4 py-2 rounded-full border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary transition-colors text-xs font-semibold cursor-pointer"
+              >
+                Clear
+              </button>
+            )}
+          </div>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-on-surface-variant">
+          <span className="font-semibold uppercase tracking-wide">Rating legend:</span>
+          {Object.entries(LEVEL_ABBR).map(([level, abbr]) => (
+            <span key={level} className="flex items-center gap-1.5">
+              <span
+                className={`inline-flex items-center justify-center w-5 h-5 rounded-full text-[10px] font-bold ${
+                  LEVEL_STYLES[level] || ""
+                }`}
+              >
+                {abbr}
+              </span>
+              {level}
+            </span>
+          ))}
+        </div>
+      </div>
+
       <div className="md:hidden space-y-3">
         {pagedRows.map((row) => {
           const reflection = row.latestReflection;
@@ -470,52 +554,6 @@ export default function FellowPmReflectionPage() {
       </div>
 
       <section className="w-full min-w-0 bg-surface-container-lowest rounded-xl ambient-shadow overflow-hidden border border-surface-container-highest">
-        <div className="flex flex-col gap-3 border-b border-surface-container-high p-3 sm:p-4 font-sans">
-          <div className="flex flex-wrap items-end gap-2">
-            <div className="flex-1 min-w-[200px]">
-              <label className="block text-[11px] font-semibold text-on-surface-variant uppercase tracking-wide mb-1">
-                Search by Fellow Name
-              </label>
-              <div className="relative">
-                <span className="material-symbols-outlined text-[20px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2">
-                  search
-                </span>
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search fellow..."
-                  aria-label="Search by fellow name"
-                  className="w-full pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:border-primary border-outline-variant bg-transparent text-on-surface text-sm"
-                />
-              </div>
-            </div>
-            {searchQuery && (
-              <button
-                onClick={() => setSearchQuery("")}
-                className="px-4 py-2 rounded-full border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary transition-colors text-xs font-semibold cursor-pointer"
-              >
-                Clear
-              </button>
-            )}
-          </div>
-          <div className="flex flex-wrap items-center gap-2 text-[11px] text-on-surface-variant">
-            <span className="font-semibold uppercase tracking-wide">Rating legend:</span>
-            {Object.entries(LEVEL_ABBR).map(([level, abbr]) => (
-              <span key={level} className="flex items-center gap-1.5">
-                <span
-                  className={`inline-flex items-center justify-center w-5 h-5 rounded-full text-[10px] font-bold ${
-                    LEVEL_STYLES[level] || ""
-                  }`}
-                >
-                  {abbr}
-                </span>
-                {level}
-              </span>
-            ))}
-          </div>
-        </div>
-
         <div className="hidden md:block overflow-x-auto">
           <table className="text-left border-collapse font-sans text-sm min-w-max">
             <thead>

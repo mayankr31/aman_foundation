@@ -393,26 +393,26 @@ export default function ReimbursementManagementPage() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 mb-5">
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
-          <p className="text-[11px] font-bold uppercase tracking-widest text-amber-700">Pending Review</p>
-          <p className="text-xl font-bold text-amber-900 mt-1.5">{formatINR(totals.pending)}</p>
-          <p className="text-xs text-amber-700 mt-1">{totals.pendingCount} claim{totals.pendingCount === 1 ? "" : "s"} awaiting verification</p>
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3 mb-5">
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 sm:p-4">
+          <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-amber-700">Pending Review</p>
+          <p className="text-base sm:text-xl font-bold text-amber-900 mt-1.5 break-words">{formatINR(totals.pending)}</p>
+          <p className="text-[11px] sm:text-xs text-amber-700 mt-1">{totals.pendingCount} claim{totals.pendingCount === 1 ? "" : "s"} awaiting verification</p>
         </div>
-        <div className="rounded-xl border border-violet-200 bg-violet-50 p-4">
-          <p className="text-[11px] font-bold uppercase tracking-widest text-violet-700">Verified · Awaiting ED</p>
-          <p className="text-xl font-bold text-violet-900 mt-1.5">{formatINR(totals.verified)}</p>
-          <p className="text-xs text-violet-700 mt-1">{totals.verifiedCount} claim{totals.verifiedCount === 1 ? "" : "s"} with Executive Director</p>
+        <div className="rounded-xl border border-violet-200 bg-violet-50 p-3 sm:p-4">
+          <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-violet-700">Verified · Awaiting ED</p>
+          <p className="text-base sm:text-xl font-bold text-violet-900 mt-1.5 break-words">{formatINR(totals.verified)}</p>
+          <p className="text-[11px] sm:text-xs text-violet-700 mt-1">{totals.verifiedCount} claim{totals.verifiedCount === 1 ? "" : "s"} with Executive Director</p>
         </div>
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
-          <p className="text-[11px] font-bold uppercase tracking-widest text-emerald-700">Approved · Awaiting Payment</p>
-          <p className="text-xl font-bold text-emerald-900 mt-1.5">{formatINR(totals.approved)}</p>
-          <p className="text-xs text-emerald-700 mt-1">{totals.approvedCount} claim{totals.approvedCount === 1 ? "" : "s"}</p>
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 sm:p-4">
+          <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-emerald-700">Approved · Awaiting Payment</p>
+          <p className="text-base sm:text-xl font-bold text-emerald-900 mt-1.5 break-words">{formatINR(totals.approved)}</p>
+          <p className="text-[11px] sm:text-xs text-emerald-700 mt-1">{totals.approvedCount} claim{totals.approvedCount === 1 ? "" : "s"}</p>
         </div>
-        <div className="rounded-xl border border-blue-200 bg-blue-50 p-4">
-          <p className="text-[11px] font-bold uppercase tracking-widest text-blue-700">Reimbursed</p>
-          <p className="text-xl font-bold text-blue-900 mt-1.5">{formatINR(totals.reimbursed)}</p>
-          <p className="text-xs text-blue-700 mt-1">Total paid out</p>
+        <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 sm:p-4">
+          <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-blue-700">Reimbursed</p>
+          <p className="text-base sm:text-xl font-bold text-blue-900 mt-1.5 break-words">{formatINR(totals.reimbursed)}</p>
+          <p className="text-[11px] sm:text-xs text-blue-700 mt-1">Total paid out</p>
         </div>
       </div>
 
@@ -548,12 +548,12 @@ export default function ReimbursementManagementPage() {
           onClose={closeClaim}
           size="lg"
           footer={
-            <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:justify-between">
               {isAdmin ? (
                 <ModalActionButton
                   type="button"
                   onClick={() => handleDelete(selected)}
-                  className="px-4 py-2 rounded-full border border-rose-200 text-rose-700 text-xs font-bold uppercase tracking-wider hover:bg-rose-50 transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                  className="w-full sm:w-auto px-3 sm:px-4 py-2 rounded-full border border-rose-200 text-rose-700 text-[11px] sm:text-xs font-bold uppercase tracking-wider hover:bg-rose-50 transition-colors cursor-pointer flex items-center justify-center gap-1.5"
                 >
                   <span className="material-symbols-outlined text-[16px]">delete</span>
                   Delete Claim
@@ -564,7 +564,7 @@ export default function ReimbursementManagementPage() {
               <ModalActionButton
                 type="button"
                 onClick={closeClaim}
-                className="px-4 py-2 rounded-full border border-outline-variant text-on-surface text-xs font-bold uppercase tracking-wider hover:bg-surface-container-low transition-colors cursor-pointer"
+                className="w-full sm:w-auto px-3 sm:px-4 py-2 rounded-full border border-outline-variant text-on-surface text-[11px] sm:text-xs font-bold uppercase tracking-wider hover:bg-surface-container-low transition-colors cursor-pointer"
               >
                 Close
               </ModalActionButton>

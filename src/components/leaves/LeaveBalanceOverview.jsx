@@ -1,7 +1,42 @@
 "use client";
 
+import { useState } from "react";
 import { formatDate } from "@/lib/date";
 import { QUOTA_PERIODS } from "@/lib/leavePolicy";
+
+function CollapsibleSection({ title, subtitle, meta, defaultOpen = false, children }) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <div className="bg-surface-container-lowest rounded-xl p-4 sm:p-6 shadow-ambient border border-outline-variant/10">
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        aria-expanded={open}
+        className="flex w-full items-center justify-between gap-3 text-left cursor-pointer"
+      >
+        <div className="min-w-0">
+          <h3 className="font-headline font-bold text-lg text-on-surface">{title}</h3>
+          {subtitle && <p className="text-[11px] text-on-surface-variant mt-1">{subtitle}</p>}
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          {meta && (
+            <span className="text-[11px] font-bold uppercase tracking-widest text-on-surface-variant">
+              {meta}
+            </span>
+          )}
+          <span
+            className={`material-symbols-outlined text-[22px] text-on-surface-variant transition-transform ${
+              open ? "rotate-180" : ""
+            }`}
+          >
+            expand_more
+          </span>
+        </div>
+      </button>
+      {open && <div className="mt-4">{children}</div>}
+    </div>
+  );
+}
 
 /**
  * Read-only leave balance cards shared by the apply-for-leave page and the
@@ -63,13 +98,7 @@ export default function LeaveBalanceOverview({ summary, className = "" }) {
       </div>
 
       {byQuarter.length > 0 && (
-        <div className="bg-surface-container-lowest rounded-xl p-4 sm:p-6 shadow-ambient border border-outline-variant/10">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <h3 className="font-headline font-bold text-lg text-on-surface">Quarterly Overview</h3>
-            <span className="text-[11px] font-bold uppercase tracking-widest text-on-surface-variant">
-              {summary.yearLabel}
-            </span>
-          </div>
+        <CollapsibleSection title="Quarterly Overview" meta={summary.yearLabel}>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             {byQuarter.map((quarter) => (
               <div
@@ -99,17 +128,14 @@ export default function LeaveBalanceOverview({ summary, className = "" }) {
           <p className="text-[11px] text-on-surface-variant mt-3">
             Quarterly figures count approved and pending leave that falls within each quarter.
           </p>
-        </div>
+        </CollapsibleSection>
       )}
 
-      <div className="bg-surface-container-lowest rounded-xl p-4 sm:p-6 shadow-ambient border border-outline-variant/10">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <div>
-            <h3 className="font-headline font-bold text-lg text-on-surface">Leave Balance</h3>
-            <p className="text-[11px] text-on-surface-variant mt-1">Annual balances reset each calendar year.</p>
-          </div>
-          <span className="text-[11px] font-bold uppercase tracking-widest text-on-surface-variant">{summary.yearLabel}</span>
-        </div>
+      <CollapsibleSection
+        title="Leave Balance"
+        subtitle="Annual balances reset each calendar year."
+        meta={summary.yearLabel}
+      >
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
           {Object.values(summary.types || {}).map((type) => (
             <div key={type.key} className="border border-outline-variant/20 rounded-xl p-3 sm:p-4">
@@ -166,7 +192,7 @@ export default function LeaveBalanceOverview({ summary, className = "" }) {
         <p className="text-[11px] text-on-surface-variant mt-3">
           Maternity extensions are applied separately as Unpaid Leave (LWP). Compensatory leave expires 90 days after the worked date.
         </p>
-      </div>
+      </CollapsibleSection>
     </div>
   );
 }
